@@ -7,3 +7,4 @@ from . import test_plan_prices_hidden
 from . import test_app_signup
 from . import test_app_assistant
 from . import test_location_pin
+from . import test_app_family
