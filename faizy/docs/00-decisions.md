@@ -1388,3 +1388,19 @@ smtp.titan.email, port 465, SSL/TLS, user and FROM filter mashood@myfaizy.com, c
 is mashood@myfaizy.com, so it matches the filter. Umer confirmed on 28 Nov to use an existing mailbox for
 now. Not tested: an actual code reaching an inbox. Hostinger's published Titan Free limit is 50 emails an
 hour and 300 a day per mailbox.
+
+## 33. Customer app: visual redesign (28 Nov 2026)
+
+Umer judged the first build "very very basic visuals". Redesigned all screens in the app code (no logic
+change): navy header bands with rounded bottoms on every screen, a large orange talk button with a mic
+icon lifted over the home header, white cards with soft shadows on a warm grey page, Ionicons
+(`@expo/vector-icons`) for every service, category, tab and action, services as a two-column icon grid in
+three numbered steps, people as avatar chips, a progress timeline on request detail, coloured status
+pills, a fixed action bar for Review and Send, and safe-area insets (`react-native-safe-area-context`).
+Icons and tints live in `src/icons.ts` with a neutral fallback for services the ERP adds later.
+
+**Verified:** `npm run typecheck` clean; `npm test` 12 of 12; the browser build with sample data was
+clicked through sign-in, home, new request, review, send, requests, detail, family, Urdu home and the
+talk screen on a phone-sized viewport with no page errors.
+
+**NOT RUN:** on a phone.
