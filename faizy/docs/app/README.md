@@ -70,5 +70,5 @@ route for a conversation token; the server calls ElevenLabs with the key.
   Still missing: proof of the WhatsApp number, and confirmation of the proxy
   setting on production.
 - A6 Push notifications.
-- Voice assistant (ElevenLabs): not built. It may read, answer and fill in a
-  request; only the customer's tap sends it.
+- Voice assistant (ElevenLabs): built and wired through `POST /api/care/assistant/token`;
+  agent definition in `faizy/apps/customer/assistant/agent.md`. No voice conversation held yet.
