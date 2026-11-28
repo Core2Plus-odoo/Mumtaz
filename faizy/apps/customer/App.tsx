@@ -57,7 +57,9 @@ export default function App() {
   const [detail, setDetail] = useState<OrderDetail | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
-  const [form, setForm] = useState({ name: "", phone: "", email: "", password: "" });
+  const emptyForm = { name: "", phone: "", email: "", password: "", code: "" };
+  const [form, setForm] = useState(emptyForm);
+  const [codeSent, setCodeSent] = useState(false);
 
   const go = useCallback((next: Screen) => { setError(""); setScreen(next); }, []);
 
@@ -86,16 +88,25 @@ export default function App() {
     if (!form.email || !form.password) throw new ApiError(400, "required");
     await api.signIn(form.email, form.password);
     setHome(await api.home());
-    setForm({ name: "", phone: "", email: "", password: "" });
+    setForm(emptyForm);
+    setCodeSent(false);
     setScreen("home");
   });
 
-  const signUp = () => run(async () => {
+  // Step 1 of sign-up: prove the email. Step 2 needs the code that arrives.
+  const sendCode = () => run(async () => {
     if (!form.name || !form.phone || !form.email || !form.password) throw new ApiError(400, "required");
+    await api.signUpCode(form.email);
+    setCodeSent(true);
+  });
+
+  const signUp = () => run(async () => {
+    if (!form.name || !form.phone || !form.email || !form.password || !form.code) throw new ApiError(400, "required");
     await api.signUp(form);
     await api.signIn(form.email, form.password);
     setHome(await api.home());
-    setForm({ name: "", phone: "", email: "", password: "" });
+    setForm(emptyForm);
+    setCodeSent(false);
     setScreen("home");
   });
 
@@ -208,8 +219,17 @@ export default function App() {
             )}
             <Field label={t.email} value={form.email} onChange={(email) => setForm({ ...form, email })} keyboard="email-address" align={align} />
             <Field label={t.password} value={form.password} onChange={(password) => setForm({ ...form, password })} secure align={align} />
+            {screen === "signup" && codeSent && (
+              <>
+                <Notice text={t.codeSent} />
+                <Field label={t.code} value={form.code} onChange={(code) => setForm({ ...form, code })} keyboard="number-pad" align={align} />
+              </>
+            )}
             <Notice text={error} />
-            <Btn label={screen === "signin" ? t.signIn : t.createBtn} onPress={screen === "signin" ? signIn : signUp} busy={busy} />
+            {screen === "signin" && <Btn label={t.signIn} onPress={signIn} busy={busy} />}
+            {screen === "signup" && !codeSent && <Btn label={t.sendCode} onPress={sendCode} busy={busy} />}
+            {screen === "signup" && codeSent && <Btn label={t.createBtn} onPress={signUp} busy={busy} />}
+            {screen === "signup" && codeSent && <LinkBtn label={t.sendCode} onPress={sendCode} />}
             <LinkBtn label={screen === "signin" ? t.newHere : t.haveAccount} onPress={() => go(screen === "signin" ? "signup" : "signin")} />
           </View>
         )}
@@ -442,7 +462,7 @@ function Notice({ text }: { text: string }) {
 
 function Field(props: {
   label: string; value: string; onChange: (value: string) => void; align: Align;
-  secure?: boolean; multiline?: boolean; keyboard?: "email-address" | "phone-pad";
+  secure?: boolean; multiline?: boolean; keyboard?: "email-address" | "phone-pad" | "number-pad";
 }) {
   return (
     <View style={s.gapSmall}>
