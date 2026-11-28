@@ -25,12 +25,15 @@ const cookieFetch = async (url: string, init: RequestInit = {}) => {
 
 const api = createApi({ baseUrl: base, db, fetchImpl: cookieFetch });
 const stamp = Date.now().toString(36);
+// Run the smoke against an ERP with faizy.app_signup_verify = off: the script
+// cannot read the emailed code. The code path is covered by the ERP tests.
 const account = {
   name: "SYNTHETIC Smoke " + stamp,
   phone: "+9715" + String(Date.now()).slice(-8),
   email: "synthetic.smoke." + stamp + "@example.com",
   password: "synthetic-" + stamp,
   country_code: "AE",
+  code: "",
 };
 let failed = 0;
 const check = (label: string, ok: boolean, extra = "") => {

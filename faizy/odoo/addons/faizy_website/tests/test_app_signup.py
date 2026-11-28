@@ -26,7 +26,9 @@ class TestAppSignup(HttpCase):
         return response.status_code, json.loads(response.text)
 
     def _on(self):
-        self.env["ir.config_parameter"].sudo().set_param(PARAM, "on")
+        params = self.env["ir.config_parameter"].sudo()
+        params.set_param(PARAM, "on")
+        params.set_param("faizy.app_signup_verify", "off")  # email proof is tested in TestAppSignupEmailCode
 
     def _users(self):
         return self.env["res.users"].with_context(active_test=False).search([("login", "=", self.BODY["email"])])
@@ -129,3 +131,92 @@ class TestAppApiCarriesNoPlanPrices(HttpCase):
         for key in set(keys(json.loads(response.text))):
             for forbidden in ("price", "amount", "fee", "cost"):
                 self.assertNotIn(forbidden, key.lower())
+
+
+@tagged("post_install", "-at_install", "faizy")
+class TestAppSignupEmailCode(HttpCase):
+    """Sign-up needs the code that was emailed to the address."""
+
+    EMAIL = "synthetic.code@example.com"
+    BODY = {"name": "SYNTHETIC Code Customer", "phone": "+971500000077", "email": EMAIL, "password": "synthetic-pass-1"}
+
+    def setUp(self):
+        super().setUp()
+        self.env["ir.config_parameter"].sudo().set_param(PARAM, "on")
+
+    def _json(self, url, body):
+        response = self.url_open(url, data=json.dumps(body), headers={"Content-Type": "application/json"})
+        return response.status_code, json.loads(response.text)
+
+    def _ask(self, email=None):
+        return self._json("/api/care/signup/code", {"email": email or self.EMAIL})
+
+    def _mail(self):
+        return self.env["mail.mail"].sudo().search([("email_to", "=", self.EMAIL)])
+
+    def _code(self):
+        mail = self._mail()
+        self.assertEqual(len(mail), 1)
+        return mail.subject.rsplit(" ", 1)[-1]
+
+    def _users(self):
+        return self.env["res.users"].with_context(active_test=False).search([("login", "=", self.EMAIL)])
+
+    def test_sign_up_without_a_code_is_refused(self):
+        status, data = self._json("/api/care/signup", self.BODY)
+        self.assertEqual(status, 400)
+        self.assertEqual(data["errors"], {"code": "invalid"})
+        self.assertFalse(self._users())
+
+    def test_the_emailed_code_works_once(self):
+        self.assertEqual(self._ask(), (200, {"ok": True}))
+        code = self._code()
+        self.assertRegex(code, r"^\d{6}$")
+        stored = self.env["faizy.signup.code"].sudo().search([("email", "=", self.EMAIL)])
+        self.assertNotIn(code, stored.code_hash)
+        status, data = self._json("/api/care/signup", dict(self.BODY, code=code))
+        self.assertEqual(status, 200, data)
+        self.assertEqual(len(self._users()), 1)
+        self.assertFalse(stored.exists())
+
+    def test_a_wrong_code_is_refused_and_five_wrong_tries_burn_it(self):
+        self._ask()
+        code = self._code()
+        wrong = "000000" if code != "000000" else "111111"
+        status, data = self._json("/api/care/signup", dict(self.BODY, code=wrong))
+        self.assertEqual(status, 400)
+        self.assertEqual(data["errors"], {"code": "invalid"})
+        # The other wrong tries go straight to the model: the route's own
+        # limit of five attempts an hour per address would stop them first.
+        Code = self.env["faizy.signup.code"].sudo()
+        for n in range(4):
+            self.assertFalse(Code.check(self.EMAIL, wrong), n)
+        status, data = self._json("/api/care/signup", dict(self.BODY, code=code))
+        self.assertEqual(status, 400)
+        self.assertFalse(self._users())
+
+    def test_an_expired_code_is_refused(self):
+        self._ask()
+        code = self._code()
+        self.env.cr.execute("UPDATE faizy_signup_code SET expires_at = now() - interval '1 minute'")
+        self.env["faizy.signup.code"].invalidate_model()
+        status, data = self._json("/api/care/signup", dict(self.BODY, code=code))
+        self.assertEqual(status, 400)
+        self.assertFalse(self._users())
+
+    def test_a_code_for_one_email_does_not_work_for_another(self):
+        self._ask()
+        code = self._code()
+        status, data = self._json("/api/care/signup", dict(self.BODY, email="synthetic.other@example.com", code=code))
+        self.assertEqual(status, 400)
+
+    def test_an_existing_customer_gets_the_same_answer_and_no_email(self):
+        self.env["res.partner"].create({"name": "SYNTHETIC Known", "email": self.EMAIL})
+        self.assertEqual(self._ask(), (200, {"ok": True}))
+        self.assertFalse(self._mail())
+
+    def test_closed_and_invalid_email(self):
+        self.assertEqual(self._ask("not-an-email")[0], 400)
+        self.env["ir.config_parameter"].sudo().set_param(PARAM, "off")
+        self.assertEqual(self._ask()[0], 403)
+        self.assertFalse(self._mail())

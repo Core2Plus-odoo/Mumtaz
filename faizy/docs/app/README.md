@@ -11,6 +11,7 @@ app is a `faizy.order`.
 | Route | Auth | Purpose |
 |---|---|---|
 | `POST /web/session/authenticate` | none | Odoo's own login (email + password) |
+| `POST /api/care/signup/code` | none | Emails a one-time code to prove the email. Same answer for known and unknown emails |
 | `POST /api/care/signup` | none | Create customer + portal login. Off by default |
 | `GET /api/care/home` | session | Customer, family, subscription, recent orders |
 | `GET /api/care/orders`, `/orders/<id>` | session | Requests and their status / reviewed evidence |
@@ -20,8 +21,8 @@ app is a `faizy.order`.
 
 ## Sign-up (`POST /api/care/signup`)
 
-Body: `name`, `phone`, `email`, `password` (8+ characters), optional
-`country_code`. Responses: 200 `{ok, partner}`, 400 `{errors}`,
+Body: `name`, `phone`, `email`, `password` (8+ characters), `code` (from
+`/api/care/signup/code`), optional `country_code`. Responses: 200 `{ok, partner}`, 400 `{errors}`,
 403 `signup_closed`, 409 `already_registered`, 429 `too_many_attempts`.
 
 - Shipped off. A Manager sets system parameter `faizy.app_signup` to `on`.
@@ -57,9 +58,12 @@ route for a conversation token; the server calls ElevenLabs with the key.
   customer for their own account, as the web portal already shows them.
   Whether the app shows them is Umer's decision (D3).
 - A3 API versioning. A4 cookie vs token for the app session.
-- A5 Rate limiting is in. Still missing: proof of email or number ownership,
-  and confirmation of the proxy setting on production. Do not switch
-  `faizy.app_signup` on for the public before both.
+- A5 Rate limiting and email proof are in (`faizy.signup.code`: six digits,
+  15 minutes, keyed hash stored, five wrong tries burn it). Email proof needs
+  outgoing mail (FD-06); without it no code arrives and nobody can sign up.
+  `faizy.app_signup_verify = off` turns the proof off for local tests only.
+  Still missing: proof of the WhatsApp number, and confirmation of the proxy
+  setting on production.
 - A6 Push notifications.
 - Voice assistant (ElevenLabs): not built. It may read, answer and fill in a
   request; only the customer's tap sends it.

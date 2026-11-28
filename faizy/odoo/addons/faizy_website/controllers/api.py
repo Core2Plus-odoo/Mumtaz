@@ -192,15 +192,89 @@ class FaizyCareAPI(FaizyCustomerPortal):
     #    caller address and across all callers, so the route cannot be used
     #    to flood the customer list or to test which numbers are customers.
     #
-    # Not done here, and needed before this is switched on for the public:
-    # proof that the caller owns the email or the number (docs/app/README.md,
-    # gap A1). The limits slow abuse down; they do not prove who is asking.
+    # 5. The email must be proven. The app first asks /api/care/signup/code
+    #    for a six-digit code, which is emailed; sign-up needs that code. On
+    #    unless system parameter `faizy.app_signup_verify` is "off" (for local
+    #    tests). It needs outgoing mail to work: with no mail server the code
+    #    never arrives and nobody can sign up, which is the safe way to fail.
+    #    The WhatsApp number is still not proven (docs/app/README.md, gap A1).
 
     _SIGNUP_PARAM = "faizy.app_signup"
     _SIGNUP_MIN_PASSWORD = 8
     _SIGNUP_PER_ADDRESS = 5      # attempts per address per hour
     _SIGNUP_ALL_CALLERS = 60     # attempts from everyone per hour
     _SIGNUP_WINDOW_MINUTES = 60
+
+    _SIGNUP_VERIFY_PARAM = "faizy.app_signup_verify"
+
+    def _app_signup_verified(self):
+        value = request.env["ir.config_parameter"].sudo().get_param(self._SIGNUP_VERIFY_PARAM)
+        return value != "off"
+
+    def _signup_throttled(self):
+        throttle = request.env["faizy.api.throttle"].sudo()
+        address = request.httprequest.remote_addr or "unknown"
+        within_own = throttle.allow(
+            "signup", address, self._SIGNUP_PER_ADDRESS, self._SIGNUP_WINDOW_MINUTES
+        )
+        within_all = throttle.allow(
+            "signup_all", "all", self._SIGNUP_ALL_CALLERS, self._SIGNUP_WINDOW_MINUTES
+        )
+        return not (within_own and within_all)
+
+    def _valid_email(self, email):
+        return bool(email) and "@" in email and not email.startswith("@") and not email.endswith("@")
+
+    @http.route(
+        ["/api/care/signup/code"],
+        type="http", auth="public", website=True, methods=["POST"], csrf=False,
+    )
+    def api_care_signup_code(self, **kw):
+        """Email a one-time code to the address in the JSON body.
+
+        Answers the same whether or not the email is already a customer, so
+        the route cannot be used to find out who is one. An address already
+        on file is sent nothing.
+        """
+        if not self._app_signup_enabled():
+            return request.make_json_response(
+                {"ok": False, "error": "signup_closed"}, status=403
+            )
+        if self._signup_throttled():
+            return request.make_json_response(
+                {"ok": False, "error": "too_many_attempts"}, status=429
+            )
+        post = request.get_json_data() or {}
+        email = (post.get("email") or "").strip().lower()
+        if not self._valid_email(email):
+            return request.make_json_response(
+                {"ok": False, "errors": {"email": "invalid"}}, status=400
+            )
+
+        env = request.env
+        known = (
+            env["res.users"].sudo().with_context(active_test=False)
+            .search_count([("login", "=ilike", email)], limit=1)
+            or env["res.partner"].sudo().with_context(active_test=False)
+            .search_count([("email", "=ilike", email)], limit=1)
+        )
+        if not known:
+            code = env["faizy.signup.code"].sudo().issue(email)
+            company = env.company.sudo()
+            env["mail.mail"].sudo().create({
+                "subject": env._("Your FAIZY code: %s", code),
+                "email_to": email,
+                "email_from": company.email_formatted or company.email or False,
+                "auto_delete": True,
+                "body_html": env._(
+                    "<p>Your FAIZY verification code is <strong>%(code)s</strong>.</p>"
+                    "<p>It works for %(minutes)s minutes. If you did not ask for it, "
+                    "you can ignore this email.</p>",
+                    code=code,
+                    minutes=env["faizy.signup.code"].VALID_MINUTES,
+                ),
+            })
+        return request.make_json_response({"ok": True})
 
     def _app_signup_enabled(self):
         value = request.env["ir.config_parameter"].sudo().get_param(self._SIGNUP_PARAM)
@@ -223,15 +297,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
                 {"ok": False, "error": "signup_closed"}, status=403
             )
 
-        throttle = request.env["faizy.api.throttle"].sudo()
-        address = request.httprequest.remote_addr or "unknown"
-        within_own = throttle.allow(
-            "signup", address, self._SIGNUP_PER_ADDRESS, self._SIGNUP_WINDOW_MINUTES
-        )
-        within_all = throttle.allow(
-            "signup_all", "all", self._SIGNUP_ALL_CALLERS, self._SIGNUP_WINDOW_MINUTES
-        )
-        if not (within_own and within_all):
+        if self._signup_throttled():
             return request.make_json_response(
                 {"ok": False, "error": "too_many_attempts"}, status=429
             )
@@ -248,13 +314,19 @@ class FaizyCareAPI(FaizyCustomerPortal):
             errors["name"] = "required"
         if not phone:
             errors["phone"] = "required"
-        if not email or "@" not in email or email.startswith("@") or email.endswith("@"):
+        if not self._valid_email(email):
             errors["email"] = "invalid"
         if len(password) < self._SIGNUP_MIN_PASSWORD:
             errors["password"] = "too_short"
         if errors:
             return request.make_json_response(
                 {"ok": False, "errors": errors}, status=400
+            )
+        if self._app_signup_verified() and not request.env["faizy.signup.code"].sudo().check(
+            email, post.get("code")
+        ):
+            return request.make_json_response(
+                {"ok": False, "errors": {"code": "invalid"}}, status=400
             )
 
         env = request.env

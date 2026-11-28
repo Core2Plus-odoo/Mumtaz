@@ -43,7 +43,7 @@ export type NewRequest = {
   service_id: number; family_member_id?: number; city: string; description: string;
   scheduled_date?: string; urgent?: boolean; privacy_mode?: boolean; client_request_id: string;
 };
-export type SignUp = { name: string; phone: string; email: string; password: string; country_code?: string };
+export type SignUp = { name: string; phone: string; email: string; password: string; code: string; country_code?: string };
 
 export function createApi(config: ApiConfig) {
   const doFetch: FetchLike = config.fetchImpl ?? ((url, init) => fetch(url, init));
@@ -74,6 +74,8 @@ export function createApi(config: ApiConfig) {
   }
 
   return {
+    /** Emails a one-time code; sign-up needs it. Always answers ok, even for an email already on file. */
+    signUpCode: (email: string) => call<{ ok: true }>("/api/care/signup/code", { email }),
     signUp: (values: SignUp) => call<{ ok: true }>("/api/care/signup", values),
 
     async signIn(email: string, password: string): Promise<void> {
