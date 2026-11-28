@@ -1,6 +1,7 @@
 import { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold, useFonts } from "@expo-google-fonts/poppins";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Location from "expo-location";
 import { StatusBar } from "expo-status-bar";
 import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -16,6 +17,8 @@ import { assistantContext, resolveFill } from "./src/assistantLogic";
 import type { FillRequest } from "./src/assistantTypes";
 import { nameLabel, stateLabel } from "./src/catalog";
 import { API_BASE, ODOO_DB } from "./src/config";
+import { LatLng, mapsLink, validPin } from "./src/geo";
+import MapPicker from "./src/MapPicker";
 import { errorText, isRtl, Lang, strings } from "./src/i18n";
 import { IconName, iconFor, STEPS, tintFor, toneFor } from "./src/icons";
 import { color } from "./src/theme";
@@ -26,11 +29,11 @@ type Screen =
 
 type Draft = {
   service: Service | null; member: FamilyMember | null; city: string; description: string;
-  urgent: boolean; requestId: string;
+  urgent: boolean; requestId: string; pin: LatLng | null; savePin: boolean;
 };
 
 const emptyDraft = (): Draft => ({
-  service: null, member: null, city: "", description: "", urgent: false,
+  service: null, member: null, city: "", description: "", urgent: false, pin: null, savePin: true,
   requestId: Date.now().toString(36) + Math.random().toString(36).slice(2, 10),
 });
 
@@ -73,6 +76,7 @@ function Main() {
   const emptyForm = { name: "", phone: "", email: "", password: "", code: "" };
   const [form, setForm] = useState(emptyForm);
   const [codeSent, setCodeSent] = useState(false);
+  const [moveKey, setMoveKey] = useState(0);
 
   const go = useCallback((next: Screen) => { setError(""); setScreen(next); }, []);
 
@@ -171,7 +175,7 @@ function Main() {
     if (result.ok) {
       setDraft((current) => ({
         ...current, service: result.service, member: result.member, city: result.city,
-        description: result.details, urgent: result.urgent,
+        description: result.details, urgent: result.urgent, pin: memberPin(result.member),
       }));
       go("review");
     }
@@ -193,11 +197,25 @@ function Main() {
       description: draft.description.trim(),
       urgent: draft.urgent,
       client_request_id: draft.requestId,
+      ...(validPin(draft.pin) ? {
+        latitude: draft.pin.lat, longitude: draft.pin.lng,
+        save_location: Boolean(draft.member && draft.savePin),
+      } : {}),
     });
     setScreen("sent");
   });
 
   const whatsapp = (url: string | null | undefined) => { if (url) Linking.openURL(url).catch(() => {}); };
+
+  // For when the customer is standing at the place. Most are abroad, so the
+  // map pin is the normal way; this only moves the pin, it sends nothing.
+  const useMyLocation = () => run(async () => {
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (permission.status !== "granted") throw new ApiError(0, "location");
+    const here = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    setDraft((current) => ({ ...current, pin: { lat: here.coords.latitude, lng: here.coords.longitude } }));
+    setMoveKey((k) => k + 1);
+  });
 
   useEffect(() => { /* a saved session, if any, is tried once on start */
     api.home().then((h) => { setHome(h); setScreen("home"); }).catch(() => {});
@@ -341,12 +359,30 @@ function Main() {
                 <Person name={t.me} on={!draft.member} onPress={() => setDraft({ ...draft, member: null })} />
                 {(home?.family ?? []).map((member) => (
                   <Person key={member.id} name={member.name} on={draft.member?.id === member.id}
-                    onPress={() => setDraft({ ...draft, member, city: draft.city || member.city || "" })} />
+                    onPress={() => setDraft({ ...draft, member, city: draft.city || member.city || "", pin: memberPin(member) ?? draft.pin })} />
                 ))}
               </View>
               <StepTitle n={3} text={t.whereWhen} rtl={rtl} align={align} />
               <Field icon="location-outline" label={t.city} value={draft.city} onChange={(city) => setDraft({ ...draft, city })} align={align} rtl={rtl} />
               <Field icon="create-outline" label={t.details} value={draft.description} onChange={(description) => setDraft({ ...draft, description })} multiline align={align} rtl={rtl} />
+              <View style={[s.card, { gap: 10 }]}>
+                <View style={row}>
+                  <Ionicons name="map-outline" size={20} color={color.navy} />
+                  <Text style={[s.label, align, s.flex]}>{t.pinTitle}</Text>
+                  {validPin(draft.pin) && <Ionicons name="checkmark-circle" size={20} color={color.ok} />}
+                </View>
+                <Text style={[s.muted, align]}>{t.pinHint}</Text>
+                <MapPicker key={draft.city.trim().toLowerCase() || "none"} pin={draft.pin} city={draft.city} moveKey={moveKey}
+                  onChange={(pin) => setDraft((current) => ({ ...current, pin }))} />
+                <Btn label={t.useMyLocation} icon="locate-outline" onPress={useMyLocation} rtl={rtl} outline />
+                {draft.member && validPin(draft.pin) && (
+                  <View style={[row, s.between]}>
+                    <Text style={[s.body16, align, s.flex]}>{t.savePin}</Text>
+                    <Switch value={draft.savePin} onValueChange={(savePin) => setDraft({ ...draft, savePin })}
+                      trackColor={{ true: color.orange, false: color.line }} thumbColor={color.white} />
+                  </View>
+                )}
+              </View>
               <View style={[s.card, row, s.between]}>
                 <View style={row}>
                   <Ionicons name="alarm-outline" size={20} color={color.navy} />
@@ -374,6 +410,7 @@ function Main() {
               <View style={s.card}>
                 <Line icon="person-outline" label={t.forWhom} value={draft.member ? draft.member.name : t.me} rtl={rtl} align={align} />
                 <Line icon="location-outline" label={t.city} value={draft.city} rtl={rtl} align={align} />
+                {validPin(draft.pin) && <Line icon="map-outline" label={t.pinTitle} value={t.pinSet} rtl={rtl} align={align} />}
                 <Line icon="create-outline" label={t.details} value={draft.description} rtl={rtl} align={align} last={!draft.urgent} />
                 {draft.urgent && <Line icon="alarm-outline" label={t.urgent} value="✓" rtl={rtl} align={align} last />}
               </View>
@@ -445,6 +482,9 @@ function Main() {
                   </View>
                 </View>
               )}
+              {detail.latitude != null && detail.longitude != null && (
+                <Btn label={t.viewMap} icon="map-outline" onPress={() => Linking.openURL(mapsLink({ lat: detail.latitude as number, lng: detail.longitude as number })).catch(() => {})} rtl={rtl} outline />
+              )}
               {detail.description && (
                 <View style={s.card}><Line icon="create-outline" label={t.details} value={detail.description} rtl={rtl} align={align} last /></View>
               )}
@@ -467,6 +507,9 @@ function Main() {
                     <Text style={[s.cardTitle, align]}>{member.name}</Text>
                     <Text style={[s.muted, align]}>{[member.relationship_label, member.city].filter(Boolean).join(" · ")}</Text>
                   </View>
+                  {member.latitude != null && (
+                    <View style={[s.pill, { backgroundColor: color.okSoft }]}><Text style={[s.pillText, { color: color.ok }]}>{t.pinSaved}</Text></View>
+                  )}
                 </View>
               ))}
               <Btn label={t.addFamily} icon="person-add-outline" onPress={() => whatsapp(home.wa_add_member)} rtl={rtl} />
@@ -492,6 +535,11 @@ function Main() {
 }
 
 type Align = { textAlign: "left" | "right"; writingDirection: "ltr" | "rtl" };
+
+function memberPin(member: FamilyMember | null): LatLng | null {
+  if (!member || member.latitude == null || member.longitude == null) return null;
+  return { lat: member.latitude, lng: member.longitude };
+}
 
 function Header({ title, top, onBack, rtl, align }: { title: string; top: number; onBack?: () => void; rtl: boolean; align: Align }) {
   return (

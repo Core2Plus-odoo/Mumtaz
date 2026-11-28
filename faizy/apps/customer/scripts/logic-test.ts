@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 import { assistantContext, FILLED_REPLY, resolveFill } from "../src/assistantLogic.ts";
 import { nameLabel, stateLabel } from "../src/catalog.ts";
+import { mapsLink, PAKISTAN, startFor, validPin } from "../src/geo.ts";
 import { errorText, strings } from "../src/i18n.ts";
 
 const services = [
@@ -96,4 +97,18 @@ test("no price, amount or statistic in any string", () => {
       assert.doesNotMatch(value, /Rs\.?\s?\d|PKR|AED|\$\d|\d+\s?%/, lang + "." + key);
     }
   }
+});
+
+test("the map starts on the pin, else the city, else Pakistan", () => {
+  assert.deepEqual(startFor({ lat: 24.9, lng: 67.1 }, "Lahore"), { center: { lat: 24.9, lng: 67.1 }, zoom: 17 });
+  assert.equal(startFor(null, " karachi ").zoom, 12);
+  assert.deepEqual(startFor(null, "Chitral"), { center: PAKISTAN, zoom: 5 });
+});
+
+test("pins must be real places", () => {
+  assert.equal(validPin({ lat: 24.86, lng: 67.0 }), true);
+  assert.equal(validPin({ lat: 0, lng: 0 }), false);
+  assert.equal(validPin({ lat: 95, lng: 10 }), false);
+  assert.equal(validPin(null), false);
+  assert.equal(mapsLink({ lat: 24.8607, lng: 67.0011 }), "https://www.google.com/maps?q=24.8607000,67.0011000");
 });
