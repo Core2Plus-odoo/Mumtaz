@@ -1313,3 +1313,27 @@ sign-up screen with no page errors.
 
 **NOT RUN:** on a phone or emulator; against staging or production; any store build. The design canvas
 screens were not checked visually after the last edits.
+
+## 29. Customer app: speaking assistant wired through the ERP (28 Nov 2026)
+
+Umer approved building the complete app on 28 Nov 2026 and said the ElevenLabs account will later be
+replaced by an ElevenLabs grant account. So nothing in the app or repo is tied to one account.
+
+- **Key stays on the server.** `POST /api/care/assistant/token` (`faizy_website` 19.0.1.27.0, PR #217)
+  gives a signed-in customer a short-lived conversation token. System parameters
+  `faizy.elevenlabs_api_key` and `faizy.elevenlabs_agent_id`; off until both are set; 10 per customer per
+  hour, 200 per day. Switching account is those two values.
+- **Agent.** A pilot agent exists on the current account (voice "Ahmad", Urdu, two client tools:
+  `open_screen`, `fill_request`). Its full definition is `faizy/apps/customer/assistant/agent.md`.
+- **The assistant cannot create an order.** `fill_request` fills the draft on the phone and shows the
+  review screen; only the customer's tap calls `/api/care/request`.
+- **Family members stay on WhatsApp.** The portal has read-only access to `faizy.family.member` and the
+  plan limit is enforced by ops; the app links to WhatsApp as the website does. Not changed.
+- **App:** talk screen with the FAIZY agent image, saved language, Poppins.
+
+**Verified:** 40 of 40 `faizy_website` tests on a fresh database (ElevenLabs call mocked);
+`npm run typecheck` clean; API smoke 13 of 13; browser build with mocked API: sign-in, home, talk
+screen, new request, review, send rendered with no page errors.
+
+**NOT RUN:** any real conversation with the agent; the voice code on any device (it cannot run in a
+browser or Expo Go); a phone build. The agent is not yet set to require authentication.

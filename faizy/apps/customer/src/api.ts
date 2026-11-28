@@ -92,6 +92,7 @@ export function createApi(config: ApiConfig) {
     orders: (page = 1) => call<{ orders: OrderSummary[] }>("/api/care/orders?page=" + page),
     order: (id: number) => call<OrderDetail>("/api/care/orders/" + id),
     requestOptions: () => call<RequestOptions>("/api/care/request/options"),
+    assistantToken: () => call<{ ok: true; token: string; customer: { first_name: string } }>("/api/care/assistant/token", {}),
     createRequest: (values: NewRequest) => call<{ ok: true; order: OrderSummary }>("/api/care/request", values),
   };
 }

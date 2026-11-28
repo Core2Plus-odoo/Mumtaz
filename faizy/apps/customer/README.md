@@ -6,17 +6,34 @@ its own: every screen reads and writes the FAIZY Odoo ERP through
 
 ## Status (28 Nov 2026)
 
-Skeleton. Not run on a phone, not built for a store, not pointed at production.
+Not run on a phone, not built for a store, not pointed at production.
 
-Works against a local ERP: create account, sign in, home, new request
-(pick service, for whom, city, details, review, send), my requests, request
-detail with reviewed evidence only, family list, WhatsApp links, sign out.
-English, Urdu and Roman Urdu. Urdu wording is a draft pending review.
+Works against a local ERP (checked in a browser build and by the API smoke
+script): create account, sign in, home, new request (pick service, for whom,
+city, details, review, send), my requests, request detail with reviewed
+evidence only, family list, WhatsApp links, sign out. English, Urdu and Roman
+Urdu, remembered between launches. Poppins font. Urdu wording is a draft
+pending review.
 
-Not built yet: the speaking assistant (the Talk screen is a placeholder),
-remembering the language and session after the app is closed, Poppins font,
-push notifications, adding a family member in the app (WhatsApp link today),
-translated service names and statuses (the ERP sends English).
+Speaking assistant: written and type-checked, never run. It needs a phone
+build (it does not work in Expo Go or the browser), the ERP route
+`POST /api/care/assistant/token` (PR #217) and the two ERP parameters in
+`assistant/agent.md`. In the browser build the Talk screen shows a note
+instead.
+
+Not built: push notifications, adding a family member inside the app (it is
+a WhatsApp link, as on the website, because the team adds members), Urdu
+service names and statuses (the ERP sends English), store builds.
+
+## Phone build (needed for the assistant)
+
+```bash
+npx expo prebuild --clean
+npx expo run:android   # or run:ios on a Mac
+```
+
+The app identifier is `com.myfaizy.app` (app.json). Confirm it before the
+first store upload; it cannot be changed afterwards.
 
 ## Run
 

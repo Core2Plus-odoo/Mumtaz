@@ -1,3 +1,5 @@
+import { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold, useFonts } from "@expo-google-fonts/poppins";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -8,6 +10,8 @@ import {
 import {
   ApiError, createApi, Category, FamilyMember, Home, OrderDetail, OrderSummary, Service,
 } from "./src/api";
+import Assistant from "./src/Assistant";
+import type { FillRequest } from "./src/assistantTypes";
 import { API_BASE, ODOO_DB } from "./src/config";
 import { errorText, isRtl, Lang, strings, Strings } from "./src/i18n";
 import { color } from "./src/theme";
@@ -27,10 +31,22 @@ const emptyDraft = (): Draft => ({
 });
 
 const logo = require("./assets/faizy-logo.png");
+const agentPhoto = require("./assets/faizy-agent.jpg");
+const LANG_KEY = "faizy_lang";
 
 export default function App() {
   const api = useMemo(() => createApi({ baseUrl: API_BASE, db: ODOO_DB }), []);
-  const [lang, setLang] = useState<Lang>("en");
+  useFonts({ Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold });
+  const [lang, setLangState] = useState<Lang>("en");
+  const setLang = useCallback((next: Lang) => {
+    setLangState(next);
+    AsyncStorage.setItem(LANG_KEY, next).catch(() => {});
+  }, []);
+  useEffect(() => {
+    AsyncStorage.getItem(LANG_KEY)
+      .then((saved) => { if (saved === "en" || saved === "ur" || saved === "ro") setLangState(saved); })
+      .catch(() => {});
+  }, []);
   const t = strings[lang];
   const rtl = isRtl(lang);
   const [screen, setScreen] = useState<Screen>("signin");
@@ -105,6 +121,45 @@ export default function App() {
 
   const openFamily = () => run(async () => { setHome(await api.home()); setScreen("family"); });
 
+  // The assistant needs the service list before it can fill anything in.
+  const openTalk = () => run(async () => {
+    const options = await api.requestOptions();
+    setCategories(options.categories);
+    setDraft(emptyDraft());
+    setScreen("talk");
+  });
+
+  const assistantContext = useMemo(() => [
+    "Customer first name: " + (home?.partner.first_name ?? ""),
+    "FAIZY services: " + categories.flatMap((c) => c.services.map((x) => x.name)).join("; "),
+    "Family members: " + ((home?.family ?? []).map((m) => m.name).join("; ") || "none yet"),
+    "The customer needs a plan before sending requests: " + (home?.needs_plan ? "yes" : "no"),
+  ].join("\n"), [home, categories]);
+
+  const assistantOpen = (target: "home" | "requests" | "family" | "add_family") => {
+    if (target === "requests") openRequests();
+    else if (target === "family" || target === "add_family") openFamily();
+    else loadHome();
+  };
+
+  // Called by the assistant. Fills the draft and shows it; it does not send.
+  const assistantFill = (values: FillRequest): string => {
+    const wanted = (values.service_name || "").trim().toLowerCase();
+    const services = categories.flatMap((c) => c.services);
+    const service = services.find((x) => x.name.toLowerCase() === wanted)
+      ?? services.find((x) => wanted && x.name.toLowerCase().includes(wanted));
+    if (!service) return "No service with that name. Use one of: " + services.map((x) => x.name).join("; ");
+    const who = (values.for_whom || "").trim().toLowerCase();
+    const member = (home?.family ?? []).find((m) => m.name.toLowerCase() === who) ?? null;
+    if (!values.city?.trim() || !values.details?.trim()) return "City and details are both needed.";
+    setDraft((current) => ({
+      ...current, service, member, city: values.city.trim(), description: values.details.trim(),
+      urgent: Boolean(values.urgent),
+    }));
+    go("review");
+    return "The request is on the screen for review. It is not sent. Ask the customer to check it and tap Send request.";
+  };
+
   const review = () => {
     if (!draft.service || !draft.city.trim() || !draft.description.trim()) { setError(t.err_required); return; }
     go("review");
@@ -170,7 +225,7 @@ export default function App() {
             </View>
             <LangSwitch lang={lang} onChange={setLang} />
             <Text style={[s.h1, s.centerText]}>{t.homeTitle}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={t.talk} onPress={() => go("talk")} style={s.talk}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t.talk} onPress={openTalk} style={s.talk}>
               <Text style={s.talkText}>{t.talk}</Text>
             </Pressable>
             <Notice text={error} />
@@ -187,9 +242,14 @@ export default function App() {
         {screen === "talk" && (
           <View style={[s.gap, s.center]}>
             <Text style={s.muted}>{t.aiLabel}</Text>
-            <Image source={logo} style={s.logoBig} accessibilityLabel="FAIZY logo" />
-            <Text style={[s.body16, s.centerText]}>{t.talkSoon}</Text>
-            <Btn label={t.newRequest} onPress={openNew} busy={busy} />
+            <View>
+              <Image source={agentPhoto} style={s.agent} accessibilityLabel="FAIZY assistant" />
+              <Image source={logo} style={s.agentBadge} accessibilityLabel="FAIZY logo" />
+            </View>
+            <Notice text={error} />
+            <Assistant api={api} t={t} context={assistantContext} onOpenScreen={assistantOpen}
+              onFillRequest={assistantFill} onError={(code) => setError(errorText(t, code))} />
+            <LinkBtn label={t.newRequest} onPress={openNew} />
             <LinkBtn label={t.back} onPress={() => go("home")} />
           </View>
         )}
@@ -430,41 +490,43 @@ const s = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   logoBig: { width: 104, height: 104 },
   logoSmall: { width: 52, height: 52 },
-  h1: { fontSize: 24, lineHeight: 34, fontWeight: "700", color: color.navy },
-  h2: { fontSize: 20, lineHeight: 28, fontWeight: "600", color: color.navy },
-  body16: { fontSize: 16, lineHeight: 26, color: color.navy },
-  label: { fontSize: 14, fontWeight: "600", color: color.navy },
-  muted: { fontSize: 14, lineHeight: 22, color: color.muted },
-  input: { minHeight: 52, borderRadius: 14, backgroundColor: color.surface, paddingHorizontal: 16, fontSize: 16, color: color.navy },
+  agent: { width: 148, height: 148, borderRadius: 74, borderWidth: 4, borderColor: color.orange },
+  agentBadge: { position: "absolute", right: -6, bottom: -6, width: 48, height: 48, borderRadius: 24, backgroundColor: color.white },
+  h1: { fontSize: 24, lineHeight: 34, fontFamily: "Poppins_700Bold", color: color.navy },
+  h2: { fontSize: 20, lineHeight: 28, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  body16: { fontFamily: "Poppins_400Regular", fontSize: 16, lineHeight: 26, color: color.navy },
+  label: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  muted: { fontFamily: "Poppins_400Regular", fontSize: 14, lineHeight: 22, color: color.muted },
+  input: { fontFamily: "Poppins_400Regular", minHeight: 52, borderRadius: 14, backgroundColor: color.surface, paddingHorizontal: 16, fontSize: 16, color: color.navy },
   inputTall: { minHeight: 96, paddingTop: 12, textAlignVertical: "top" },
   btn: { minHeight: 56, borderRadius: 999, backgroundColor: color.orange, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
-  btnText: { fontSize: 16, fontWeight: "700", color: color.navy },
+  btnText: { fontSize: 16, fontFamily: "Poppins_700Bold", color: color.navy },
   dim: { opacity: 0.6 },
   link: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  linkText: { fontSize: 14, fontWeight: "600", color: color.navy, textDecorationLine: "underline" },
+  linkText: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy, textDecorationLine: "underline" },
   talk: { alignSelf: "center", width: 156, height: 156, borderRadius: 78, backgroundColor: color.orange, borderWidth: 10, borderColor: color.orangeSoft, alignItems: "center", justifyContent: "center", padding: 12 },
-  talkText: { fontSize: 15, fontWeight: "700", color: color.navy, textAlign: "center" },
+  talkText: { fontSize: 15, fontFamily: "Poppins_700Bold", color: color.navy, textAlign: "center" },
   tile: { flexBasis: "47%", flexGrow: 1, minHeight: 76, borderRadius: 16, backgroundColor: color.surface, padding: 14, justifyContent: "center" },
-  tileText: { fontSize: 15, fontWeight: "600", color: color.navy },
+  tileText: { fontSize: 15, fontFamily: "Poppins_600SemiBold", color: color.navy },
   chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: color.surface, justifyContent: "center" },
   chipOn: { backgroundColor: color.navy },
-  chipText: { fontSize: 14, fontWeight: "600", color: color.navy },
+  chipText: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy },
   chipTextOn: { color: color.white },
   card: { borderWidth: 1, borderColor: color.line, borderRadius: 16, padding: 16, gap: 6 },
-  cardTitle: { fontSize: 16, fontWeight: "600", color: color.navy },
+  cardTitle: { fontSize: 16, fontFamily: "Poppins_600SemiBold", color: color.navy },
   line: { backgroundColor: color.surface, borderRadius: 14, padding: 14, gap: 2 },
   status: { alignSelf: "flex-start", backgroundColor: color.orangeSoft, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
-  statusText: { fontSize: 14, fontWeight: "600", color: color.navy },
+  statusText: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy },
   evidence: { width: "100%", height: 200, borderRadius: 16, backgroundColor: color.surface },
-  notice: { backgroundColor: color.orangeSoft, color: color.navy, borderRadius: 12, padding: 12, fontSize: 14, lineHeight: 22 },
+  notice: { fontFamily: "Poppins_400Regular", backgroundColor: color.orangeSoft, color: color.navy, borderRadius: 12, padding: 12, fontSize: 14, lineHeight: 22 },
   seg: { flexDirection: "row", backgroundColor: color.surface, borderRadius: 999, padding: 4 },
   segItem: { flex: 1, minHeight: 44, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   segOn: { backgroundColor: color.navy },
-  segText: { fontSize: 14, fontWeight: "600", color: color.navy },
+  segText: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy },
   segTextOn: { color: color.white },
   tabs: { flexDirection: "row", borderTopWidth: 1, borderTopColor: color.line, backgroundColor: color.white },
   tab: { flex: 1, minHeight: 64, alignItems: "center", justifyContent: "center", borderTopWidth: 3, borderTopColor: color.white },
   tabOn: { borderTopColor: color.orange },
-  tabText: { fontSize: 13, fontWeight: "500", color: color.muted },
-  tabTextOn: { fontWeight: "700", color: color.navy },
+  tabText: { fontSize: 13, fontFamily: "Poppins_500Medium", color: color.muted },
+  tabTextOn: { fontFamily: "Poppins_700Bold", color: color.navy },
 });
