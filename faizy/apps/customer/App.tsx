@@ -1,21 +1,23 @@
 import { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold, useFonts } from "@expo-google-fonts/poppins";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator, Image, Linking, Pressable, SafeAreaView, ScrollView, StyleSheet, Switch,
-  Text, TextInput, View,
+  ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
 } from "react-native";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   ApiError, createApi, Category, FamilyMember, Home, OrderDetail, OrderSummary, Service,
 } from "./src/api";
 import Assistant from "./src/Assistant";
 import { assistantContext, resolveFill } from "./src/assistantLogic";
-import { nameLabel, stateLabel } from "./src/catalog";
 import type { FillRequest } from "./src/assistantTypes";
+import { nameLabel, stateLabel } from "./src/catalog";
 import { API_BASE, ODOO_DB } from "./src/config";
-import { errorText, isRtl, Lang, strings, Strings } from "./src/i18n";
+import { errorText, isRtl, Lang, strings } from "./src/i18n";
+import { IconName, iconFor, STEPS, tintFor, toneFor } from "./src/icons";
 import { color } from "./src/theme";
 
 type Screen =
@@ -37,8 +39,17 @@ const agentPhoto = require("./assets/faizy-agent.jpg");
 const LANG_KEY = "faizy_lang";
 
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <Main />
+    </SafeAreaProvider>
+  );
+}
+
+function Main() {
   const api = useMemo(() => createApi({ baseUrl: API_BASE, db: ODOO_DB }), []);
-  useFonts({ Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold });
+  const insets = useSafeAreaInsets();
+  useFonts({ Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold, ...Ionicons.font });
   const [lang, setLangState] = useState<Lang>("en");
   const setLang = useCallback((next: Lang) => {
     setLangState(next);
@@ -193,356 +204,669 @@ export default function App() {
   }, [api]);
 
   const align = { textAlign: rtl ? ("right" as const) : ("left" as const), writingDirection: rtl ? ("rtl" as const) : ("ltr" as const) };
+  const row = [s.row, rtl && s.rowRtl];
   const tabs = screen === "home" || screen === "requests" || screen === "family";
+  const top = insets.top;
+  const categoryIndex = (service: Service | null) =>
+    Math.max(0, categories.findIndex((c) => c.services.some((x) => x.id === service?.id)));
+
+  // Fixed action bar for the two steps of a new request.
+  const actionBar =
+    screen === "new" ? <Btn label={t.review} icon="arrow-forward" onPress={review} rtl={rtl} /> :
+    screen === "review" ? <Btn label={t.send} icon="paper-plane" onPress={send} busy={busy} rtl={rtl} /> : null;
 
   return (
-    <SafeAreaView style={s.root}>
-      <StatusBar style="dark" />
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+    <View style={s.root}>
+      <StatusBar style="light" />
+      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+
         {(screen === "signin" || screen === "signup") && (
-          <View style={s.gap}>
-            <View style={s.center}>
-              <Image source={logo} style={s.logoBig} accessibilityLabel="FAIZY logo" />
-              <Text style={s.h1}>{screen === "signin" ? t.welcome : t.createAccount}</Text>
-              <Text style={s.muted}>{t.tagline}</Text>
+          <>
+            <View style={[s.hero, { paddingTop: top + 28 }]}>
+              <View style={s.logoRing}><Image source={logo} style={s.logoBig} accessibilityLabel="FAIZY logo" /></View>
+              <Text style={[s.heroTitle, s.centerText]}>{screen === "signin" ? t.welcome : t.createAccount}</Text>
+              <Text style={[s.heroSub, s.centerText]}>{t.tagline}</Text>
+              <LangSwitch lang={lang} onChange={setLang} dark />
             </View>
-            <LangSwitch lang={lang} onChange={setLang} />
-            {screen === "signup" && (
-              <>
-                <Field label={t.fullName} value={form.name} onChange={(name) => setForm({ ...form, name })} align={align} />
-                <Field label={t.whatsapp} value={form.phone} onChange={(phone) => setForm({ ...form, phone })} keyboard="phone-pad" align={align} />
-              </>
-            )}
-            <Field label={t.email} value={form.email} onChange={(email) => setForm({ ...form, email })} keyboard="email-address" align={align} />
-            <Field label={t.password} value={form.password} onChange={(password) => setForm({ ...form, password })} secure align={align} />
-            {screen === "signup" && codeSent && (
-              <>
-                <Notice text={t.codeSent} />
-                <Field label={t.code} value={form.code} onChange={(code) => setForm({ ...form, code })} keyboard="number-pad" align={align} />
-              </>
-            )}
-            <Notice text={error} />
-            {screen === "signin" && <Btn label={t.signIn} onPress={signIn} busy={busy} />}
-            {screen === "signup" && !codeSent && <Btn label={t.sendCode} onPress={sendCode} busy={busy} />}
-            {screen === "signup" && codeSent && <Btn label={t.createBtn} onPress={signUp} busy={busy} />}
-            {screen === "signup" && codeSent && <LinkBtn label={t.sendCode} onPress={sendCode} />}
-            <LinkBtn label={screen === "signin" ? t.newHere : t.haveAccount} onPress={() => go(screen === "signin" ? "signup" : "signin")} />
-          </View>
+            <View style={s.sheet}>
+              {screen === "signup" && (
+                <>
+                  <Field icon="person-outline" label={t.fullName} value={form.name} onChange={(name) => setForm({ ...form, name })} align={align} rtl={rtl} />
+                  <Field icon="logo-whatsapp" label={t.whatsapp} value={form.phone} onChange={(phone) => setForm({ ...form, phone })} keyboard="phone-pad" align={align} rtl={rtl} />
+                </>
+              )}
+              <Field icon="mail-outline" label={t.email} value={form.email} onChange={(email) => setForm({ ...form, email })} keyboard="email-address" align={align} rtl={rtl} />
+              <Field icon="lock-closed-outline" label={t.password} value={form.password} onChange={(password) => setForm({ ...form, password })} secure align={align} rtl={rtl} />
+              {screen === "signup" && codeSent && (
+                <>
+                  <Notice text={t.codeSent} icon="mail-unread-outline" rtl={rtl} />
+                  <Field icon="keypad-outline" label={t.code} value={form.code} onChange={(code) => setForm({ ...form, code })} keyboard="number-pad" align={align} rtl={rtl} />
+                </>
+              )}
+              <Notice text={error} rtl={rtl} />
+              {screen === "signin" && <Btn label={t.signIn} onPress={signIn} busy={busy} rtl={rtl} />}
+              {screen === "signup" && !codeSent && <Btn label={t.sendCode} icon="mail-outline" onPress={sendCode} busy={busy} rtl={rtl} />}
+              {screen === "signup" && codeSent && <Btn label={t.createBtn} onPress={signUp} busy={busy} rtl={rtl} />}
+              {screen === "signup" && codeSent && <LinkBtn label={t.sendCode} onPress={sendCode} />}
+              <LinkBtn label={screen === "signin" ? t.newHere : t.haveAccount} onPress={() => go(screen === "signin" ? "signup" : "signin")} />
+            </View>
+          </>
         )}
 
         {screen === "home" && home && (
-          <View style={s.gap}>
-            <View style={[s.row, rtl && s.rowRtl]}>
-              <Image source={logo} style={s.logoSmall} accessibilityLabel="FAIZY logo" />
-              <View style={s.flex}>
-                <Text style={[s.muted, align]}>{t.hello}</Text>
-                <Text style={[s.h2, align]}>{home.partner.first_name}</Text>
+          <>
+            <View style={[s.hero, s.heroHome, { paddingTop: top + 18 }]}>
+              <View style={row}>
+                <View style={s.logoRingSmall}><Image source={logo} style={s.logoSmall} accessibilityLabel="FAIZY logo" /></View>
+                <View style={s.flex}>
+                  <Text style={[s.heroHello, align]}>{t.hello}</Text>
+                  <Text style={[s.heroName, align]}>{home.partner.first_name}</Text>
+                </View>
+                <IconBtn icon="log-out-outline" label={t.signOut} onPress={signOut} light />
               </View>
+              <LangSwitch lang={lang} onChange={setLang} dark />
+              <Text style={[s.heroTitle, s.centerText, { marginTop: 6 }]}>{t.homeTitle}</Text>
             </View>
-            <LangSwitch lang={lang} onChange={setLang} />
-            <Text style={[s.h1, s.centerText]}>{t.homeTitle}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={t.talk} onPress={openTalk} style={s.talk}>
-              <Text style={s.talkText}>{t.talk}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t.talk} onPress={openTalk} style={({ pressed }) => [s.talkHalo, pressed && s.pressed]}>
+              <View style={s.talk}>
+                <Ionicons name="mic" size={46} color={color.navy} />
+                <Text style={s.talkText}>{t.talk}</Text>
+              </View>
             </Pressable>
-            <Notice text={error} />
-            <View style={s.grid}>
-              <Tile label={t.newRequest} onPress={openNew} />
-              <Tile label={`${t.myRequests} (${home.open_count})`} onPress={openRequests} />
-              <Tile label={t.family} onPress={openFamily} />
-              <Tile label={t.help} onPress={() => whatsapp(home.wa_new_task)} />
+            <View style={s.pad}>
+              <Notice text={error} rtl={rtl} />
+              <View style={[s.grid, rtl && s.rowRtl]}>
+                <Tile icon="add-circle-outline" tint={tintFor(0)} label={t.newRequest} onPress={openNew} align={align} />
+                <Tile icon="list-outline" tint={tintFor(1)} label={t.myRequests}
+                  note={home.open_count ? `${home.open_count} ${t.openNow}` : undefined} onPress={openRequests} align={align} />
+                <Tile icon="people-outline" tint={tintFor(2)} label={t.family} note={String(home.family.length)} onPress={openFamily} align={align} />
+                <Tile icon="logo-whatsapp" tint={tintFor(4)} label={t.help} onPress={() => whatsapp(home.wa_new_task)} align={align} />
+              </View>
+              {home.recent_orders.length > 0 && (
+                <>
+                  <View style={[row, s.between, { marginTop: 8 }]}>
+                    <Text style={[s.section, align]}>{t.latest}</Text>
+                    <LinkBtn label={t.seeAll} onPress={openRequests} small />
+                  </View>
+                  <OrderCard order={home.recent_orders[0]} lang={lang} rtl={rtl} align={align} onPress={() => openDetail(home.recent_orders[0].id)} />
+                </>
+              )}
             </View>
-            <LinkBtn label={t.signOut} onPress={signOut} />
-          </View>
+          </>
         )}
 
         {screen === "talk" && (
-          <View style={[s.gap, s.center]}>
-            <Text style={s.muted}>{t.aiLabel}</Text>
-            <View>
-              <Image source={agentPhoto} style={s.agent} accessibilityLabel="FAIZY assistant" />
-              <Image source={logo} style={s.agentBadge} accessibilityLabel="FAIZY logo" />
+          <>
+            <Header title={t.talk} top={top} onBack={() => go("home")} rtl={rtl} align={align} />
+            <View style={[s.pad, s.center]}>
+              <View style={s.aiPill}>
+                <Ionicons name="sparkles" size={14} color={color.navy} />
+                <Text style={s.aiPillText}>{t.aiLabel}</Text>
+              </View>
+              <View style={s.agentHalo}>
+                <Image source={agentPhoto} style={s.agent} accessibilityLabel="FAIZY assistant" />
+                <View style={s.agentBadge}><Image source={logo} style={s.agentBadgeImg} accessibilityLabel="FAIZY logo" /></View>
+              </View>
+              <Notice text={error} rtl={rtl} />
+              <View style={[s.card, { alignSelf: "stretch" }]}>
+                <Assistant api={api} t={t} lang={lang} context={context} onOpenScreen={assistantOpen}
+                  onFillRequest={assistantFill} onError={(code) => setError(errorText(t, code))} />
+              </View>
+              <LinkBtn label={t.newRequest} onPress={openNew} />
             </View>
-            <Notice text={error} />
-            <Assistant api={api} t={t} lang={lang} context={context} onOpenScreen={assistantOpen}
-              onFillRequest={assistantFill} onError={(code) => setError(errorText(t, code))} />
-            <LinkBtn label={t.newRequest} onPress={openNew} />
-            <LinkBtn label={t.back} onPress={() => go("home")} />
-          </View>
+          </>
         )}
 
         {screen === "new" && (
-          <View style={s.gap}>
-            <Text style={[s.h1, align]}>{t.newRequest}</Text>
-            <Text style={[s.label, align]}>{t.service}</Text>
-            {categories.map((category) => (
-              <View key={category.id} style={s.gapSmall}>
-                <Text style={[s.muted, align]}>{nameLabel(lang, category.name)}</Text>
-                <View style={[s.wrap, rtl && s.rowRtl]}>
-                  {category.services.map((service) => (
-                    <Chip key={service.id} label={nameLabel(lang, service.name)} on={draft.service?.id === service.id} onPress={() => setDraft({ ...draft, service })} />
-                  ))}
+          <>
+            <Header title={t.newRequest} top={top} onBack={() => go("home")} rtl={rtl} align={align} />
+            <View style={s.pad}>
+              <StepTitle n={1} text={t.chooseService} rtl={rtl} align={align} />
+              {categories.map((category, ci) => (
+                <View key={category.id} style={s.gapSmall}>
+                  <View style={row}>
+                    <Ionicons name={iconFor(category.name)} size={16} color={color.muted} />
+                    <Text style={[s.catTitle, align]}>{nameLabel(lang, category.name)}</Text>
+                  </View>
+                  <View style={[s.grid, rtl && s.rowRtl]}>
+                    {category.services.map((service) => (
+                      <ServiceCard key={service.id} name={nameLabel(lang, service.name)} icon={iconFor(service.name)} tint={tintFor(ci)}
+                        on={draft.service?.id === service.id} onPress={() => setDraft({ ...draft, service })} align={align} rtl={rtl} />
+                    ))}
+                  </View>
                 </View>
-              </View>
-            ))}
-            <Text style={[s.label, align]}>{t.forWhom}</Text>
-            <View style={[s.wrap, rtl && s.rowRtl]}>
-              <Chip label={t.me} on={!draft.member} onPress={() => setDraft({ ...draft, member: null })} />
-              {(home?.family ?? []).map((member) => (
-                <Chip key={member.id} label={member.name} on={draft.member?.id === member.id}
-                  onPress={() => setDraft({ ...draft, member, city: draft.city || member.city || "" })} />
               ))}
+              <StepTitle n={2} text={t.requestFor} rtl={rtl} align={align} />
+              <View style={[s.wrap, rtl && s.rowRtl]}>
+                <Person name={t.me} on={!draft.member} onPress={() => setDraft({ ...draft, member: null })} />
+                {(home?.family ?? []).map((member) => (
+                  <Person key={member.id} name={member.name} on={draft.member?.id === member.id}
+                    onPress={() => setDraft({ ...draft, member, city: draft.city || member.city || "" })} />
+                ))}
+              </View>
+              <StepTitle n={3} text={t.whereWhen} rtl={rtl} align={align} />
+              <Field icon="location-outline" label={t.city} value={draft.city} onChange={(city) => setDraft({ ...draft, city })} align={align} rtl={rtl} />
+              <Field icon="create-outline" label={t.details} value={draft.description} onChange={(description) => setDraft({ ...draft, description })} multiline align={align} rtl={rtl} />
+              <View style={[s.card, row, s.between]}>
+                <View style={row}>
+                  <Ionicons name="alarm-outline" size={20} color={color.navy} />
+                  <Text style={s.label}>{t.urgent}</Text>
+                </View>
+                <Switch value={draft.urgent} onValueChange={(urgent) => setDraft({ ...draft, urgent })}
+                  trackColor={{ true: color.orange, false: color.line }} thumbColor={color.white} />
+              </View>
+              <Notice text={error} rtl={rtl} />
             </View>
-            <Field label={t.city} value={draft.city} onChange={(city) => setDraft({ ...draft, city })} align={align} />
-            <Field label={t.details} value={draft.description} onChange={(description) => setDraft({ ...draft, description })} multiline align={align} />
-            <View style={[s.row, rtl && s.rowRtl, s.between]}>
-              <Text style={s.label}>{t.urgent}</Text>
-              <Switch value={draft.urgent} onValueChange={(urgent) => setDraft({ ...draft, urgent })} trackColor={{ true: color.navy, false: color.line }} />
-            </View>
-            <Notice text={error} />
-            <Btn label={t.review} onPress={review} />
-            <LinkBtn label={t.back} onPress={() => go("home")} />
-          </View>
+          </>
         )}
 
         {screen === "review" && draft.service && (
-          <View style={s.gap}>
-            <Text style={[s.h1, align]}>{t.review}</Text>
-            <Line label={t.service} value={nameLabel(lang, draft.service.name)} align={align} />
-            <Line label={t.forWhom} value={draft.member ? draft.member.name : t.me} align={align} />
-            <Line label={t.city} value={draft.city} align={align} />
-            <Line label={t.details} value={draft.description} align={align} />
-            {draft.urgent && <Line label={t.urgent} value="✓" align={align} />}
-            <Text style={[s.muted, s.centerText]}>{t.sendNote}</Text>
-            <Notice text={error} />
-            <Btn label={t.send} onPress={send} busy={busy} />
-            <LinkBtn label={t.back} onPress={() => go("new")} />
-          </View>
+          <>
+            <Header title={t.review} top={top} onBack={() => go("new")} rtl={rtl} align={align} />
+            <View style={s.pad}>
+              <View style={[s.card, row]}>
+                <IconCircle icon={iconFor(draft.service.name)} tint={tintFor(categoryIndex(draft.service))} size={52} />
+                <View style={s.flex}>
+                  <Text style={[s.muted, align]}>{t.service}</Text>
+                  <Text style={[s.cardTitle, align]}>{nameLabel(lang, draft.service.name)}</Text>
+                </View>
+              </View>
+              <View style={s.card}>
+                <Line icon="person-outline" label={t.forWhom} value={draft.member ? draft.member.name : t.me} rtl={rtl} align={align} />
+                <Line icon="location-outline" label={t.city} value={draft.city} rtl={rtl} align={align} />
+                <Line icon="create-outline" label={t.details} value={draft.description} rtl={rtl} align={align} last={!draft.urgent} />
+                {draft.urgent && <Line icon="alarm-outline" label={t.urgent} value="✓" rtl={rtl} align={align} last />}
+              </View>
+              <Notice text={t.sendNote} icon="information-circle-outline" rtl={rtl} soft />
+              <Notice text={error} rtl={rtl} />
+            </View>
+          </>
         )}
 
         {screen === "sent" && (
-          <View style={[s.gap, s.center]}>
-            <Text style={[s.h1, s.centerText]}>{t.sent}</Text>
-            <Btn label={t.myRequests} onPress={openRequests} busy={busy} />
-            <LinkBtn label={t.home} onPress={loadHome} />
-          </View>
+          <>
+            <Header title={t.newRequest} top={top} rtl={rtl} align={align} />
+            <View style={[s.pad, s.center, { paddingTop: 40 }]}>
+              <View style={s.bigCheck}><Ionicons name="checkmark" size={56} color={color.white} /></View>
+              <Text style={[s.h1, s.centerText]}>{t.sent}</Text>
+              <Btn label={t.myRequests} icon="list-outline" onPress={openRequests} busy={busy} rtl={rtl} />
+              <LinkBtn label={t.home} onPress={loadHome} />
+            </View>
+          </>
         )}
 
         {screen === "plan" && (
-          <View style={[s.gap, s.center]}>
-            <Text style={[s.h1, s.centerText]}>{t.planTitle}</Text>
-            <Text style={[s.body16, s.centerText]}>{t.planBody}</Text>
-            <Btn label={t.askPlan} onPress={() => whatsapp(home?.wa_change_plan)} />
-            <LinkBtn label={t.back} onPress={() => go("home")} />
-          </View>
+          <>
+            <Header title={t.newRequest} top={top} onBack={() => go("home")} rtl={rtl} align={align} />
+            <View style={[s.pad, s.center, { paddingTop: 32 }]}>
+              <IconCircle icon="chatbubbles-outline" tint={tintFor(0)} size={96} />
+              <Text style={[s.h1, s.centerText]}>{t.planTitle}</Text>
+              <Text style={[s.body16, s.centerText]}>{t.planBody}</Text>
+              <Btn label={t.askPlan} icon="logo-whatsapp" onPress={() => whatsapp(home?.wa_change_plan)} rtl={rtl} />
+            </View>
+          </>
         )}
 
         {screen === "requests" && (
-          <View style={s.gap}>
-            <Text style={[s.h1, align]}>{t.myRequests}</Text>
-            <Notice text={error} />
-            {orders.length === 0 && <Text style={[s.muted, align]}>{t.noRequests}</Text>}
-            {orders.map((order) => (
-              <Pressable key={order.id} accessibilityRole="button" onPress={() => openDetail(order.id)} style={s.card}>
-                <Text style={[s.cardTitle, align]}>{order.title || order.name}</Text>
-                <Text style={[s.muted, align]}>{[order.family_member, stateLabel(lang, order.state, order.state_label)].filter(Boolean).join(" · ")}</Text>
-              </Pressable>
-            ))}
-            <Btn label={t.newRequest} onPress={openNew} busy={busy} />
-          </View>
+          <>
+            <Header title={t.myRequests} top={top} rtl={rtl} align={align} />
+            <View style={s.pad}>
+              <Notice text={error} rtl={rtl} />
+              {orders.length === 0 && <Empty icon="file-tray-outline" text={t.noRequests} />}
+              {orders.map((order) => (
+                <OrderCard key={order.id} order={order} lang={lang} rtl={rtl} align={align} onPress={() => openDetail(order.id)} />
+              ))}
+              <Btn label={t.newRequest} icon="add" onPress={openNew} busy={busy} rtl={rtl} />
+            </View>
+          </>
         )}
 
         {screen === "detail" && detail && (
-          <View style={s.gap}>
-            <Text style={[s.h1, align]}>{detail.title || detail.name}</Text>
-            <Text style={[s.muted, align]}>{[nameLabel(lang, detail.service), detail.city].filter(Boolean).join(" · ")}</Text>
-            <View style={s.status}><Text style={s.statusText}>{stateLabel(lang, detail.state, detail.state_label)}</Text></View>
-            {detail.worker_name && <Line label={t.helper} value={detail.worker_name} align={align} />}
-            {detail.description && <Line label={t.details} value={detail.description} align={align} />}
-            <Text style={[s.label, align]}>{t.proof}</Text>
-            {detail.proof_image_url
-              ? <Image source={{ uri: API_BASE + detail.proof_image_url }} style={s.evidence} accessibilityLabel={t.proof} />
-              : <Text style={[s.muted, align]}>{t.checking}</Text>}
-            <Text style={[s.label, align]}>{t.receipt}</Text>
-            {detail.receipt_image_url
-              ? <Image source={{ uri: API_BASE + detail.receipt_image_url }} style={s.evidence} accessibilityLabel={t.receipt} />
-              : <Text style={[s.muted, align]}>{t.checking}</Text>}
-            <Btn label={t.help} onPress={() => whatsapp(home?.wa_new_task)} />
-            <LinkBtn label={t.back} onPress={() => go("requests")} />
-          </View>
+          <>
+            <Header title={detail.name} top={top} onBack={openRequests} rtl={rtl} align={align} />
+            <View style={s.pad}>
+              <View style={[s.card, row]}>
+                <IconCircle icon={iconFor(detail.service)} tint={tintFor(1)} size={52} />
+                <View style={s.flex}>
+                  <Text style={[s.cardTitle, align]}>{detail.title || detail.name}</Text>
+                  <Text style={[s.muted, align]}>{[nameLabel(lang, detail.service), detail.family_member, detail.city].filter(Boolean).join(" · ")}</Text>
+                </View>
+              </View>
+              <View style={s.card}>
+                <Text style={[s.section, align, { marginBottom: 6 }]}>{t.stepsTitle}</Text>
+                <Steps state={detail.state} lang={lang} rtl={rtl} align={align} />
+              </View>
+              {detail.worker_name && (
+                <View style={[s.card, row]}>
+                  <IconCircle icon="person" tint={tintFor(2)} size={44} />
+                  <View style={s.flex}>
+                    <Text style={[s.muted, align]}>{t.helper}</Text>
+                    <Text style={[s.cardTitle, align]}>{detail.worker_name}</Text>
+                  </View>
+                </View>
+              )}
+              {detail.description && (
+                <View style={s.card}><Line icon="create-outline" label={t.details} value={detail.description} rtl={rtl} align={align} last /></View>
+              )}
+              <Evidence label={t.proof} uri={detail.proof_image_url} waiting={t.checking} rtl={rtl} align={align} />
+              <Evidence label={t.receipt} uri={detail.receipt_image_url} waiting={t.checking} rtl={rtl} align={align} />
+              <Btn label={t.help} icon="logo-whatsapp" onPress={() => whatsapp(home?.wa_new_task)} rtl={rtl} outline />
+            </View>
+          </>
         )}
 
         {screen === "family" && home && (
-          <View style={s.gap}>
-            <Text style={[s.h1, align]}>{t.family}</Text>
-            {home.family.length === 0 && <Text style={[s.muted, align]}>{t.noFamily}</Text>}
-            {home.family.map((member) => (
-              <View key={member.id} style={s.card}>
-                <Text style={[s.cardTitle, align]}>{member.name}</Text>
-                <Text style={[s.muted, align]}>{[member.relationship_label, member.city].filter(Boolean).join(" · ")}</Text>
-              </View>
-            ))}
-            <Btn label={t.addFamily} onPress={() => whatsapp(home.wa_add_member)} />
-            <Text style={[s.muted, s.centerText]}>{t.addFamilyNote}</Text>
-          </View>
+          <>
+            <Header title={t.family} top={top} rtl={rtl} align={align} />
+            <View style={s.pad}>
+              {home.family.length === 0 && <Empty icon="people-outline" text={t.noFamily} />}
+              {home.family.map((member) => (
+                <View key={member.id} style={[s.card, row]}>
+                  <View style={s.avatar}><Text style={s.avatarText}>{member.name.slice(0, 1).toUpperCase()}</Text></View>
+                  <View style={s.flex}>
+                    <Text style={[s.cardTitle, align]}>{member.name}</Text>
+                    <Text style={[s.muted, align]}>{[member.relationship_label, member.city].filter(Boolean).join(" · ")}</Text>
+                  </View>
+                </View>
+              ))}
+              <Btn label={t.addFamily} icon="person-add-outline" onPress={() => whatsapp(home.wa_add_member)} rtl={rtl} />
+              <Text style={[s.muted, s.centerText]}>{t.addFamilyNote}</Text>
+            </View>
+          </>
         )}
 
-        {busy && !home && <ActivityIndicator color={color.navy} />}
+        {busy && !home && <ActivityIndicator color={color.navy} style={{ marginTop: 16 }} />}
       </ScrollView>
 
+      {actionBar && <View style={[s.actionBar, { paddingBottom: 12 + insets.bottom }]}>{actionBar}</View>}
+
       {tabs && (
-        <View style={[s.tabs, rtl && s.rowRtl]}>
-          <Tab label={t.home} on={screen === "home"} onPress={loadHome} />
-          <Tab label={t.requests} on={screen === "requests"} onPress={openRequests} />
-          <Tab label={t.family} on={screen === "family"} onPress={openFamily} />
+        <View style={[s.tabs, rtl && s.rowRtl, { paddingBottom: insets.bottom }]}>
+          <Tab icon="home" label={t.home} on={screen === "home"} onPress={loadHome} />
+          <Tab icon="list" label={t.requests} on={screen === "requests"} onPress={openRequests} />
+          <Tab icon="people" label={t.family} on={screen === "family"} onPress={openFamily} />
         </View>
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
 type Align = { textAlign: "left" | "right"; writingDirection: "ltr" | "rtl" };
 
-function Btn({ label, onPress, busy }: { label: string; onPress: () => void; busy?: boolean }) {
+function Header({ title, top, onBack, rtl, align }: { title: string; top: number; onBack?: () => void; rtl: boolean; align: Align }) {
   return (
-    <Pressable accessibilityRole="button" disabled={busy} onPress={onPress} style={[s.btn, busy && s.dim]}>
-      {busy ? <ActivityIndicator color={color.navy} /> : <Text style={s.btnText}>{label}</Text>}
+    <View style={[s.header, { paddingTop: top + 12 }]}>
+      <View style={[s.row, rtl && s.rowRtl]}>
+        {onBack && <IconBtn icon={rtl ? "arrow-forward" : "arrow-back"} label="Back" onPress={onBack} light />}
+        <Text style={[s.headerTitle, align, s.flex]} numberOfLines={1}>{title}</Text>
+      </View>
+    </View>
+  );
+}
+
+function IconBtn({ icon, label, onPress, light }: { icon: IconName; label: string; onPress: () => void; light?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+      style={({ pressed }) => [s.iconBtn, light && s.iconBtnLight, pressed && s.pressed]}>
+      <Ionicons name={icon} size={22} color={light ? color.white : color.navy} />
     </Pressable>
   );
 }
 
-function LinkBtn({ label, onPress }: { label: string; onPress: () => void }) {
+function IconCircle({ icon, tint, size }: { icon: IconName; tint: string; size: number }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={s.link}>
-      <Text style={s.linkText}>{label}</Text>
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: tint, alignItems: "center", justifyContent: "center" }}>
+      <Ionicons name={icon} size={Math.round(size * 0.46)} color={color.navy} />
+    </View>
+  );
+}
+
+function Btn({ label, onPress, busy, icon, rtl, outline }: {
+  label: string; onPress: () => void; busy?: boolean; icon?: IconName; rtl?: boolean; outline?: boolean;
+}) {
+  return (
+    <Pressable accessibilityRole="button" disabled={busy} onPress={onPress}
+      style={({ pressed }) => [s.btn, outline && s.btnOutline, rtl && s.rowRtl, (busy || pressed) && s.dim]}>
+      {busy ? <ActivityIndicator color={color.navy} /> : (
+        <>
+          <Text style={s.btnText}>{label}</Text>
+          {icon && <Ionicons name={icon} size={20} color={color.navy} />}
+        </>
+      )}
     </Pressable>
   );
 }
 
-function Tile({ label, onPress }: { label: string; onPress: () => void }) {
+function LinkBtn({ label, onPress, small }: { label: string; onPress: () => void; small?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={s.tile}>
-      <Text style={s.tileText}>{label}</Text>
+    <Pressable accessibilityRole="button" onPress={onPress} style={[s.link, small && s.linkSmall]}>
+      <Text style={[s.linkText, small && s.linkTextSmall]}>{label}</Text>
     </Pressable>
   );
 }
 
-function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+function Tile({ icon, tint, label, note, onPress, align }: {
+  icon: IconName; tint: string; label: string; note?: string; onPress: () => void; align: Align;
+}) {
+  const end = align.textAlign === "right";
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={[s.chip, on && s.chipOn]}>
-      <Text style={[s.chipText, on && s.chipTextOn]}>{label}</Text>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.tile, pressed && s.pressed]}>
+      <View style={end ? { alignSelf: "flex-end" } : undefined}><IconCircle icon={icon} tint={tint} size={44} /></View>
+      <Text style={[s.tileText, align]}>{label}</Text>
+      {note ? <Text style={[s.tileNote, align]}>{note}</Text> : null}
     </Pressable>
   );
 }
 
-function Tab({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+function ServiceCard({ name, icon, tint, on, onPress, align, rtl }: {
+  name: string; icon: IconName; tint: string; on: boolean; onPress: () => void; align: Align; rtl: boolean;
+}) {
   return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} style={[s.tab, on && s.tabOn]}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
+      style={({ pressed }) => [s.service, on && s.serviceOn, rtl && s.rowRtl, pressed && s.pressed]}>
+      <IconCircle icon={icon} tint={on ? color.white : tint} size={38} />
+      <Text style={[s.serviceText, on && s.serviceTextOn, align, s.flex]} numberOfLines={2}>{name}</Text>
+      {on && <Ionicons name="checkmark-circle" size={20} color={color.orange} />}
+    </Pressable>
+  );
+}
+
+function Person({ name, on, onPress }: { name: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={[s.person, on && s.personOn]}>
+      <View style={[s.avatarSmall, on && s.avatarSmallOn]}><Text style={[s.avatarSmallText, on && { color: color.navy }]}>{name.slice(0, 1).toUpperCase()}</Text></View>
+      <Text style={[s.personText, on && { color: color.white }]}>{name}</Text>
+    </Pressable>
+  );
+}
+
+function StepTitle({ n, text, rtl, align }: { n: number; text: string; rtl: boolean; align: Align }) {
+  return (
+    <View style={[s.row, rtl && s.rowRtl, { marginTop: 10 }]}>
+      <View style={s.stepNum}><Text style={s.stepNumText}>{n}</Text></View>
+      <Text style={[s.section, align, s.flex]}>{text}</Text>
+    </View>
+  );
+}
+
+function Tab({ icon, label, on, onPress }: { icon: IconName; label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} style={s.tab}>
+      <View style={[s.tabMark, on && s.tabMarkOn]} />
+      <Ionicons name={on ? icon : (`${icon}-outline` as IconName)} size={24} color={on ? color.navy : color.muted} />
       <Text style={[s.tabText, on && s.tabTextOn]}>{label}</Text>
     </Pressable>
   );
 }
 
-function Line({ label, value, align }: { label: string; value: string; align: Align }) {
+function Line({ icon, label, value, rtl, align, last }: { icon: IconName; label: string; value: string; rtl: boolean; align: Align; last?: boolean }) {
   return (
-    <View style={s.line}>
-      <Text style={[s.muted, align]}>{label}</Text>
-      <Text style={[s.body16, align]}>{value}</Text>
+    <View style={[s.row, rtl && s.rowRtl, s.line, last && s.lineLast]}>
+      <Ionicons name={icon} size={20} color={color.muted} style={{ alignSelf: "flex-start", marginTop: 2 }} />
+      <View style={s.flex}>
+        <Text style={[s.muted, align]}>{label}</Text>
+        <Text style={[s.body16, align]}>{value}</Text>
+      </View>
     </View>
   );
 }
 
-function Notice({ text }: { text: string }) {
+function OrderCard({ order, lang, rtl, align, onPress }: {
+  order: OrderSummary; lang: Lang; rtl: boolean; align: Align; onPress: () => void;
+}) {
+  const tone = toneFor(order.state);
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.card, s.row, rtl && s.rowRtl, pressed && s.pressed]}>
+      <IconCircle icon={iconFor(order.title)} tint={tintFor(1)} size={44} />
+      <View style={[s.flex, { gap: 4 }]}>
+        <Text style={[s.cardTitle, align]} numberOfLines={1}>{order.title || order.name}</Text>
+        <View style={[s.row, rtl && s.rowRtl, { gap: 8 }]}>
+          <View style={[s.pill, { backgroundColor: tone.bg }]}><Text style={[s.pillText, { color: tone.fg }]}>{stateLabel(lang, order.state, order.state_label)}</Text></View>
+          {order.family_member ? <Text style={s.muted} numberOfLines={1}>{order.family_member}</Text> : null}
+        </View>
+      </View>
+      <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={20} color={color.muted} />
+    </Pressable>
+  );
+}
+
+function Steps({ state, lang, rtl, align }: { state: string; lang: Lang; rtl: boolean; align: Align }) {
+  if (state === "cancelled") {
+    const tone = toneFor(state);
+    return <View style={[s.pill, { backgroundColor: tone.bg, alignSelf: rtl ? "flex-end" : "flex-start" }]}><Text style={[s.pillText, { color: tone.fg }]}>{stateLabel(lang, state)}</Text></View>;
+  }
+  const current = Math.max(0, STEPS.indexOf(state as (typeof STEPS)[number]));
+  return (
+    <View>
+      {STEPS.map((step, i) => {
+        const done = i < current || state === "completed";
+        const now = i === current && state !== "completed";
+        return (
+          <View key={step} style={[s.row, rtl && s.rowRtl, s.stepRow]}>
+            <View style={s.stepRail}>
+              <View style={[s.dot, done && s.dotDone, now && s.dotNow]}>
+                {done && <Ionicons name="checkmark" size={14} color={color.white} />}
+              </View>
+              {i < STEPS.length - 1 && <View style={[s.rail, done && s.railDone]} />}
+            </View>
+            <Text style={[now ? s.stepNow : done ? s.stepDone : s.stepTodo, align, s.flex]}>{stateLabel(lang, step)}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function Evidence({ label, uri, waiting, rtl, align }: { label: string; uri: string | null; waiting: string; rtl: boolean; align: Align }) {
+  return (
+    <View style={s.card}>
+      <Text style={[s.section, align, { marginBottom: 8 }]}>{label}</Text>
+      {uri
+        ? <Image source={{ uri: API_BASE + uri }} style={s.evidence} accessibilityLabel={label} />
+        : (
+          <View style={[s.row, rtl && s.rowRtl, s.waiting]}>
+            <Ionicons name="shield-checkmark-outline" size={22} color={color.muted} />
+            <Text style={[s.muted, align, s.flex]}>{waiting}</Text>
+          </View>
+        )}
+    </View>
+  );
+}
+
+function Empty({ icon, text }: { icon: IconName; text: string }) {
+  return (
+    <View style={[s.center, { paddingVertical: 28 }]}>
+      <IconCircle icon={icon} tint={color.surface} size={72} />
+      <Text style={[s.muted, s.centerText]}>{text}</Text>
+    </View>
+  );
+}
+
+function Notice({ text, icon, rtl, soft }: { text: string; icon?: IconName; rtl?: boolean; soft?: boolean }) {
   if (!text) return null;
-  return <Text accessibilityRole="alert" style={s.notice}>{text}</Text>;
+  return (
+    <View accessibilityRole="alert" style={[s.notice, soft && s.noticeSoft, s.row, rtl && s.rowRtl]}>
+      <Ionicons name={icon ?? "alert-circle-outline"} size={20} color={color.navy} style={{ alignSelf: "flex-start" }} />
+      <Text style={[s.noticeText, s.flex]}>{text}</Text>
+    </View>
+  );
 }
 
 function Field(props: {
-  label: string; value: string; onChange: (value: string) => void; align: Align;
+  icon: IconName; label: string; value: string; onChange: (value: string) => void; align: Align; rtl: boolean;
   secure?: boolean; multiline?: boolean; keyboard?: "email-address" | "phone-pad" | "number-pad";
 }) {
+  const plain = props.keyboard || props.secure;
   return (
     <View style={s.gapSmall}>
       <Text style={[s.label, props.align]}>{props.label}</Text>
-      <TextInput
-        accessibilityLabel={props.label}
-        value={props.value}
-        onChangeText={props.onChange}
-        secureTextEntry={props.secure}
-        multiline={props.multiline}
-        keyboardType={props.keyboard ?? "default"}
-        autoCapitalize={props.keyboard || props.secure ? "none" : "sentences"}
-        style={[s.input, props.multiline && s.inputTall, props.keyboard || props.secure ? null : props.align]}
-      />
+      <View style={[s.inputWrap, props.multiline && s.inputWrapTall, props.rtl && !plain && s.rowRtl]}>
+        <Ionicons name={props.icon} size={20} color={color.muted} style={props.multiline ? { marginTop: 14 } : undefined} />
+        <TextInput
+          accessibilityLabel={props.label}
+          value={props.value}
+          onChangeText={props.onChange}
+          secureTextEntry={props.secure}
+          multiline={props.multiline}
+          keyboardType={props.keyboard ?? "default"}
+          autoCapitalize={plain ? "none" : "sentences"}
+          placeholderTextColor={color.muted}
+          style={[s.input, props.multiline && s.inputTall, plain ? null : props.align]}
+        />
+      </View>
     </View>
   );
 }
 
-function LangSwitch({ lang, onChange }: { lang: Lang; onChange: (lang: Lang) => void }) {
+function LangSwitch({ lang, onChange, dark }: { lang: Lang; onChange: (lang: Lang) => void; dark?: boolean }) {
   const options: [Lang, string][] = [["en", "English"], ["ur", "اردو"], ["ro", "Roman Urdu"]];
   return (
-    <View style={s.seg} accessibilityRole="tablist">
-      {options.map(([code, label]) => (
-        <Pressable key={code} accessibilityRole="tab" accessibilityState={{ selected: lang === code }}
-          onPress={() => onChange(code)} style={[s.segItem, lang === code && s.segOn]}>
-          <Text style={[s.segText, lang === code && s.segTextOn]}>{label}</Text>
-        </Pressable>
-      ))}
+    <View style={[s.seg, dark && s.segDark]} accessibilityRole="tablist">
+      {options.map(([code, label]) => {
+        const on = lang === code;
+        return (
+          <Pressable key={code} accessibilityRole="tab" accessibilityState={{ selected: on }}
+            onPress={() => onChange(code)} style={[s.segItem, on && (dark ? s.segOnDark : s.segOn)]}>
+            <Text style={[s.segText, dark && s.segTextDark, on && (dark ? s.segTextOnDark : s.segTextOn)]}>{label}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
+const shadow = {
+  shadowColor: "#1e2842", shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 2,
+};
+
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: color.white },
-  body: { padding: 20, paddingBottom: 32 },
-  gap: { gap: 14 },
-  gapSmall: { gap: 6 },
+  root: { flex: 1, backgroundColor: color.page },
+  scroll: { paddingBottom: 28 },
+  pad: { paddingHorizontal: 20, paddingTop: 18, gap: 14 },
+  gapSmall: { gap: 8 },
   flex: { flex: 1 },
-  center: { alignItems: "center", gap: 10 },
+  center: { alignItems: "center", gap: 14 },
   centerText: { textAlign: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   rowRtl: { flexDirection: "row-reverse" },
   between: { justifyContent: "space-between" },
-  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  logoBig: { width: 104, height: 104 },
-  logoSmall: { width: 52, height: 52 },
-  agent: { width: 148, height: 148, borderRadius: 74, borderWidth: 4, borderColor: color.orange },
-  agentBadge: { position: "absolute", right: -6, bottom: -6, width: 48, height: 48, borderRadius: 24, backgroundColor: color.white },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+
+  hero: { backgroundColor: color.navy, paddingHorizontal: 20, paddingBottom: 30, gap: 14, alignItems: "stretch", borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
+  heroHome: { paddingBottom: 96 },
+  heroTitle: { fontSize: 26, lineHeight: 36, fontFamily: "Poppins_700Bold", color: color.white },
+  heroSub: { fontSize: 14, lineHeight: 22, fontFamily: "Poppins_400Regular", color: "#c9cedb", marginTop: -8 },
+  heroHello: { fontSize: 13, fontFamily: "Poppins_400Regular", color: "#c9cedb" },
+  heroName: { fontSize: 22, lineHeight: 30, fontFamily: "Poppins_600SemiBold", color: color.white },
+  logoRing: { alignSelf: "center", width: 112, height: 112, borderRadius: 56, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
+  logoBig: { width: 96, height: 96 },
+  logoRingSmall: { width: 52, height: 52, borderRadius: 26, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
+  logoSmall: { width: 44, height: 44 },
+  sheet: { marginTop: -18, marginHorizontal: 16, backgroundColor: color.white, borderRadius: 24, padding: 20, gap: 14, ...shadow },
+
+  header: { backgroundColor: color.navy, paddingHorizontal: 16, paddingBottom: 18, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
+  headerTitle: { fontSize: 20, lineHeight: 28, fontFamily: "Poppins_700Bold", color: color.white, paddingHorizontal: 4 },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  iconBtnLight: { backgroundColor: "rgba(255,255,255,0.12)" },
+
+  talkHalo: { alignSelf: "center", marginTop: -84, width: 176, height: 176, borderRadius: 88, backgroundColor: "rgba(246,158,34,0.25)", alignItems: "center", justifyContent: "center" },
+  talk: { width: 150, height: 150, borderRadius: 75, backgroundColor: color.orange, alignItems: "center", justifyContent: "center", gap: 4, borderWidth: 4, borderColor: color.white, ...shadow },
+  talkText: { fontSize: 14, fontFamily: "Poppins_700Bold", color: color.navy, textAlign: "center", paddingHorizontal: 10 },
+
   h1: { fontSize: 24, lineHeight: 34, fontFamily: "Poppins_700Bold", color: color.navy },
-  h2: { fontSize: 20, lineHeight: 28, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  body16: { fontFamily: "Poppins_400Regular", fontSize: 16, lineHeight: 26, color: color.navy },
+  section: { fontSize: 17, lineHeight: 24, fontFamily: "Poppins_700Bold", color: color.navy },
+  catTitle: { fontSize: 13, fontFamily: "Poppins_600SemiBold", color: color.muted },
+  body16: { fontFamily: "Poppins_400Regular", fontSize: 16, lineHeight: 25, color: color.navy },
   label: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  muted: { fontFamily: "Poppins_400Regular", fontSize: 14, lineHeight: 22, color: color.muted },
-  input: { fontFamily: "Poppins_400Regular", minHeight: 52, borderRadius: 14, backgroundColor: color.surface, paddingHorizontal: 16, fontSize: 16, color: color.navy },
-  inputTall: { minHeight: 96, paddingTop: 12, textAlignVertical: "top" },
-  btn: { minHeight: 56, borderRadius: 999, backgroundColor: color.orange, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  muted: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: color.muted },
+
+  card: { backgroundColor: color.white, borderRadius: 18, padding: 16, ...shadow },
+  cardTitle: { fontSize: 16, lineHeight: 23, fontFamily: "Poppins_600SemiBold", color: color.navy },
+
+  tile: { flexBasis: "46%", flexGrow: 1, minHeight: 118, borderRadius: 20, backgroundColor: color.white, padding: 16, gap: 10, ...shadow },
+  tileText: { fontSize: 15, lineHeight: 21, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  tileNote: { fontSize: 12, fontFamily: "Poppins_500Medium", color: color.muted, marginTop: -6 },
+
+  service: { flexBasis: "46%", flexGrow: 1, minHeight: 64, borderRadius: 16, backgroundColor: color.white, paddingHorizontal: 10, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 2, borderColor: color.white, ...shadow },
+  serviceOn: { backgroundColor: color.navy, borderColor: color.navy },
+  serviceText: { fontSize: 13, lineHeight: 18, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  serviceTextOn: { color: color.white },
+
+  person: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingLeft: 6, paddingRight: 16, borderRadius: 999, backgroundColor: color.white, ...shadow },
+  personOn: { backgroundColor: color.navy },
+  personText: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  avatarSmall: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.orangeSoft, alignItems: "center", justifyContent: "center" },
+  avatarSmallOn: { backgroundColor: color.orange },
+  avatarSmallText: { fontSize: 15, fontFamily: "Poppins_700Bold", color: color.navy },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: color.orangeSoft, alignItems: "center", justifyContent: "center" },
+  avatarText: { fontSize: 19, fontFamily: "Poppins_700Bold", color: color.navy },
+
+  stepNum: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.navy, alignItems: "center", justifyContent: "center" },
+  stepNumText: { fontSize: 13, fontFamily: "Poppins_700Bold", color: color.white },
+
+  inputWrap: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 54, borderRadius: 14, backgroundColor: color.surface, paddingHorizontal: 14, borderWidth: 1, borderColor: color.line },
+  inputWrapTall: { alignItems: "flex-start" },
+  input: { flex: 1, fontFamily: "Poppins_400Regular", minHeight: 52, fontSize: 16, color: color.navy },
+  inputTall: { minHeight: 104, paddingTop: 14, textAlignVertical: "top" },
+
+  btn: { minHeight: 56, borderRadius: 999, backgroundColor: color.orange, alignItems: "center", justifyContent: "center", paddingHorizontal: 22, flexDirection: "row", gap: 8, alignSelf: "stretch" },
+  btnOutline: { backgroundColor: color.white, borderWidth: 2, borderColor: color.navy },
   btnText: { fontSize: 16, fontFamily: "Poppins_700Bold", color: color.navy },
-  dim: { opacity: 0.6 },
+  dim: { opacity: 0.7 },
   link: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  linkSmall: { minHeight: 36 },
   linkText: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy, textDecorationLine: "underline" },
-  talk: { alignSelf: "center", width: 156, height: 156, borderRadius: 78, backgroundColor: color.orange, borderWidth: 10, borderColor: color.orangeSoft, alignItems: "center", justifyContent: "center", padding: 12 },
-  talkText: { fontSize: 15, fontFamily: "Poppins_700Bold", color: color.navy, textAlign: "center" },
-  tile: { flexBasis: "47%", flexGrow: 1, minHeight: 76, borderRadius: 16, backgroundColor: color.surface, padding: 14, justifyContent: "center" },
-  tileText: { fontSize: 15, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: color.surface, justifyContent: "center" },
-  chipOn: { backgroundColor: color.navy },
-  chipText: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  chipTextOn: { color: color.white },
-  card: { borderWidth: 1, borderColor: color.line, borderRadius: 16, padding: 16, gap: 6 },
-  cardTitle: { fontSize: 16, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  line: { backgroundColor: color.surface, borderRadius: 14, padding: 14, gap: 2 },
-  status: { alignSelf: "flex-start", backgroundColor: color.orangeSoft, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
-  statusText: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  evidence: { width: "100%", height: 200, borderRadius: 16, backgroundColor: color.surface },
-  notice: { fontFamily: "Poppins_400Regular", backgroundColor: color.orangeSoft, color: color.navy, borderRadius: 12, padding: 12, fontSize: 14, lineHeight: 22 },
+  linkTextSmall: { fontSize: 13, textDecorationLine: "none", color: color.muted },
+
+  aiPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: color.orangeSoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  aiPillText: { fontSize: 12, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  agentHalo: { width: 196, height: 196, borderRadius: 98, backgroundColor: "rgba(246,158,34,0.18)", alignItems: "center", justifyContent: "center" },
+  agent: { width: 168, height: 168, borderRadius: 84, borderWidth: 4, borderColor: color.orange },
+  agentBadge: { position: "absolute", right: 10, bottom: 10, width: 50, height: 50, borderRadius: 25, backgroundColor: color.white, alignItems: "center", justifyContent: "center", ...shadow },
+  agentBadgeImg: { width: 42, height: 42 },
+
+  pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  pillText: { fontSize: 12, fontFamily: "Poppins_600SemiBold" },
+
+  line: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: color.line },
+  lineLast: { borderBottomWidth: 0 },
+
+  stepRow: { alignItems: "stretch", gap: 12 },
+  stepRail: { width: 24, alignItems: "center" },
+  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: color.line, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
+  dotDone: { backgroundColor: color.navy, borderColor: color.navy },
+  dotNow: { borderColor: color.orange, borderWidth: 6 },
+  rail: { flex: 1, width: 2, minHeight: 16, backgroundColor: color.line },
+  railDone: { backgroundColor: color.navy },
+  stepDone: { fontSize: 14, lineHeight: 24, fontFamily: "Poppins_500Medium", color: color.navy, paddingBottom: 14 },
+  stepNow: { fontSize: 15, lineHeight: 24, fontFamily: "Poppins_700Bold", color: color.navy, paddingBottom: 14 },
+  stepTodo: { fontSize: 14, lineHeight: 24, fontFamily: "Poppins_400Regular", color: color.muted, paddingBottom: 14 },
+
+  evidence: { width: "100%", height: 200, borderRadius: 14, backgroundColor: color.surface },
+  waiting: { backgroundColor: color.surface, borderRadius: 14, padding: 14 },
+  bigCheck: { width: 104, height: 104, borderRadius: 52, backgroundColor: color.ok, alignItems: "center", justifyContent: "center", borderWidth: 8, borderColor: color.okSoft },
+
+  notice: { backgroundColor: color.orangeSoft, borderRadius: 14, padding: 12, alignItems: "flex-start" },
+  noticeSoft: { backgroundColor: "#eef1f7" },
+  noticeText: { fontFamily: "Poppins_400Regular", color: color.navy, fontSize: 14, lineHeight: 21 },
+
   seg: { flexDirection: "row", backgroundColor: color.surface, borderRadius: 999, padding: 4 },
-  segItem: { flex: 1, minHeight: 44, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  segDark: { backgroundColor: "rgba(255,255,255,0.10)" },
+  segItem: { flex: 1, minHeight: 40, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   segOn: { backgroundColor: color.navy },
-  segText: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  segOnDark: { backgroundColor: color.white },
+  segText: { fontSize: 13, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  segTextDark: { color: "#dfe3ec" },
   segTextOn: { color: color.white },
+  segTextOnDark: { color: color.navy },
+
+  actionBar: { paddingHorizontal: 20, paddingTop: 12, backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line },
   tabs: { flexDirection: "row", borderTopWidth: 1, borderTopColor: color.line, backgroundColor: color.white },
-  tab: { flex: 1, minHeight: 64, alignItems: "center", justifyContent: "center", borderTopWidth: 3, borderTopColor: color.white },
-  tabOn: { borderTopColor: color.orange },
-  tabText: { fontSize: 13, fontFamily: "Poppins_500Medium", color: color.muted },
+  tab: { flex: 1, minHeight: 62, alignItems: "center", justifyContent: "center", gap: 2 },
+  tabMark: { position: "absolute", top: 0, width: 36, height: 3, borderRadius: 2, backgroundColor: "transparent" },
+  tabMarkOn: { backgroundColor: color.orange },
+  tabText: { fontSize: 12, fontFamily: "Poppins_500Medium", color: color.muted },
   tabTextOn: { fontFamily: "Poppins_700Bold", color: color.navy },
 });
