@@ -10,7 +10,8 @@ import {
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
-  ApiError, createApi, Category, FamilyMember, Home, OrderDetail, OrderSummary, Service,
+  ApiError, CARE_NEEDS, CareNeed, createApi, Category, FamilyMember, Home, OrderDetail, OrderSummary, Profile,
+  RELATIONSHIPS, Service,
 } from "./src/api";
 import Assistant from "./src/Assistant";
 import { assistantContext, resolveFill } from "./src/assistantLogic";
@@ -19,13 +20,30 @@ import { nameLabel, stateLabel } from "./src/catalog";
 import { API_BASE, ODOO_DB } from "./src/config";
 import { LatLng, mapsLink, validPin } from "./src/geo";
 import MapPicker from "./src/MapPicker";
-import { errorText, isRtl, Lang, strings } from "./src/i18n";
+import { errorText, fieldErrors, isRtl, Lang, strings } from "./src/i18n";
 import { IconName, iconFor, STEPS, tintFor, toneFor } from "./src/icons";
 import { color } from "./src/theme";
 
 type Screen =
   | "signin" | "signup" | "home" | "talk" | "new" | "review" | "sent" | "plan"
-  | "requests" | "detail" | "family";
+  | "requests" | "detail" | "family" | "addFamily" | "profile";
+
+type MemberForm = {
+  name: string; relationship: string; city: string; phone: string; pin: LatLng | null;
+  care: CareNeed[]; notes: string; consent: boolean;
+};
+const emptyMember = (city: string): MemberForm => ({
+  name: "", relationship: "", city, phone: "", pin: null, care: [], notes: "", consent: false,
+});
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "29 Nov 2026" from an ISO date or datetime; the server sends UTC. */
+function fmtDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(/T|\s/.test(iso) && !/Z|[+-]\d\d:?\d\d$/.test(iso) ? iso.replace(" ", "T") + "Z" : iso);
+  if (isNaN(d.getTime())) return "";
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
 
 type Draft = {
   service: Service | null; member: FamilyMember | null; city: string; description: string;
@@ -77,51 +95,77 @@ function Main() {
   const [form, setForm] = useState(emptyForm);
   const [codeSent, setCodeSent] = useState(false);
   const [moveKey, setMoveKey] = useState(0);
+  const [cities, setCities] = useState<string[]>(["Karachi"]);
+  const [member, setMember] = useState<MemberForm>(emptyMember("Karachi"));
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileForm, setProfileForm] = useState({ name: "", phone: "" });
+  const [info, setInfo] = useState("");
 
-  const go = useCallback((next: Screen) => { setError(""); setScreen(next); }, []);
+  const go = useCallback((next: Screen) => { setError(""); setInfo(""); setScreen(next); }, []);
 
   // One place turns a failed call into a message or a change of screen.
   const run = useCallback(async (work: () => Promise<void>) => {
     setBusy(true);
     setError("");
+    setInfo("");
     try {
       await work();
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(0, "server");
       if (err.code === "signed_out") { setHome(null); setScreen("signin"); }
       else if (err.code === "needs_plan") { setScreen("plan"); return; }
-      setError(Object.keys(err.fields).length ? t.err_fields : errorText(t, err.code));
+      setError(Object.keys(err.fields).length ? fieldErrors(t, err.fields) : errorText(t, err.code));
     } finally {
       setBusy(false);
     }
   }, [t]);
 
+  const keepHome = useCallback((h: Home) => {
+    setHome(h);
+    if (h.cities && h.cities.length) setCities(h.cities);
+  }, []);
+
   const loadHome = useCallback(() => run(async () => {
-    setHome(await api.home());
+    keepHome(await api.home());
     setScreen("home");
   }), [api, run]);
 
   const signIn = () => run(async () => {
     if (!form.email || !form.password) throw new ApiError(400, "required");
     await api.signIn(form.email, form.password);
-    setHome(await api.home());
+    keepHome(await api.home());
     setForm(emptyForm);
     setCodeSent(false);
     setScreen("home");
   });
 
   // Step 1 of sign-up: prove the email. Step 2 needs the code that arrives.
+  // Checked here first so the customer sees the exact problem before any code is sent.
+  const localSignupErrors = (): Record<string, string> => {
+    const fields: Record<string, string> = {};
+    if (!form.name.trim()) fields.name = "required";
+    const phone = form.phone.replace(/[\s\-().]/g, "");
+    if (!phone) fields.phone = "required";
+    else if (!/^(\+|00)\d{8,15}$/.test(phone)) fields.phone = "needs_country_code";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) fields.email = "invalid";
+    if (form.password.length < 8) fields.password = "too_short";
+    return fields;
+  };
+
   const sendCode = () => run(async () => {
-    if (!form.name || !form.phone || !form.email || !form.password) throw new ApiError(400, "required");
+    const fields = localSignupErrors();
+    if (Object.keys(fields).length) throw new ApiError(400, "fields", fields);
     await api.signUpCode(form.email);
     setCodeSent(true);
   });
 
   const signUp = () => run(async () => {
-    if (!form.name || !form.phone || !form.email || !form.password || !form.code) throw new ApiError(400, "required");
+    const fields = localSignupErrors();
+    if (!form.code.trim()) fields.code = "invalid";
+    if (Object.keys(fields).length) throw new ApiError(400, "fields", fields);
     await api.signUp(form);
     await api.signIn(form.email, form.password);
-    setHome(await api.home());
+    keepHome(await api.home());
     setForm(emptyForm);
     setCodeSent(false);
     setScreen("home");
@@ -143,11 +187,48 @@ function Main() {
     const options = await api.requestOptions();
     if (options.needs_plan) { setScreen("plan"); return; }
     setCategories(options.categories);
-    setDraft(emptyDraft());
+    const served = options.cities && options.cities.length ? options.cities : cities;
+    setCities(served);
+    setDraft({ ...emptyDraft(), city: served.length === 1 ? served[0] : "" });
     setScreen("new");
   });
 
-  const openFamily = () => run(async () => { setHome(await api.home()); setScreen("family"); });
+  const openFamily = () => run(async () => { keepHome(await api.home()); setScreen("family"); });
+
+  const openAddFamily = () => { setMember(emptyMember(cities.length === 1 ? cities[0] : "")); go("addFamily"); };
+
+  const saveMember = () => run(async () => {
+    const fields: Record<string, string> = {};
+    if (!member.name.trim()) fields.name = "required";
+    if (!member.relationship) fields.relationship = "required";
+    if (!member.city) fields.city = "required";
+    if ((member.care.length || member.notes.trim()) && !member.consent) fields.care_consent = "required";
+    if (Object.keys(fields).length) throw new ApiError(400, "fields", fields);
+    const caring = member.care.length > 0 || member.notes.trim() !== "";
+    await api.addFamily({
+      name: member.name.trim(), relationship: member.relationship, city: member.city,
+      ...(member.phone.trim() ? { phone: member.phone.trim() } : {}),
+      ...(validPin(member.pin) ? { latitude: member.pin.lat, longitude: member.pin.lng } : {}),
+      ...(caring ? { care_needs: member.care, care_notes: member.notes.trim(), care_consent: member.consent } : {}),
+    });
+    keepHome(await api.home());
+    setScreen("family");
+    setInfo(t.memberSaved);
+  });
+
+  const openProfile = () => run(async () => {
+    const p = await api.profile();
+    setProfile(p);
+    setProfileForm({ name: p.name, phone: p.phone ?? "" });
+    setScreen("profile");
+  });
+
+  const saveProfile = () => run(async () => {
+    await api.saveProfile({ name: profileForm.name.trim(), phone: profileForm.phone.trim() });
+    const p = await api.profile();
+    setProfile(p);
+    setInfo(t.saved);
+  });
 
   // The assistant needs the service list before it can fill anything in.
   const openTalk = () => run(async () => {
@@ -218,12 +299,12 @@ function Main() {
   });
 
   useEffect(() => { /* a saved session, if any, is tried once on start */
-    api.home().then((h) => { setHome(h); setScreen("home"); }).catch(() => {});
-  }, [api]);
+    api.home().then((h) => { keepHome(h); setScreen("home"); }).catch(() => {});
+  }, [api, keepHome]);
 
   const align = { textAlign: rtl ? ("right" as const) : ("left" as const), writingDirection: rtl ? ("rtl" as const) : ("ltr" as const) };
   const row = [s.row, rtl && s.rowRtl];
-  const tabs = screen === "home" || screen === "requests" || screen === "family";
+  const tabs = screen === "home" || screen === "requests" || screen === "family" || screen === "profile";
   const top = insets.top;
   const categoryIndex = (service: Service | null) =>
     Math.max(0, categories.findIndex((c) => c.services.some((x) => x.id === service?.id)));
@@ -231,7 +312,8 @@ function Main() {
   // Fixed action bar for the two steps of a new request.
   const actionBar =
     screen === "new" ? <Btn label={t.review} icon="arrow-forward" onPress={review} rtl={rtl} /> :
-    screen === "review" ? <Btn label={t.send} icon="paper-plane" onPress={send} busy={busy} rtl={rtl} /> : null;
+    screen === "review" ? <Btn label={t.send} icon="paper-plane" onPress={send} busy={busy} rtl={rtl} /> :
+    screen === "addFamily" ? <Btn label={t.saveMember} icon="checkmark" onPress={saveMember} busy={busy} rtl={rtl} /> : null;
 
   return (
     <View style={s.root}>
@@ -250,11 +332,11 @@ function Main() {
               {screen === "signup" && (
                 <>
                   <Field icon="person-outline" label={t.fullName} value={form.name} onChange={(name) => setForm({ ...form, name })} align={align} rtl={rtl} />
-                  <Field icon="logo-whatsapp" label={t.whatsapp} value={form.phone} onChange={(phone) => setForm({ ...form, phone })} keyboard="phone-pad" align={align} rtl={rtl} />
+                  <Field icon="logo-whatsapp" label={t.whatsapp} value={form.phone} onChange={(phone) => setForm({ ...form, phone })} keyboard="phone-pad" align={align} rtl={rtl} hint={t.phoneHint} placeholder="+971 50 123 4567" />
                 </>
               )}
               <Field icon="mail-outline" label={t.email} value={form.email} onChange={(email) => setForm({ ...form, email })} keyboard="email-address" align={align} rtl={rtl} />
-              <Field icon="lock-closed-outline" label={t.password} value={form.password} onChange={(password) => setForm({ ...form, password })} secure align={align} rtl={rtl} />
+              <Field icon="lock-closed-outline" label={t.password} value={form.password} onChange={(password) => setForm({ ...form, password })} secure align={align} rtl={rtl} hint={screen === "signup" ? t.passwordHint : undefined} />
               {screen === "signup" && codeSent && (
                 <>
                   <Notice text={t.codeSent} icon="mail-unread-outline" rtl={rtl} />
@@ -359,11 +441,17 @@ function Main() {
                 <Person name={t.me} on={!draft.member} onPress={() => setDraft({ ...draft, member: null })} />
                 {(home?.family ?? []).map((member) => (
                   <Person key={member.id} name={member.name} on={draft.member?.id === member.id}
-                    onPress={() => setDraft({ ...draft, member, city: draft.city || member.city || "", pin: memberPin(member) ?? draft.pin })} />
+                    onPress={() => setDraft({ ...draft, member, city: cities.includes(member.city ?? "") ? (member.city as string) : draft.city, pin: memberPin(member) ?? draft.pin })} />
                 ))}
               </View>
               <StepTitle n={3} text={t.whereWhen} rtl={rtl} align={align} />
-              <Field icon="location-outline" label={t.city} value={draft.city} onChange={(city) => setDraft({ ...draft, city })} align={align} rtl={rtl} />
+              <Text style={[s.label, align]}>{t.city}</Text>
+              <View style={[s.wrap, rtl && s.rowRtl]}>
+                {cities.map((city) => (
+                  <Chip key={city} label={city} icon="location-outline" on={draft.city === city} onPress={() => setDraft({ ...draft, city })} />
+                ))}
+              </View>
+              <Text style={[s.muted, align]}>{t.serviceArea}</Text>
               <Field icon="create-outline" label={t.details} value={draft.description} onChange={(description) => setDraft({ ...draft, description })} multiline align={align} rtl={rtl} />
               <View style={[s.card, { gap: 10 }]}>
                 <View style={row}>
@@ -470,6 +558,11 @@ function Main() {
                 </View>
               </View>
               <View style={s.card}>
+                <Line icon="pricetag-outline" label={t.reference} value={detail.name} rtl={rtl} align={align} />
+                {detail.created_at && <Line icon="calendar-outline" label={t.requested} value={fmtDate(detail.created_at)} rtl={rtl} align={align} last={!detail.scheduled_date} />}
+                {detail.scheduled_date && <Line icon="time-outline" label={t.scheduled} value={fmtDate(detail.scheduled_date)} rtl={rtl} align={align} last />}
+              </View>
+              <View style={s.card}>
                 <Text style={[s.section, align, { marginBottom: 6 }]}>{t.stepsTitle}</Text>
                 <Steps state={detail.state} lang={lang} rtl={rtl} align={align} />
               </View>
@@ -512,8 +605,141 @@ function Main() {
                   )}
                 </View>
               ))}
-              <Btn label={t.addFamily} icon="person-add-outline" onPress={() => whatsapp(home.wa_add_member)} rtl={rtl} />
-              <Text style={[s.muted, s.centerText]}>{t.addFamilyNote}</Text>
+              <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />
+              <Btn label={t.addFamily} icon="person-add-outline" onPress={openAddFamily} rtl={rtl} />
+            </View>
+          </>
+        )}
+
+        {screen === "addFamily" && (
+          <>
+            <Header title={t.addFamilyTitle} top={top} onBack={() => go("family")} rtl={rtl} align={align} />
+            <View style={s.pad}>
+              <Field icon="person-outline" label={t.memberName} value={member.name} onChange={(name) => setMember({ ...member, name })} align={align} rtl={rtl} />
+              <Text style={[s.label, align]}>{t.relationship}</Text>
+              <View style={[s.wrap, rtl && s.rowRtl]}>
+                {RELATIONSHIPS.map((rel) => (
+                  <Chip key={rel} label={t[`rel_${rel}` as keyof typeof t] as string} on={member.relationship === rel}
+                    onPress={() => setMember({ ...member, relationship: rel })} />
+                ))}
+              </View>
+              <Text style={[s.label, align]}>{t.city}</Text>
+              <View style={[s.wrap, rtl && s.rowRtl]}>
+                {cities.map((city) => (
+                  <Chip key={city} label={city} icon="location-outline" on={member.city === city} onPress={() => setMember({ ...member, city })} />
+                ))}
+              </View>
+              <Text style={[s.muted, align]}>{t.serviceArea}</Text>
+              <Field icon="call-outline" label={t.memberPhone} value={member.phone} onChange={(phone) => setMember({ ...member, phone })} keyboard="phone-pad" align={align} rtl={rtl} placeholder="0300 1234567" />
+              <View style={[s.card, { gap: 10 }]}>
+                <View style={row}>
+                  <Ionicons name="map-outline" size={20} color={color.navy} />
+                  <Text style={[s.label, align, s.flex]}>{t.pinTitle}</Text>
+                  {validPin(member.pin) && <Ionicons name="checkmark-circle" size={20} color={color.ok} />}
+                </View>
+                <Text style={[s.muted, align]}>{t.pinHint}</Text>
+                <MapPicker key={"m-" + (member.city || "none")} pin={member.pin} city={member.city} moveKey={0}
+                  onChange={(pin) => setMember((current) => ({ ...current, pin }))} />
+              </View>
+              <View style={[s.card, { gap: 10 }]}>
+                <View style={row}>
+                  <Ionicons name="heart-outline" size={20} color={color.navy} />
+                  <Text style={[s.label, align, s.flex]}>{t.careTitle}</Text>
+                </View>
+                <View style={[row, { alignItems: "flex-start" }]}>
+                  <Ionicons name="lock-closed-outline" size={16} color={color.muted} style={{ marginTop: 2 }} />
+                  <Text style={[s.muted, align, s.flex]}>{t.careHint}</Text>
+                </View>
+                <View style={[s.wrap, rtl && s.rowRtl]}>
+                  {CARE_NEEDS.map((need) => {
+                    const on = member.care.includes(need);
+                    return (
+                      <Chip key={need} label={t[`care_${need}` as keyof typeof t] as string} on={on}
+                        onPress={() => setMember({ ...member, care: on ? member.care.filter((n) => n !== need) : [...member.care, need] })} />
+                    );
+                  })}
+                </View>
+                <Field icon="create-outline" label={t.careNotes} value={member.notes} onChange={(notes) => setMember({ ...member, notes })} multiline align={align} rtl={rtl} />
+                {(member.care.length > 0 || member.notes.trim() !== "") && (
+                  <View style={[row, s.between]}>
+                    <Text style={[s.body16, align, s.flex]}>{t.careConsent}</Text>
+                    <Switch value={member.consent} onValueChange={(consent) => setMember({ ...member, consent })}
+                      trackColor={{ true: color.orange, false: color.line }} thumbColor={color.white} />
+                  </View>
+                )}
+              </View>
+              <Notice text={error} rtl={rtl} />
+            </View>
+          </>
+        )}
+
+        {screen === "profile" && profile && (
+          <>
+            <Header title={t.profile} top={top} rtl={rtl} align={align} />
+            <View style={s.pad}>
+              <View style={[s.card, { gap: 6 }]}>
+                <Text style={[s.section, align]}>{t.yourPlan}</Text>
+                {profile.subscription ? (
+                  <>
+                    <Text style={[s.cardTitle, align]}>{profile.subscription.plan}</Text>
+                    <Text style={[s.muted, align]}>{`${t.activitiesLeft}: ${profile.subscription.activities_remaining} (${profile.subscription.activities_used} ${t.activitiesUsed} ${profile.subscription.activities_included})`}</Text>
+                    {profile.subscription.period_end && <Text style={[s.muted, align]}>{`${t.renews}: ${fmtDate(profile.subscription.period_end)}`}</Text>}
+                  </>
+                ) : (
+                  <>
+                    <Text style={[s.cardTitle, align]}>{t.noPlan}</Text>
+                    {profile.free_activities > 0 && <Text style={[s.muted, align]}>{`${t.freeLeft}: ${profile.free_activities}`}</Text>}
+                  </>
+                )}
+              </View>
+              <View style={[s.card, { gap: 8 }]}>
+                <View style={[row, s.between]}>
+                  <View style={row}>
+                    <Ionicons name="wallet-outline" size={22} color={color.navy} />
+                    <Text style={[s.section, align]}>{t.wallet}</Text>
+                  </View>
+                  <Text style={s.cardTitle}>{`${profile.wallet.currency} ${profile.wallet.balance.toFixed(2)}`}</Text>
+                </View>
+                {profile.wallet.lines.length === 0 && <Text style={[s.muted, align]}>{t.walletEmpty}</Text>}
+                {profile.wallet.lines.map((line, i) => (
+                  <View key={i} style={[row, s.between]}>
+                    <Text style={[s.muted, align, s.flex]} numberOfLines={1}>
+                      {[fmtDate(line.date), (t[`txn_${line.type}` as keyof typeof t] as string) ?? line.type, line.reference].filter(Boolean).join(" · ")}
+                    </Text>
+                    <Text style={[s.body16, { color: line.amount < 0 ? color.navy : color.ok }]}>
+                      {`${line.amount > 0 ? "+" : ""}${line.amount.toFixed(2)}`}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={[s.section, align]}>{t.plans}</Text>
+              {profile.plans.map((plan) => (
+                <View key={plan.id} style={[s.card, { gap: 6 }]}>
+                  <Text style={[s.cardTitle, align]}>{plan.name}</Text>
+                  {plan.description ? <Text style={[s.muted, align]}>{plan.description}</Text> : null}
+                  {plan.features.map((f) => (
+                    <View key={f} style={row}>
+                      <Ionicons name="checkmark-circle-outline" size={18} color={color.ok} />
+                      <Text style={[s.body16, align, s.flex]}>{f}</Text>
+                    </View>
+                  ))}
+                  <Text style={[s.label, align]}>
+                    {plan.prices && plan.prices.length ? plan.prices.map((p) => `${p.currency} ${p.amount}`).join(" · ") : t.priceOnWhatsapp}
+                  </Text>
+                  <LinkBtn label={t.askThisPlan} onPress={() => whatsapp(profile.wa_change_plan)} small />
+                </View>
+              ))}
+              <View style={[s.card, { gap: 12 }]}>
+                <Text style={[s.section, align]}>{t.account}</Text>
+                <Field icon="person-outline" label={t.fullName} value={profileForm.name} onChange={(name) => setProfileForm({ ...profileForm, name })} align={align} rtl={rtl} />
+                <Field icon="logo-whatsapp" label={t.whatsapp} value={profileForm.phone} onChange={(phone) => setProfileForm({ ...profileForm, phone })} keyboard="phone-pad" align={align} rtl={rtl} hint={t.phoneHint} />
+                <Line icon="mail-outline" label={t.email} value={profile.email} rtl={rtl} align={align} last />
+                <Text style={[s.muted, align]}>{t.emailFixed}</Text>
+                <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />
+                <Notice text={error} rtl={rtl} />
+                <Btn label={t.save} icon="checkmark" onPress={saveProfile} busy={busy} rtl={rtl} outline />
+              </View>
+              <Btn label={t.signOut} icon="log-out-outline" onPress={signOut} rtl={rtl} outline />
             </View>
           </>
         )}
@@ -528,6 +754,7 @@ function Main() {
           <Tab icon="home" label={t.home} on={screen === "home"} onPress={loadHome} />
           <Tab icon="list" label={t.requests} on={screen === "requests"} onPress={openRequests} />
           <Tab icon="people" label={t.family} on={screen === "family"} onPress={openFamily} />
+          <Tab icon="person-circle" label={t.profile} on={screen === "profile"} onPress={openProfile} />
         </View>
       )}
     </View>
@@ -628,6 +855,16 @@ function Person({ name, on, onPress }: { name: string; on: boolean; onPress: () 
   );
 }
 
+function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPress: () => void; icon?: IconName }) {
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={onPress}
+      style={({ pressed }) => [s.chip, on && s.chipOn, pressed && s.pressed]}>
+      {on ? <Ionicons name="checkmark" size={16} color={color.white} /> : icon ? <Ionicons name={icon} size={16} color={color.navy} /> : null}
+      <Text style={[s.chipText, on && s.chipTextOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function StepTitle({ n, text, rtl, align }: { n: number; text: string; rtl: boolean; align: Align }) {
   return (
     <View style={[s.row, rtl && s.rowRtl, { marginTop: 10 }]}>
@@ -668,6 +905,7 @@ function OrderCard({ order, lang, rtl, align, onPress }: {
       <IconCircle icon={iconFor(order.title)} tint={tintFor(1)} size={44} />
       <View style={[s.flex, { gap: 4 }]}>
         <Text style={[s.cardTitle, align]} numberOfLines={1}>{order.title || order.name}</Text>
+        <Text style={[s.muted, align]} numberOfLines={1}>{[order.name, fmtDate(order.created_at)].filter(Boolean).join(" · ")}</Text>
         <View style={[s.row, rtl && s.rowRtl, { gap: 8 }]}>
           <View style={[s.pill, { backgroundColor: tone.bg }]}><Text style={[s.pillText, { color: tone.fg }]}>{stateLabel(lang, order.state, order.state_label)}</Text></View>
           {order.family_member ? <Text style={s.muted} numberOfLines={1}>{order.family_member}</Text> : null}
@@ -743,6 +981,7 @@ function Notice({ text, icon, rtl, soft }: { text: string; icon?: IconName; rtl?
 function Field(props: {
   icon: IconName; label: string; value: string; onChange: (value: string) => void; align: Align; rtl: boolean;
   secure?: boolean; multiline?: boolean; keyboard?: "email-address" | "phone-pad" | "number-pad";
+  hint?: string; placeholder?: string;
 }) {
   const plain = props.keyboard || props.secure;
   return (
@@ -758,10 +997,12 @@ function Field(props: {
           multiline={props.multiline}
           keyboardType={props.keyboard ?? "default"}
           autoCapitalize={plain ? "none" : "sentences"}
+          placeholder={props.placeholder}
           placeholderTextColor={color.muted}
           style={[s.input, props.multiline && s.inputTall, plain ? null : props.align]}
         />
       </View>
+      {props.hint ? <Text style={[s.muted, props.align]}>{props.hint}</Text> : null}
     </View>
   );
 }
@@ -775,7 +1016,8 @@ function LangSwitch({ lang, onChange, dark }: { lang: Lang; onChange: (lang: Lan
         return (
           <Pressable key={code} accessibilityRole="tab" accessibilityState={{ selected: on }}
             onPress={() => onChange(code)} style={[s.segItem, on && (dark ? s.segOnDark : s.segOn)]}>
-            <Text style={[s.segText, dark && s.segTextDark, on && (dark ? s.segTextOnDark : s.segTextOn)]}>{label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
+              style={[s.segText, dark && s.segTextDark, on && (dark ? s.segTextOnDark : s.segTextOn)]}>{label}</Text>
           </Pressable>
         );
       })}
@@ -788,6 +1030,10 @@ const shadow = {
 };
 
 const s = StyleSheet.create({
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
+  chipOn: { backgroundColor: color.navy, borderColor: color.navy },
+  chipText: { fontSize: 14, fontFamily: "Poppins_500Medium", color: color.navy },
+  chipTextOn: { color: color.white },
   root: { flex: 1, backgroundColor: color.page },
   scroll: { paddingBottom: 28 },
   pad: { paddingHorizontal: 20, paddingTop: 18, gap: 14 },
@@ -902,7 +1148,7 @@ const s = StyleSheet.create({
 
   seg: { flexDirection: "row", backgroundColor: color.surface, borderRadius: 999, padding: 4 },
   segDark: { backgroundColor: "rgba(255,255,255,0.10)" },
-  segItem: { flex: 1, minHeight: 40, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  segItem: { flex: 1, minHeight: 40, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   segOn: { backgroundColor: color.navy },
   segOnDark: { backgroundColor: color.white },
   segText: { fontSize: 13, fontFamily: "Poppins_600SemiBold", color: color.navy },

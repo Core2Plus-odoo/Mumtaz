@@ -36,10 +36,36 @@ export type Home = {
   needs_plan: boolean; family: FamilyMember[]; open_count: number; order_count: number;
   recent_orders: OrderSummary[];
   wa_new_task: string | null; wa_add_member: string | null; wa_change_plan: string | null;
+  cities?: string[];
+};
+export type Plan = {
+  id: number; code: string; name: string; description: string | null; features: string[];
+  prices: { currency: string; amount: number }[] | null;
+};
+export type Subscription = {
+  id: number; plan: string; state: string; activities_used: number; activities_included: number;
+  activities_remaining: number; period_end: string | null;
+} | null;
+export type Profile = {
+  name: string; email: string; phone: string | null; country: string | null; subscription: Subscription;
+  free_activities: number; plans: Plan[]; prices_public: boolean; wa_change_plan: string | null;
+  wallet: Wallet;
+};
+export type Wallet = {
+  balance: number; currency: string;
+  lines: { date: string | null; type: string; amount: number; currency: string; reference: string | null }[];
+};
+export type CareNeed = "lives_alone" | "mobility" | "medicines" | "hospital_visits" | "memory" | "companionship";
+export const CARE_NEEDS: CareNeed[] = ["lives_alone", "mobility", "medicines", "hospital_visits", "memory", "companionship"];
+export const RELATIONSHIPS = ["mother", "father", "grandparent", "spouse", "sibling", "child", "self", "other"] as const;
+export type NewMember = {
+  name: string; relationship: string; city: string; phone?: string;
+  latitude?: number; longitude?: number;
+  care_needs?: CareNeed[]; care_notes?: string; care_consent?: boolean;
 };
 export type Service = { id: number; name: string; description: string | null };
 export type Category = { id: number; name: string; services: Service[] };
-export type RequestOptions = { needs_plan: boolean; categories: Category[]; family: FamilyMember[] };
+export type RequestOptions = { needs_plan: boolean; categories: Category[]; family: FamilyMember[]; cities?: string[] };
 export type NewRequest = {
   service_id: number; family_member_id?: number; city: string; description: string;
   scheduled_date?: string; urgent?: boolean; privacy_mode?: boolean; client_request_id: string;
@@ -97,6 +123,9 @@ export function createApi(config: ApiConfig) {
     order: (id: number) => call<OrderDetail>("/api/care/orders/" + id),
     requestOptions: () => call<RequestOptions>("/api/care/request/options"),
     assistantToken: () => call<{ ok: true; token: string; customer: { first_name: string } }>("/api/care/assistant/token", {}),
+    addFamily: (values: NewMember) => call<{ ok: true; member: FamilyMember }>("/api/care/family", values),
+    profile: () => call<Profile>("/api/care/profile"),
+    saveProfile: (values: { name?: string; phone?: string }) => call<{ ok: true }>("/api/care/profile", values),
     createRequest: (values: NewRequest) => call<{ ok: true; order: OrderSummary }>("/api/care/request", values),
   };
 }

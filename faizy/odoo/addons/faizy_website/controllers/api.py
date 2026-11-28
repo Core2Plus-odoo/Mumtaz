@@ -555,6 +555,27 @@ class FaizyCareAPI(FaizyCustomerPortal):
     # confirmed on WhatsApp, exactly like the website. The login email is not
     # changed from the app: it is the account key and changing it needs proof.
 
+    def _wallet(self, partner):
+        """The customer's own wallet: balance and the last ten ledger lines.
+
+        Read with sudo() because portal users have no access to the ledger;
+        the domain is the caller's own partner, never anything from the request.
+        """
+        Txn = request.env["faizy.wallet.transaction"].sudo()
+        lines = Txn.search([("partner_id", "=", partner.id)], limit=10)
+        currency = (lines[:1].currency_id or request.env.company.currency_id).name
+        return {
+            "balance": partner.sudo().wallet_balance,
+            "currency": currency,
+            "lines": [{
+                "date": line.create_date.date().isoformat() if line.create_date else None,
+                "type": line.txn_type,
+                "amount": line.amount,
+                "currency": line.currency_id.name,
+                "reference": line.order_id.name or line.reference or None,
+            } for line in lines],
+        }
+
     @http.route(["/api/care/profile"], type="http", auth="user", website=True, methods=["GET"], csrf=False)
     def api_care_profile(self, **kw):
         partner = request.env.user.partner_id
@@ -582,6 +603,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "free_activities": partner.faizy_free_activities,
             "plans": plans,
             "prices_public": bool(show_prices),
+            "wallet": self._wallet(partner),
             "wa_change_plan": whatsapp_url(WA_CHANGE_PLAN),
         })
 

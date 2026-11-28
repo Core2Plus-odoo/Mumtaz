@@ -136,3 +136,19 @@ class TestAppProfile(HttpCase):
         self.assertEqual(self.user.partner_id.name, "SYNTHETIC New")
         self.assertEqual(self.user.partner_id.phone, "+447700900123")
         self.assertEqual(self.user.login, "prof_cust", "email/login is not changed from the app")
+
+
+@tagged("post_install", "-at_install", "faizy")
+class TestAppWallet(HttpCase):
+    def test_own_wallet_only(self):
+        me = mail_new_test_user(self.env, login="wal_cust", name="SYNTHETIC Wallet", groups="base.group_portal")
+        other = mail_new_test_user(self.env, login="wal_other", name="SYNTHETIC Other W", groups="base.group_portal")
+        Txn = self.env["faizy.wallet.transaction"].sudo()
+        Txn.create({"partner_id": me.partner_id.id, "txn_type": "topup", "amount": 100})
+        Txn.create({"partner_id": me.partner_id.id, "txn_type": "debit", "amount": -30})
+        Txn.create({"partner_id": other.partner_id.id, "txn_type": "topup", "amount": 999})
+        self.authenticate("wal_cust", "wal_cust")
+        wallet = json.loads(self.url_open("/api/care/profile").text)["wallet"]
+        self.assertEqual(wallet["balance"], 70)
+        self.assertEqual(len(wallet["lines"]), 2)
+        self.assertNotIn(999, [line["amount"] for line in wallet["lines"]])
