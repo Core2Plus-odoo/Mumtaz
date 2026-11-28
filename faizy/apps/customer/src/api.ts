@@ -20,7 +20,7 @@ export class ApiError extends Error {
 
 export type FamilyMember = {
   id: number; name: string; relationship: string; relationship_label: string | null;
-  city: string | null; fmb_id: string;
+  city: string | null; fmb_id: string; latitude?: number | null; longitude?: number | null;
 };
 export type OrderSummary = {
   id: number; name: string; title: string; state: string; state_label: string | null;
@@ -29,6 +29,7 @@ export type OrderSummary = {
 export type OrderDetail = OrderSummary & {
   service: string; city: string | null; worker_name: string | null; description: string | null;
   proof_image_url: string | null; receipt_image_url: string | null; scheduled_date: string | null;
+  latitude?: number | null; longitude?: number | null;
 };
 export type Home = {
   partner: { id: number; name: string; first_name: string };
@@ -42,6 +43,7 @@ export type RequestOptions = { needs_plan: boolean; categories: Category[]; fami
 export type NewRequest = {
   service_id: number; family_member_id?: number; city: string; description: string;
   scheduled_date?: string; urgent?: boolean; privacy_mode?: boolean; client_request_id: string;
+  latitude?: number; longitude?: number; save_location?: boolean;
 };
 export type SignUp = { name: string; phone: string; email: string; password: string; code: string; country_code?: string };
 

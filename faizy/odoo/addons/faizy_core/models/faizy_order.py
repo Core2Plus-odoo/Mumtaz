@@ -30,7 +30,7 @@ class FaizyOrder(models.Model):
 
     _name = "faizy.order"
     _description = "Faizy Care Order"
-    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _inherit = ["mail.thread", "mail.activity.mixin", "faizy.geo.mixin"]
     _order = "create_date desc"
     _rec_names_search = ["name", "title"]
 
@@ -482,6 +482,8 @@ class FaizyOrder(models.Model):
                     "service_id": template.service_id.id,
                     "city": template.city,
                     "street": template.street,
+                    "latitude": template.latitude,
+                    "longitude": template.longitude,
                     "privacy_mode": template.privacy_mode,
                     "service_fee": template.service_fee,
                     "currency_id": template.currency_id.id,
@@ -505,6 +507,8 @@ class FaizyOrder(models.Model):
         if self.family_member_id:
             self.city = self.family_member_id.city
             self.street = self.family_member_id.street
+            self.latitude = self.family_member_id.latitude
+            self.longitude = self.family_member_id.longitude
 
     @api.depends("name", "title")
     def _compute_display_name(self):

@@ -13,16 +13,20 @@
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.1.0",
     "expo-font": "~58.0.12",
+    "expo-location": "~58.0.23",
     "expo-status-bar": "~58.0.5",
     "livekit-client": "^2.25.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
     "react-native-safe-area-context": "~5.11.1",
-    "react-native-web": "^0.21.4"
+    "react-native-web": "^0.21.4",
+    "react-native-webview": "14.0.1"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -32,7 +36,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/api-smoke.ts",
-    "test": "node --test scripts/logic-test.ts"
+    "test": "node --test scripts/logic-test.ts",
+    "lint": "expo lint"
   },
   "private": true
 }

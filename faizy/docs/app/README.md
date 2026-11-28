@@ -50,6 +50,23 @@ route for a conversation token; the server calls ElevenLabs with the key.
 - The assistant cannot create anything. It fills in the request on the phone;
   the customer's tap sends it through `POST /api/care/request`.
 
+## Location pin
+
+Requests and family members carry an optional map pin (`latitude`, `longitude`,
+from `faizy.geo.mixin`). `POST /api/care/request` accepts `latitude` and
+`longitude` together (both or neither, inside the valid range, never 0,0) and
+`save_location: true` to keep the pin on the chosen family member. With no pin
+sent, the request takes the family member's saved pin. `/api/care/home`,
+`/request/options` and `/orders/<id>` return the pin or `null`. Staff see
+latitude, longitude and an "Open in Google Maps" link on the request and family
+member forms.
+
+The app shows an OpenStreetMap map (Leaflet 1.9.4 from unpkg, free tiles with
+attribution) in step 3 of a new request: tap or drag to place the pin, or "Use
+my current location" (asked only on that tap). Phone: WebView; browser: Leaflet
+drawn in the page. OSM's public tiles are for light use; heavy traffic needs a
+tile provider (Umer's decision when usage grows).
+
 ## Open gaps before the app goes public
 
 - A1 Passwordless login by WhatsApp code (OB-03). Needs the WhatsApp provider.

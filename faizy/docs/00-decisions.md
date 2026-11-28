@@ -1404,3 +1404,26 @@ clicked through sign-in, home, new request, review, send, requests, detail, fami
 talk screen on a phone-sized viewport with no page errors.
 
 **NOT RUN:** on a phone.
+
+## 34. Location pin on requests and family members (28 Nov 2026)
+
+Umer asked for a location pin and map on addresses and approved building it with OpenStreetMap (free,
+no API key). ERP: new abstract `faizy.geo.mixin` in `faizy_core` (latitude, longitude, computed Google
+Maps link for staff, range constraint) used by `faizy.order` and `faizy.family.member`; recurring orders
+and the family member onchange copy the pin. `faizy_website` `_create_care_request` takes an optional
+pin (both values or neither, valid range, not 0,0), falls back to the member's saved pin, and saves it on
+the member only when `save_location` is set; the JSON API returns pins. App: map in step 3 of a new
+request (`src/MapPicker.tsx` WebView, `src/MapPicker.web.tsx` browser), "Use my current location" via
+`expo-location` (permission asked only on tap; most customers are abroad, so dragging is the normal path),
+save-pin switch, pinned line on review, "View on map" on request detail, "Pin saved" on family cards.
+Versions: faizy_core 19.0.1.27.0, faizy_website 19.0.1.29.0. New app packages: react-native-webview,
+expo-location; Android location permissions added in `app.json`.
+
+Tradeoff: OSM's public tile server is for light use only. If app traffic grows, switch tiles to a provider
+(free tiers exist) — a one-line change in `src/geo.ts` and `src/MapPicker.web.tsx`.
+
+**Verified:** 83 of 83 faizy_core + faizy_website tests on a fresh database (6 new pin tests); upgrade of
+an existing database clean; validate_modules and the four check tools OK; app typecheck clean, lint clean,
+`npm test` 14 of 14 (2 new geo tests); browser build: Abbu's saved pin loads on the map with OSM tiles.
+
+**NOT RUN:** on a phone; not deployed.
