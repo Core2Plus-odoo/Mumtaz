@@ -149,6 +149,9 @@
                             <field name="worker_id"/>
                             <field name="city"/>
                             <field name="street"/>
+                            <field name="latitude" string="Pin latitude"/>
+                            <field name="longitude" string="Pin longitude"/>
+                            <field name="map_url" widget="url" text="Open in Google Maps" invisible="not map_url"/>
                             <field name="scheduled_date"/>
                             <field name="priority" widget="priority"/>
                         </group>

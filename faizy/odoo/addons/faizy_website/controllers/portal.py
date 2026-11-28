@@ -354,6 +354,21 @@ class FaizyCustomerPortal(CustomerPortal):
         if not city:
             errors["city"] = "Tell us which city, so we send someone close by."
 
+        # An optional map pin. Both numbers or neither; anything else is a
+        # client bug, reported rather than silently dropped.
+        pin = None
+        lat, lng = post.get("latitude"), post.get("longitude")
+        if lat not in (None, "") or lng not in (None, ""):
+            try:
+                pin = (float(lat), float(lng))
+            except (TypeError, ValueError):
+                pin = None
+            if not pin or not (-90 <= pin[0] <= 90 and -180 <= pin[1] <= 180) or pin == (0.0, 0.0):
+                errors["location"] = "That map pin is not a real place."
+                pin = None
+        if not pin and member and (member.latitude or member.longitude):
+            pin = (member.latitude, member.longitude)
+
         # A date in the past is a typo, not a request. Anything unparseable is
         # dropped rather than guessed at.
         preferred = False
@@ -390,6 +405,8 @@ class FaizyCustomerPortal(CustomerPortal):
             "service_id": service.id,
             "city": city,
             "street": (post.get("street") or "").strip(),
+            "latitude": pin[0] if pin else 0.0,
+            "longitude": pin[1] if pin else 0.0,
             "priority": "1" if post.get("urgent") else "0",
             # The member's name, phone and notes are withheld from the
             # assigned Faizy. Not the same thing as hiding the cost
@@ -413,6 +430,10 @@ class FaizyCustomerPortal(CustomerPortal):
             order = self._find_duplicate_request(partner, post, request_id)
             if not order:
                 raise
+        # "Save this pin for Abbu": the member was re-read from the caller's
+        # own family above, so this cannot move a stranger's pin.
+        if pin and member and post.get("save_location"):
+            member.sudo().write({"latitude": pin[0], "longitude": pin[1]})
         return order, {}
 
     def _find_duplicate_request(self, partner, post, request_id):

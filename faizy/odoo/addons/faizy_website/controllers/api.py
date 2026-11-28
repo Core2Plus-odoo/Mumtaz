@@ -34,6 +34,8 @@ def _family_member(member):
         ).get(member.relationship),
         "city": member.city or None,
         "fmb_id": member.fmb_id,
+        "latitude": member.latitude if (member.latitude or member.longitude) else None,
+        "longitude": member.longitude if (member.latitude or member.longitude) else None,
     }
 
 
@@ -94,6 +96,8 @@ def _order_detail(order):
         "service": order.service_id.name,
         "city": order.city,
         "street": order.street or None,
+        "latitude": order.latitude if (order.latitude or order.longitude) else None,
+        "longitude": order.longitude if (order.latitude or order.longitude) else None,
         "worker_name": order.worker_id.sudo().name or None,
         "description": order.description or None,
         "completion_note": order.completion_note or None,
