@@ -942,7 +942,7 @@ modules:
     application: false
     depends_local: ["faizy_core", "faizy_pilot"]
     depends_standard: ["website", "portal"]
-    python_lines: 3030
+    python_lines: 3032
     test_files: 9
     access_csv: true
     note: "Faizy is a separate venture."
