@@ -17,7 +17,8 @@ class TestLocationPin(HttpCase):
         self.cust = mail_new_test_user(self.env, login="pin_cust", name="SYNTHETIC Pin", groups="base.group_portal")
         self.cust.partner_id.faizy_free_activities = 3
         self.member = self.env["faizy.family.member"].create(
-            {"partner_id": self.cust.partner_id.id, "name": "SYNTHETIC Abbu", "relationship": "father", "city": "Karachi"}
+            {"partner_id": self.cust.partner_id.id, "name": "SYNTHETIC Abbu",
+             "relationship": "father", "city": "Karachi"}
         )
         self.service = self.env["faizy.service"].search([("active", "=", True)], limit=1)
         self.authenticate("pin_cust", "pin_cust")
@@ -28,7 +29,8 @@ class TestLocationPin(HttpCase):
         body = {"service_id": self.service.id, "city": "Karachi", "description": "SYNTHETIC pin %s" % self.n,
                 "family_member_id": self.member.id, "client_request_id": "pin-%s" % self.n}
         body.update(extra)
-        response = self.url_open("/api/care/request", data=json.dumps(body), headers={"Content-Type": "application/json"})
+        response = self.url_open(
+            "/api/care/request", data=json.dumps(body), headers={"Content-Type": "application/json"})
         return response.status_code, json.loads(response.text)
 
     def _order(self, data):
