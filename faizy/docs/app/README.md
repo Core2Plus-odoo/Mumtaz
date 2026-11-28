@@ -60,7 +60,12 @@ route for a conversation token; the server calls ElevenLabs with the key.
 - A3 API versioning. A4 cookie vs token for the app session.
 - A5 Rate limiting and email proof are in (`faizy.signup.code`: six digits,
   15 minutes, keyed hash stored, five wrong tries burn it). Email proof needs
-  outgoing mail (FD-06); without it no code arrives and nobody can sign up.
+  outgoing mail. `faizy_prod` already has it: Titan SMTP as
+  mashood@myfaizy.com, set up and connection-tested on 23 Nov 2026 (Titan
+  rejects any other sender, so codes go out from the company email, which is
+  mashood@). Titan Free allows 50 emails an hour and 300 a day per mailbox,
+  shared with all other mail the ERP sends. Real delivery of a code has not
+  been tested yet.
   `faizy.app_signup_verify = off` turns the proof off for local tests only.
   Still missing: proof of the WhatsApp number, and confirmation of the proxy
   setting on production.

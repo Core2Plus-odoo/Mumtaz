@@ -1378,3 +1378,13 @@ the cloud workspace and stopped at Gradle plugin download (see the build record)
 Urdu new-request screen with translated service names, and the typed request flow still completes.
 
 **NOT RUN:** the English or Urdu voice conversation; a phone build.
+
+## 32. Correction: production already has outgoing mail (28 Nov 2026)
+
+§30 said app sign-up could not complete on production because outgoing mail (FD-06) was not
+configured. That was wrong. Per the 23 Nov 2026 mail note, `faizy_prod` has an outgoing mail server:
+smtp.titan.email, port 465, SSL/TLS, user and FROM filter mashood@myfaizy.com, connection test passed;
+`mail.default.from` = mashood@myfaizy.com. The sign-up code mail uses the company email as sender, which
+is mashood@myfaizy.com, so it matches the filter. Umer confirmed on 28 Nov to use an existing mailbox for
+now. Not tested: an actual code reaching an inbox. Hostinger's published Titan Free limit is 50 emails an
+hour and 300 a day per mailbox.
