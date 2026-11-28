@@ -1284,3 +1284,56 @@ lead routing, planned work). Nothing a person needs is lost; what was built twic
 
 **Not done / needs Umer:** everything in the runbook is yours to run on the VPS with written go-ahead; no
 staging server; outgoing mail, WhatsApp sending, plan prices and the payment gateway are unchanged and open.
+
+## 28. Customer app: ERP sign-up route and the first React Native skeleton (28 Nov 2026)
+
+Umer's direction on 28 Nov 2026: a customer app (workers stay on WhatsApp/PWA), very easy to use,
+voice-first with a speaking assistant on ElevenLabs, English with Urdu and Roman Urdu options, fully
+integrated with this ERP (a sign-up in the app is a customer here, a request in the app is an order
+here), FAIZY work only in this stream. The assistant is male: the existing FAIZY agent image with the
+ElevenLabs voice "Ahmad"; voice and image must be the same gender.
+
+- **`POST /api/care/signup`** (`faizy_website` 19.0.1.25.0, PR #213, merged): creates the partner and a
+  portal user. Off unless system parameter `faizy.app_signup` is `on`. An email or phone already on file
+  is refused, not attached, because this route hands back a login. Rate limiting and a catalogue price
+  guard are in draft PR #217 (19.0.1.26.0), not merged.
+- **`faizy/apps/customer`**: Expo / React Native skeleton. One API client (`src/api.ts`) over the
+  existing `/api/care/*` routes and Odoo's own session login; three languages (`src/i18n.ts`); screens for
+  sign-up, sign-in, home, new request with a review step, my requests, request detail, family. A request
+  is created only from the customer's tap on Send request.
+- **Open before the public can use it:** proof of email or number ownership, proxy setting check for the
+  per-address limit, API versioning, cookie vs token, the voice assistant itself (no ElevenLabs agent
+  exists), stored language/session, store accounts. See `faizy/docs/app/README.md`.
+
+**Verified** locally, Odoo 19.0 + PostgreSQL 16, throwaway database with `faizy.app_signup = on`:
+`npm run typecheck` clean; `scripts/api-smoke.ts` 13 of 13 checks passed (sign-up, duplicate refused,
+wrong password refused, sign-in, home, options, request created as FZO-100001, same request twice gives
+one order, list, detail, unreviewed evidence hidden, sign-out); web export rendered sign-in and the Urdu
+sign-up screen with no page errors.
+
+**NOT RUN:** on a phone or emulator; against staging or production; any store build. The design canvas
+screens were not checked visually after the last edits.
+
+## 29. Customer app: speaking assistant wired through the ERP (28 Nov 2026)
+
+Umer approved building the complete app on 28 Nov 2026 and said the ElevenLabs account will later be
+replaced by an ElevenLabs grant account. So nothing in the app or repo is tied to one account.
+
+- **Key stays on the server.** `POST /api/care/assistant/token` (`faizy_website` 19.0.1.27.0, PR #217)
+  gives a signed-in customer a short-lived conversation token. System parameters
+  `faizy.elevenlabs_api_key` and `faizy.elevenlabs_agent_id`; off until both are set; 10 per customer per
+  hour, 200 per day. Switching account is those two values.
+- **Agent.** A pilot agent exists on the current account (voice "Ahmad", Urdu, two client tools:
+  `open_screen`, `fill_request`). Its full definition is `faizy/apps/customer/assistant/agent.md`.
+- **The assistant cannot create an order.** `fill_request` fills the draft on the phone and shows the
+  review screen; only the customer's tap calls `/api/care/request`.
+- **Family members stay on WhatsApp.** The portal has read-only access to `faizy.family.member` and the
+  plan limit is enforced by ops; the app links to WhatsApp as the website does. Not changed.
+- **App:** talk screen with the FAIZY agent image, saved language, Poppins.
+
+**Verified:** 40 of 40 `faizy_website` tests on a fresh database (ElevenLabs call mocked);
+`npm run typecheck` clean; API smoke 13 of 13; browser build with mocked API: sign-in, home, talk
+screen, new request, review, send rendered with no page errors.
+
+**NOT RUN:** any real conversation with the agent; the voice code on any device (it cannot run in a
+browser or Expo Go); a phone build. The agent is not yet set to require authentication.
