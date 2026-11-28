@@ -98,3 +98,29 @@ jobs:
           python3 faizy/odoo/tools/make_icon.py
           git diff --exit-code -- faizy/odoo/addons/faizy_core/static/description/icon.png \
             || { echo "::error::icon.png is out of sync with tools/make_icon.py — regenerate and commit it"; exit 1; }
+
+  customer-app:
+    name: Customer App (types and logic)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: faizy/apps/customer
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: faizy/apps/customer/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # The app has no backend of its own, so what can break without a phone is
+      # the types and the logic that turns the assistant's call into a draft.
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Logic tests
+        run: npm test

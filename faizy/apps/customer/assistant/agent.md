@@ -12,7 +12,8 @@ ERP system parameters `faizy.elevenlabs_api_key` and
 |---|---|
 | Name | FAIZY App Assistant (pilot) |
 | Voice | "Ahmad – Warm & Professional" (male, Urdu and English), chosen by Umer 28 Nov 2026 to match the male FAIZY agent image |
-| Language | Urdu (`ur`). Pilot limit: English speech may be recognised less well |
+| Language | Urdu (`ur`) by default, with an English (`en`) preset. The app asks for English when the app language is English; Urdu and Roman Urdu use Urdu |
+| Client overrides | Only `agent.language` is allowed. Everything else (prompt, voice, first message, tools, text-only) is off |
 | LLM | ElevenLabs default at creation (`deepseek-v41-flash`), temperature 0.2 |
 | Timezone | Asia/Karachi |
 | Authentication | Required (set 28 Nov 2026). Only tokens from the ERP can start a conversation. Set it again when recreating the agent |
@@ -20,6 +21,10 @@ ERP system parameters `faizy.elevenlabs_api_key` and
 | Guardrails | Prompt-injection and focus guardrails on |
 
 ## First message
+
+English preset: "Assalam o Alaikum, I am the FAIZY AI assistant. What do you need done?"
+
+Urdu (default):
 
 السلام علیکم، میں فیضی کا اے آئی اسسٹنٹ ہوں۔ بتائیں، آپ کو کیا کام کروانا ہے؟
 

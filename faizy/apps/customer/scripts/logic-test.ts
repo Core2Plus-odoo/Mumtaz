@@ -1,0 +1,99 @@
+// node --test scripts/logic-test.ts
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { assistantContext, FILLED_REPLY, resolveFill } from "../src/assistantLogic.ts";
+import { nameLabel, stateLabel } from "../src/catalog.ts";
+import { errorText, strings } from "../src/i18n.ts";
+
+const services = [
+  { id: 1, name: "Medicines & Pharmacy", description: null },
+  { id: 2, name: "Bills & Utilities", description: null },
+  { id: 3, name: "Property Visits", description: null },
+  { id: 4, name: "Eldercare Visits", description: null },
+];
+const family = [
+  { id: 7, name: "Abbu", relationship: "father", relationship_label: "Father", city: "Karachi", fmb_id: "FMB-7" },
+];
+const base = { service_name: "medicines & pharmacy", for_whom: "abbu", city: " Karachi ", details: " daily medicine " };
+
+test("fills a request for a known service and family member", () => {
+  const r = resolveFill(base, services, family);
+  assert.equal(r.ok, true);
+  if (!r.ok) return;
+  assert.equal(r.service.id, 1);
+  assert.equal(r.member?.id, 7);
+  assert.equal(r.city, "Karachi");
+  assert.equal(r.details, "daily medicine");
+  assert.equal(r.urgent, false);
+  assert.equal(r.reply, FILLED_REPLY);
+  assert.match(r.reply, /not sent/);
+});
+
+test("empty for_whom means the customer", () => {
+  const r = resolveFill({ ...base, for_whom: "" }, services, family);
+  assert.equal(r.ok && r.member, null);
+});
+
+test("an unknown family member is refused, not silently dropped", () => {
+  const r = resolveFill({ ...base, for_whom: "Chacha" }, services, family);
+  assert.equal(r.ok, false);
+  assert.match(r.reply, /Abbu/);
+});
+
+test("an unknown service is refused and the real list is returned", () => {
+  const r = resolveFill({ ...base, service_name: "Car wash" }, services, family);
+  assert.equal(r.ok, false);
+  assert.match(r.reply, /Medicines & Pharmacy/);
+});
+
+test("a partial name matching two services is refused", () => {
+  assert.equal(resolveFill({ ...base, service_name: "visits" }, services, family).ok, false);
+});
+
+test("a partial name matching one service is accepted", () => {
+  const r = resolveFill({ ...base, service_name: "pharmacy" }, services, family);
+  assert.equal(r.ok && r.service.id, 1);
+});
+
+test("city and details are required", () => {
+  assert.equal(resolveFill({ ...base, city: " " }, services, family).ok, false);
+  assert.equal(resolveFill({ ...base, details: "" }, services, family).ok, false);
+});
+
+test("urgent only when the assistant says true", () => {
+  const r = resolveFill({ ...base, urgent: true }, services, family);
+  assert.equal(r.ok && r.urgent, true);
+});
+
+test("context carries names only", () => {
+  const text = assistantContext("Ayesha", services, family, false);
+  assert.match(text, /Ayesha/);
+  assert.match(text, /Abbu/);
+  assert.doesNotMatch(text, /FMB-7|Karachi|father/i);
+});
+
+test("labels fall back to the ERP text", () => {
+  assert.equal(nameLabel("en", "Medicines & Pharmacy"), "Medicines & Pharmacy");
+  assert.notEqual(nameLabel("ur", "Medicines & Pharmacy"), "Medicines & Pharmacy");
+  assert.equal(nameLabel("ur", "A New Service"), "A New Service");
+  assert.equal(stateLabel("ro", "in_progress", "In Progress"), "Jaari hai");
+  assert.equal(stateLabel("en", "on_hold", "On hold"), "On hold");
+});
+
+test("every language has every string, and none is empty", () => {
+  const keys = Object.keys(strings.en);
+  for (const lang of ["ur", "ro"] as const) {
+    assert.deepEqual(Object.keys(strings[lang]).sort(), [...keys].sort());
+    for (const key of keys) assert.ok((strings[lang] as Record<string, string>)[key].trim(), lang + "." + key);
+  }
+  assert.equal(errorText(strings.en, "no_such_code"), strings.en.err_server);
+});
+
+test("no price, amount or statistic in any string", () => {
+  for (const lang of ["en", "ur", "ro"] as const) {
+    for (const [key, value] of Object.entries(strings[lang])) {
+      assert.doesNotMatch(value, /Rs\.?\s?\d|PKR|AED|\$\d|\d+\s?%/, lang + "." + key);
+    }
+  }
+});

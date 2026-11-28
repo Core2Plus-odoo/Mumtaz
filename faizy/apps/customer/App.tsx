@@ -11,6 +11,8 @@ import {
   ApiError, createApi, Category, FamilyMember, Home, OrderDetail, OrderSummary, Service,
 } from "./src/api";
 import Assistant from "./src/Assistant";
+import { assistantContext, resolveFill } from "./src/assistantLogic";
+import { nameLabel, stateLabel } from "./src/catalog";
 import type { FillRequest } from "./src/assistantTypes";
 import { API_BASE, ODOO_DB } from "./src/config";
 import { errorText, isRtl, Lang, strings, Strings } from "./src/i18n";
@@ -140,12 +142,11 @@ export default function App() {
     setScreen("talk");
   });
 
-  const assistantContext = useMemo(() => [
-    "Customer first name: " + (home?.partner.first_name ?? ""),
-    "FAIZY services: " + categories.flatMap((c) => c.services.map((x) => x.name)).join("; "),
-    "Family members: " + ((home?.family ?? []).map((m) => m.name).join("; ") || "none yet"),
-    "The customer needs a plan before sending requests: " + (home?.needs_plan ? "yes" : "no"),
-  ].join("\n"), [home, categories]);
+  const allServices = useMemo(() => categories.flatMap((c) => c.services), [categories]);
+  const context = useMemo(
+    () => assistantContext(home?.partner.first_name ?? "", allServices, home?.family ?? [], Boolean(home?.needs_plan)),
+    [home, allServices],
+  );
 
   const assistantOpen = (target: "home" | "requests" | "family" | "add_family") => {
     if (target === "requests") openRequests();
@@ -155,20 +156,15 @@ export default function App() {
 
   // Called by the assistant. Fills the draft and shows it; it does not send.
   const assistantFill = (values: FillRequest): string => {
-    const wanted = (values.service_name || "").trim().toLowerCase();
-    const services = categories.flatMap((c) => c.services);
-    const service = services.find((x) => x.name.toLowerCase() === wanted)
-      ?? services.find((x) => wanted && x.name.toLowerCase().includes(wanted));
-    if (!service) return "No service with that name. Use one of: " + services.map((x) => x.name).join("; ");
-    const who = (values.for_whom || "").trim().toLowerCase();
-    const member = (home?.family ?? []).find((m) => m.name.toLowerCase() === who) ?? null;
-    if (!values.city?.trim() || !values.details?.trim()) return "City and details are both needed.";
-    setDraft((current) => ({
-      ...current, service, member, city: values.city.trim(), description: values.details.trim(),
-      urgent: Boolean(values.urgent),
-    }));
-    go("review");
-    return "The request is on the screen for review. It is not sent. Ask the customer to check it and tap Send request.";
+    const result = resolveFill(values, allServices, home?.family ?? []);
+    if (result.ok) {
+      setDraft((current) => ({
+        ...current, service: result.service, member: result.member, city: result.city,
+        description: result.details, urgent: result.urgent,
+      }));
+      go("review");
+    }
+    return result.reply;
   };
 
   const review = () => {
@@ -267,7 +263,7 @@ export default function App() {
               <Image source={logo} style={s.agentBadge} accessibilityLabel="FAIZY logo" />
             </View>
             <Notice text={error} />
-            <Assistant api={api} t={t} context={assistantContext} onOpenScreen={assistantOpen}
+            <Assistant api={api} t={t} lang={lang} context={context} onOpenScreen={assistantOpen}
               onFillRequest={assistantFill} onError={(code) => setError(errorText(t, code))} />
             <LinkBtn label={t.newRequest} onPress={openNew} />
             <LinkBtn label={t.back} onPress={() => go("home")} />
@@ -280,10 +276,10 @@ export default function App() {
             <Text style={[s.label, align]}>{t.service}</Text>
             {categories.map((category) => (
               <View key={category.id} style={s.gapSmall}>
-                <Text style={[s.muted, align]}>{category.name}</Text>
+                <Text style={[s.muted, align]}>{nameLabel(lang, category.name)}</Text>
                 <View style={[s.wrap, rtl && s.rowRtl]}>
                   {category.services.map((service) => (
-                    <Chip key={service.id} label={service.name} on={draft.service?.id === service.id} onPress={() => setDraft({ ...draft, service })} />
+                    <Chip key={service.id} label={nameLabel(lang, service.name)} on={draft.service?.id === service.id} onPress={() => setDraft({ ...draft, service })} />
                   ))}
                 </View>
               </View>
@@ -311,7 +307,7 @@ export default function App() {
         {screen === "review" && draft.service && (
           <View style={s.gap}>
             <Text style={[s.h1, align]}>{t.review}</Text>
-            <Line label={t.service} value={draft.service.name} align={align} />
+            <Line label={t.service} value={nameLabel(lang, draft.service.name)} align={align} />
             <Line label={t.forWhom} value={draft.member ? draft.member.name : t.me} align={align} />
             <Line label={t.city} value={draft.city} align={align} />
             <Line label={t.details} value={draft.description} align={align} />
@@ -348,7 +344,7 @@ export default function App() {
             {orders.map((order) => (
               <Pressable key={order.id} accessibilityRole="button" onPress={() => openDetail(order.id)} style={s.card}>
                 <Text style={[s.cardTitle, align]}>{order.title || order.name}</Text>
-                <Text style={[s.muted, align]}>{[order.family_member, order.state_label].filter(Boolean).join(" · ")}</Text>
+                <Text style={[s.muted, align]}>{[order.family_member, stateLabel(lang, order.state, order.state_label)].filter(Boolean).join(" · ")}</Text>
               </Pressable>
             ))}
             <Btn label={t.newRequest} onPress={openNew} busy={busy} />
@@ -358,8 +354,8 @@ export default function App() {
         {screen === "detail" && detail && (
           <View style={s.gap}>
             <Text style={[s.h1, align]}>{detail.title || detail.name}</Text>
-            <Text style={[s.muted, align]}>{[detail.service, detail.city].filter(Boolean).join(" · ")}</Text>
-            <View style={s.status}><Text style={s.statusText}>{detail.state_label}</Text></View>
+            <Text style={[s.muted, align]}>{[nameLabel(lang, detail.service), detail.city].filter(Boolean).join(" · ")}</Text>
+            <View style={s.status}><Text style={s.statusText}>{stateLabel(lang, detail.state, detail.state_label)}</Text></View>
             {detail.worker_name && <Line label={t.helper} value={detail.worker_name} align={align} />}
             {detail.description && <Line label={t.details} value={detail.description} align={align} />}
             <Text style={[s.label, align]}>{t.proof}</Text>
