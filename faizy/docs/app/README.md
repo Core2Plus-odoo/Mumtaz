@@ -15,6 +15,7 @@ app is a `faizy.order`.
 | `GET /api/care/home` | session | Customer, family, subscription, recent orders |
 | `GET /api/care/orders`, `/orders/<id>` | session | Requests and their status / reviewed evidence |
 | `GET /api/care/request/options` | session | Services and family members for a new request |
+| `POST /api/care/assistant/token` | session | Short-lived ElevenLabs conversation token. Off until configured |
 | `POST /api/care/request` | session | Create a request (402 `needs_plan` when a plan is required) |
 
 ## Sign-up (`POST /api/care/signup`)
@@ -33,6 +34,20 @@ Body: `name`, `phone`, `email`, `password` (8+ characters), optional
   `X-Forwarded-For`; otherwise every caller shares one address.
 - Creates a portal user only. No subscription and no family member; the
   customer adds family afterwards and the plan gate applies as on the web.
+
+## Speaking assistant (`POST /api/care/assistant/token`)
+
+The app never holds the ElevenLabs API key. A signed-in customer asks this
+route for a conversation token; the server calls ElevenLabs with the key.
+
+- Off (503 `assistant_off`) until a Manager sets system parameters
+  `faizy.elevenlabs_api_key` and `faizy.elevenlabs_agent_id`. Moving to
+  another ElevenLabs account (for example the grant account) means recreating
+  the agent there from `faizy/apps/customer/assistant/agent.md` and changing
+  these two values. No app release is needed.
+- 10 conversations per customer per hour, 200 from everyone per day (429).
+- The assistant cannot create anything. It fills in the request on the phone;
+  the customer's tap sends it through `POST /api/care/request`.
 
 ## Open gaps before the app goes public
 
