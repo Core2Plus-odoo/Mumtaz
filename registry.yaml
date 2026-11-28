@@ -788,7 +788,7 @@ modules:
     application: false
     depends_local: ["c2p_project_tracker"]
     depends_standard: ["sale_project"]
-    python_lines: 785
+    python_lines: 1097
     test_files: 1
     access_csv: false
     note: "C2P group internal. One order confirmation gives one oversight and one delivery project, keyed on the order and paired in the Project Tracker. Not installed anywhere; see docs/project/phase1/05-ORDER-PROJECTS-CUTOVER.md."
@@ -937,14 +937,14 @@ modules:
     disposition: relocate-candidate
     path: faizy/odoo/addons/faizy_website
     title: "Faizy Website & Portal"
-    version: "19.0.1.25.0"
+    version: "19.0.1.28.0"
     license: "LGPL-3"
     application: false
     depends_local: ["faizy_core", "faizy_pilot"]
     depends_standard: ["website", "portal"]
-    python_lines: 2412
-    test_files: 7
-    access_csv: false
+    python_lines: 2923
+    test_files: 8
+    access_csv: true
     note: "Faizy is a separate venture."
   faizy_work:
     layer: venture

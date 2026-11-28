@@ -11,34 +11,59 @@ app is a `faizy.order`.
 | Route | Auth | Purpose |
 |---|---|---|
 | `POST /web/session/authenticate` | none | Odoo's own login (email + password) |
+| `POST /api/care/signup/code` | none | Emails a one-time code to prove the email. Same answer for known and unknown emails |
 | `POST /api/care/signup` | none | Create customer + portal login. Off by default |
 | `GET /api/care/home` | session | Customer, family, subscription, recent orders |
 | `GET /api/care/orders`, `/orders/<id>` | session | Requests and their status / reviewed evidence |
 | `GET /api/care/request/options` | session | Services and family members for a new request |
+| `POST /api/care/assistant/token` | session | Short-lived ElevenLabs conversation token. Off until configured |
 | `POST /api/care/request` | session | Create a request (402 `needs_plan` when a plan is required) |
 
 ## Sign-up (`POST /api/care/signup`)
 
-Body: `name`, `phone`, `email`, `password` (8+ characters), optional
-`country_code`. Responses: 200 `{ok, partner}`, 400 `{errors}`,
-403 `signup_closed`, 409 `already_registered`.
+Body: `name`, `phone`, `email`, `password` (8+ characters), `code` (from
+`/api/care/signup/code`), optional `country_code`. Responses: 200 `{ok, partner}`, 400 `{errors}`,
+403 `signup_closed`, 409 `already_registered`, 429 `too_many_attempts`.
 
 - Shipped off. A Manager sets system parameter `faizy.app_signup` to `on`.
 - An email or phone already on file is refused, never attached: the caller
   gets a login, so matching an existing customer by phone would hand their
   family and orders to anyone who knows the number.
+- Rate limited: 5 attempts per caller address per hour and 60 from all
+  callers per hour, refused attempts included (`faizy.api.throttle`). The
+  per-address limit needs Odoo `proxy_mode` on and nginx forwarding
+  `X-Forwarded-For`; otherwise every caller shares one address.
 - Creates a portal user only. No subscription and no family member; the
   customer adds family afterwards and the plan gate applies as on the web.
+
+## Speaking assistant (`POST /api/care/assistant/token`)
+
+The app never holds the ElevenLabs API key. A signed-in customer asks this
+route for a conversation token; the server calls ElevenLabs with the key.
+
+- Off (503 `assistant_off`) until a Manager sets system parameters
+  `faizy.elevenlabs_api_key` and `faizy.elevenlabs_agent_id`. Moving to
+  another ElevenLabs account (for example the grant account) means recreating
+  the agent there from `faizy/apps/customer/assistant/agent.md` and changing
+  these two values. No app release is needed.
+- 10 conversations per customer per hour, 200 from everyone per day (429).
+- The assistant cannot create anything. It fills in the request on the phone;
+  the customer's tap sends it through `POST /api/care/request`.
 
 ## Open gaps before the app goes public
 
 - A1 Passwordless login by WhatsApp code (OB-03). Needs the WhatsApp provider.
-- A2 Money figures in the API (`amount_total`, fees, activity counts) are not
-  yet checked against `faizy.show_plan_prices`. No app screen may show them
-  until that is audited.
+- A2 Audited 28 Nov 2026: the service catalogue carries no price fields
+  (tested). Order amounts and activity counts go only to the logged-in
+  customer for their own account, as the web portal already shows them.
+  Whether the app shows them is Umer's decision (D3).
 - A3 API versioning. A4 cookie vs token for the app session.
-- A5 Rate limiting / CAPTCHA and proof of email or number ownership on
-  sign-up. Do not switch `faizy.app_signup` on for the public before this.
+- A5 Rate limiting and email proof are in (`faizy.signup.code`: six digits,
+  15 minutes, keyed hash stored, five wrong tries burn it). Email proof needs
+  outgoing mail (FD-06); without it no code arrives and nobody can sign up.
+  `faizy.app_signup_verify = off` turns the proof off for local tests only.
+  Still missing: proof of the WhatsApp number, and confirmation of the proxy
+  setting on production.
 - A6 Push notifications.
 - Voice assistant (ElevenLabs): not built. It may read, answer and fill in a
   request; only the customer's tap sends it.

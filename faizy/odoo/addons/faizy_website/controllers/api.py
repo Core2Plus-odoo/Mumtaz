@@ -1,3 +1,7 @@
+import logging
+
+import requests
+
 from odoo import http
 from odoo.exceptions import AccessError, MissingError
 from odoo.http import request
@@ -9,6 +13,8 @@ from .portal import (
     WA_NEW_TASK,
     FaizyCustomerPortal,
 )
+
+_logger = logging.getLogger(__name__)
 
 
 # ── Serializers ──────────────────────────────────────────────────────────
@@ -182,12 +188,93 @@ class FaizyCareAPI(FaizyCustomerPortal):
     #    refused and the person is sent to sign in or to WhatsApp.
     # 3. Portal user only, never internal.
     #
-    # Not done here, and needed before this is switched on for the public:
-    # rate limiting / CAPTCHA and proof that the caller owns the email or the
-    # number (docs/app/README.md, gaps A5 and A1).
+    # 4. Rate limited. Every attempt, accepted or refused, is counted per
+    #    caller address and across all callers, so the route cannot be used
+    #    to flood the customer list or to test which numbers are customers.
+    #
+    # 5. The email must be proven. The app first asks /api/care/signup/code
+    #    for a six-digit code, which is emailed; sign-up needs that code. On
+    #    unless system parameter `faizy.app_signup_verify` is "off" (for local
+    #    tests). It needs outgoing mail to work: with no mail server the code
+    #    never arrives and nobody can sign up, which is the safe way to fail.
+    #    The WhatsApp number is still not proven (docs/app/README.md, gap A1).
 
     _SIGNUP_PARAM = "faizy.app_signup"
     _SIGNUP_MIN_PASSWORD = 8
+    _SIGNUP_PER_ADDRESS = 5      # attempts per address per hour
+    _SIGNUP_ALL_CALLERS = 60     # attempts from everyone per hour
+    _SIGNUP_WINDOW_MINUTES = 60
+
+    _SIGNUP_VERIFY_PARAM = "faizy.app_signup_verify"
+
+    def _app_signup_verified(self):
+        value = request.env["ir.config_parameter"].sudo().get_param(self._SIGNUP_VERIFY_PARAM)
+        return value != "off"
+
+    def _signup_throttled(self):
+        throttle = request.env["faizy.api.throttle"].sudo()
+        address = request.httprequest.remote_addr or "unknown"
+        within_own = throttle.allow(
+            "signup", address, self._SIGNUP_PER_ADDRESS, self._SIGNUP_WINDOW_MINUTES
+        )
+        within_all = throttle.allow(
+            "signup_all", "all", self._SIGNUP_ALL_CALLERS, self._SIGNUP_WINDOW_MINUTES
+        )
+        return not (within_own and within_all)
+
+    def _valid_email(self, email):
+        return bool(email) and "@" in email and not email.startswith("@") and not email.endswith("@")
+
+    @http.route(
+        ["/api/care/signup/code"],
+        type="http", auth="public", website=True, methods=["POST"], csrf=False,
+    )
+    def api_care_signup_code(self, **kw):
+        """Email a one-time code to the address in the JSON body.
+
+        Answers the same whether or not the email is already a customer, so
+        the route cannot be used to find out who is one. An address already
+        on file is sent nothing.
+        """
+        if not self._app_signup_enabled():
+            return request.make_json_response(
+                {"ok": False, "error": "signup_closed"}, status=403
+            )
+        if self._signup_throttled():
+            return request.make_json_response(
+                {"ok": False, "error": "too_many_attempts"}, status=429
+            )
+        post = request.get_json_data() or {}
+        email = (post.get("email") or "").strip().lower()
+        if not self._valid_email(email):
+            return request.make_json_response(
+                {"ok": False, "errors": {"email": "invalid"}}, status=400
+            )
+
+        env = request.env
+        known = (
+            env["res.users"].sudo().with_context(active_test=False)
+            .search_count([("login", "=ilike", email)], limit=1)
+            or env["res.partner"].sudo().with_context(active_test=False)
+            .search_count([("email", "=ilike", email)], limit=1)
+        )
+        if not known:
+            code = env["faizy.signup.code"].sudo().issue(email)
+            company = env.company.sudo()
+            env["mail.mail"].sudo().create({
+                "subject": env._("Your FAIZY code: %s", code),
+                "email_to": email,
+                "email_from": company.email_formatted or company.email or False,
+                "auto_delete": True,
+                "body_html": env._(
+                    "<p>Your FAIZY verification code is <strong>%(code)s</strong>.</p>"
+                    "<p>It works for %(minutes)s minutes. If you did not ask for it, "
+                    "you can ignore this email.</p>",
+                    code=code,
+                    minutes=env["faizy.signup.code"].VALID_MINUTES,
+                ),
+            })
+        return request.make_json_response({"ok": True})
 
     def _app_signup_enabled(self):
         value = request.env["ir.config_parameter"].sudo().get_param(self._SIGNUP_PARAM)
@@ -210,6 +297,11 @@ class FaizyCareAPI(FaizyCustomerPortal):
                 {"ok": False, "error": "signup_closed"}, status=403
             )
 
+        if self._signup_throttled():
+            return request.make_json_response(
+                {"ok": False, "error": "too_many_attempts"}, status=429
+            )
+
         post = request.get_json_data() or {}
         name = (post.get("name") or "").strip()
         phone = (post.get("phone") or "").strip()
@@ -222,13 +314,19 @@ class FaizyCareAPI(FaizyCustomerPortal):
             errors["name"] = "required"
         if not phone:
             errors["phone"] = "required"
-        if not email or "@" not in email or email.startswith("@") or email.endswith("@"):
+        if not self._valid_email(email):
             errors["email"] = "invalid"
         if len(password) < self._SIGNUP_MIN_PASSWORD:
             errors["password"] = "too_short"
         if errors:
             return request.make_json_response(
                 {"ok": False, "errors": errors}, status=400
+            )
+        if self._app_signup_verified() and not request.env["faizy.signup.code"].sudo().check(
+            email, post.get("code")
+        ):
+            return request.make_json_response(
+                {"ok": False, "errors": {"code": "invalid"}}, status=400
             )
 
         env = request.env
@@ -340,6 +438,77 @@ class FaizyCareAPI(FaizyCustomerPortal):
             return request.make_json_response({"error": "not_found"}, status=404)
 
         return request.make_json_response(_order_detail(order))
+
+    # ── Speaking assistant ───────────────────────────────────────────────
+    #
+    # The assistant runs on ElevenLabs. The app must never hold the
+    # ElevenLabs API key (anyone could read it out of the app and spend the
+    # account), so a signed-in customer asks this route for a short-lived
+    # conversation token and the key stays here on the server.
+    #
+    # Off until a Manager sets both system parameters:
+    #   faizy.elevenlabs_api_key   the account key
+    #   faizy.elevenlabs_agent_id  the FAIZY agent
+    # Moving to another ElevenLabs account is these two values and nothing
+    # else. The assistant itself cannot create anything: it fills in the
+    # request on the phone and the customer's own tap sends it through
+    # /api/care/request like any other request.
+
+    _ASSISTANT_KEY_PARAM = "faizy.elevenlabs_api_key"
+    _ASSISTANT_AGENT_PARAM = "faizy.elevenlabs_agent_id"
+    _ASSISTANT_TOKEN_URL = "https://api.elevenlabs.io/v1/convai/conversation/token"
+    _ASSISTANT_PER_CUSTOMER = 10   # conversations per customer per hour
+    _ASSISTANT_ALL_CUSTOMERS = 200  # conversations from everyone per day
+
+    @http.route(
+        ["/api/care/assistant/token"],
+        type="http", auth="user", website=True, methods=["POST"], csrf=False,
+    )
+    def api_care_assistant_token(self, **kw):
+        params = request.env["ir.config_parameter"].sudo()
+        api_key = params.get_param(self._ASSISTANT_KEY_PARAM)
+        agent_id = params.get_param(self._ASSISTANT_AGENT_PARAM)
+        if not api_key or not agent_id:
+            return request.make_json_response(
+                {"ok": False, "error": "assistant_off"}, status=503
+            )
+
+        partner = request.env.user.partner_id
+        throttle = request.env["faizy.api.throttle"].sudo()
+        within_own = throttle.allow(
+            "assistant", str(partner.id), self._ASSISTANT_PER_CUSTOMER, 60
+        )
+        within_all = throttle.allow(
+            "assistant_all", "all", self._ASSISTANT_ALL_CUSTOMERS, 24 * 60
+        )
+        if not (within_own and within_all):
+            return request.make_json_response(
+                {"ok": False, "error": "too_many_attempts"}, status=429
+            )
+
+        try:
+            response = requests.get(
+                self._ASSISTANT_TOKEN_URL,
+                params={"agent_id": agent_id},
+                headers={"xi-api-key": api_key},
+                timeout=10,
+            )
+            response.raise_for_status()
+            token = response.json().get("token")
+        except (requests.RequestException, ValueError) as error:
+            # The key is in the request headers, never in the message.
+            _logger.warning("Faizy assistant: token request failed (%s)", type(error).__name__)
+            token = None
+        if not token:
+            return request.make_json_response(
+                {"ok": False, "error": "assistant_unavailable"}, status=502
+            )
+
+        return request.make_json_response({
+            "ok": True,
+            "token": token,
+            "customer": {"first_name": (partner.name or "").split(" ")[0]},
+        })
 
     @http.route(
         ["/api/care/request/options"],
