@@ -21,9 +21,13 @@ build (it does not work in Expo Go or the browser), the ERP route
 `assistant/agent.md`. In the browser build the Talk screen shows a note
 instead.
 
+Service names and request statuses are shown in the chosen language from a
+table in `src/catalog.ts` (anything not listed falls back to the ERP's text).
+Sign-up is two steps: an emailed code, then the account.
+
 Not built: push notifications, adding a family member inside the app (it is
-a WhatsApp link, as on the website, because the team adds members), Urdu
-service names and statuses (the ERP sends English), store builds.
+a WhatsApp link, as on the website, because the team adds members), store
+builds.
 
 ## Phone build (needed for the assistant)
 
@@ -48,6 +52,7 @@ There is no production default; a build must name its server and database.
 
 ```bash
 npm run typecheck
+npm test   # request-filling logic, labels and language completeness
 # end-to-end against a local ERP with faizy.app_signup = on, synthetic data only
 API_BASE=http://127.0.0.1:8079 ODOO_DB=<local db> npm run smoke
 ```

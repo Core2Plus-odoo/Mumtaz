@@ -23,7 +23,9 @@ async function microphoneAllowed(): Promise<boolean> {
   return result === PermissionsAndroid.RESULTS.GRANTED;
 }
 
-function Talk({ api, t, context, onOpenScreen, onFillRequest, onError }: AssistantProps) {
+// The agent speaks Urdu by default and has an English preset with its own
+// first message; the app may only choose between the two (assistant/agent.md).
+function Talk({ api, t, lang, context, onOpenScreen, onFillRequest, onError }: AssistantProps) {
   const [lines, setLines] = useState<{ who: string; text: string }[]>([]);
   const [starting, setStarting] = useState(false);
 
@@ -50,7 +52,10 @@ function Talk({ api, t, context, onOpenScreen, onFillRequest, onError }: Assista
     try {
       if (!(await microphoneAllowed())) { onError("mic"); return; }
       const { token } = await api.assistantToken();
-      await conversation.startSession({ conversationToken: token });
+      await conversation.startSession({
+        conversationToken: token,
+        ...(lang === "en" ? { overrides: { agent: { language: "en" } } } : {}),
+      });
     } catch (e) {
       onError(e instanceof ApiError ? e.code : "assistant_unavailable");
     } finally {

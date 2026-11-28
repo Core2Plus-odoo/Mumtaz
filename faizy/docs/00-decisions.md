@@ -1360,3 +1360,21 @@ Umer asked for all development to be done here, not handed off.
 
 **NOT RUN:** real mail delivery; any voice conversation; a phone build. An Android build was attempted in
 the cloud workspace and stopped at Gradle plugin download (see the build record).
+
+## 31. Customer app: translated catalogue, tested assistant logic, English assistant start, app CI (28 Nov 2026)
+
+- **Names in the customer's language.** `src/catalog.ts` maps the ERP's 28 service and category names and
+  the six order states to Urdu and Roman Urdu; anything not listed falls back to the ERP's text. Requests
+  are still sent by id. Wording is a draft pending Mashood.
+- **Assistant logic is pure and tested.** `src/assistantLogic.ts` (`resolveFill`, `assistantContext`). An
+  unknown service, a partial name that fits two services, or an unknown family member is refused back to
+  the assistant instead of guessed. 12 tests in `scripts/logic-test.ts` (`npm test`), which also check
+  that every language has every string and that no string carries a price or statistic.
+- **English start.** The agent has an English preset; the app asks for it when the app language is
+  English. The only client override the agent allows is `agent.language`.
+- **CI.** New job "Customer App (types and logic)" in `faizy-ci.yml`: `npm ci`, type check, logic tests.
+
+**Verified:** `npm run typecheck` clean; `npm test` 12 of 12; browser build with a mocked ERP rendered the
+Urdu new-request screen with translated service names, and the typed request flow still completes.
+
+**NOT RUN:** the English or Urdu voice conversation; a phone build.

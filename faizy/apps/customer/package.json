@@ -29,7 +29,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "smoke": "node scripts/api-smoke.ts"
+    "smoke": "node scripts/api-smoke.ts",
+    "test": "node --test scripts/logic-test.ts"
   },
   "private": true
 }
