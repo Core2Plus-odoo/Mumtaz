@@ -12,7 +12,7 @@ class FaizyFamilyMember(models.Model):
 
     _name = "faizy.family.member"
     _description = "Faizy Family Member"
-    _inherit = ["mail.thread"]
+    _inherit = ["mail.thread", "faizy.geo.mixin"]
     _order = "fmb_id"
     _rec_names_search = ["name", "fmb_id"]
 

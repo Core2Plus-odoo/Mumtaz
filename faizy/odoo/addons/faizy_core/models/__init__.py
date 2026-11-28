@@ -1,3 +1,4 @@
+from . import faizy_geo
 from . import faizy_plan
 from . import faizy_subscription
 from . import faizy_family_member
