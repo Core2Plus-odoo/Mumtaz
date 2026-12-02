@@ -869,7 +869,7 @@ function ServiceCard({ name, icon, tint, on, onPress, align, rtl }: {
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
       style={({ pressed }) => [s.service, on && s.serviceOn, rtl && s.rowRtl, pressed && s.pressed]}>
       <IconCircle icon={icon} tint={on ? color.white : tint} size={38} />
-      <Text style={[s.serviceText, on && s.serviceTextOn, align, s.flex]} numberOfLines={2}>{name}</Text>
+      <Text style={[s.serviceText, on && s.serviceTextOn, align, s.flex]} numberOfLines={3}>{name}</Text>
       {on && <Ionicons name="checkmark-circle" size={20} color={color.orange} />}
     </Pressable>
   );
@@ -931,7 +931,7 @@ function OrderCard({ order, lang, rtl, align, onPress }: {
   const tone = toneFor(order.state);
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.card, s.row, rtl && s.rowRtl, pressed && s.pressed]}>
-      <IconCircle icon={iconFor(order.title)} tint={tintFor(1)} size={44} />
+      <IconCircle icon={iconFor(order.service ?? order.title)} tint={tintFor(1)} size={44} />
       <View style={[s.flex, { gap: 4 }]}>
         <Text style={[s.cardTitle, align]} numberOfLines={1}>{order.title || order.name}</Text>
         <Text style={[s.muted, align]} numberOfLines={1}>{[order.name, fmtDate(order.created_at)].filter(Boolean).join(" · ")}</Text>

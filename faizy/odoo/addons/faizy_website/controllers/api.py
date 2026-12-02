@@ -25,6 +25,20 @@ _logger = logging.getLogger(__name__)
 # endpoint returned it. Dates and Monetary values are converted explicitly
 # rather than left for json.dumps to choke on.
 
+def _not_json():
+    """Refuse a POST whose body is not declared as JSON.
+
+    Every write route here reads JSON from the body whatever the declared type,
+    and runs on the session cookie. Without this check another website could
+    send a text/plain form carrying a JSON body and act as a signed-in customer
+    (a cross-site request: browsers send that without asking). Requiring
+    application/json forces a CORS preflight, which this server never grants.
+    """
+    if request.httprequest.mimetype == "application/json":
+        return None
+    return request.make_json_response({"ok": False, "error": "json_required"}, status=415)
+
+
 def normalize_phone(raw, default_dial=None):
     """An international number as +<digits>, or None when it cannot be one.
 
@@ -95,6 +109,7 @@ def _order_summary(order):
         "priority": order.priority,
         "is_urgent": order.priority == "1",
         "family_member": order.family_member_id.name or None,
+        "service": order.service_id.name or None,
         "fmb_id": order.fmb_id or None,
         "created_at": order.create_date.isoformat() if order.create_date else None,
         "amount_total": order.amount_total,
@@ -271,6 +286,9 @@ class FaizyCareAPI(FaizyCustomerPortal):
             return request.make_json_response(
                 {"ok": False, "error": "too_many_attempts"}, status=429
             )
+        refused = _not_json()
+        if refused:
+            return refused
         post = request.get_json_data() or {}
         email = (post.get("email") or "").strip().lower()
         if not self._valid_email(email):
@@ -333,6 +351,9 @@ class FaizyCareAPI(FaizyCustomerPortal):
                 {"ok": False, "error": "too_many_attempts"}, status=429
             )
 
+        refused = _not_json()
+        if refused:
+            return refused
         post = request.get_json_data() or {}
         name = (post.get("name") or "").strip()
         phone = (post.get("phone") or "").strip()
@@ -502,6 +523,9 @@ class FaizyCareAPI(FaizyCustomerPortal):
         type="http", auth="user", website=True, methods=["POST"], csrf=False,
     )
     def api_care_assistant_token(self, **kw):
+        refused = _not_json()
+        if refused:
+            return refused
         params = request.env["ir.config_parameter"].sudo()
         api_key = params.get_param(self._ASSISTANT_KEY_PARAM)
         agent_id = params.get_param(self._ASSISTANT_AGENT_PARAM)
@@ -612,6 +636,9 @@ class FaizyCareAPI(FaizyCustomerPortal):
         env = request.env
         if not env["faizy.api.throttle"].sudo().allow("profile", str(env.user.id), 20, 60):
             return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        refused = _not_json()
+        if refused:
+            return refused
         post = request.get_json_data() or {}
         values, errors = {}, {}
         if "name" in post:
@@ -648,6 +675,9 @@ class FaizyCareAPI(FaizyCustomerPortal):
         if not user._is_portal():
             # Staff accounts are not closed from the customer app.
             return request.make_json_response({"ok": False, "error": "not_allowed"}, status=403)
+        refused = _not_json()
+        if refused:
+            return refused
         password = (request.get_json_data() or {}).get("password") or ""
         try:
             user._check_credentials({"type": "password", "password": password}, {"interactive": True})
@@ -733,6 +763,9 @@ class FaizyCareAPI(FaizyCustomerPortal):
                 {"ok": False, "error": "family_full"}, status=400
             )
 
+        refused = _not_json()
+        if refused:
+            return refused
         post = request.get_json_data() or {}
         name = (post.get("name") or "").strip()[:80]
         relationship = (post.get("relationship") or "").strip()
@@ -827,6 +860,9 @@ class FaizyCareAPI(FaizyCustomerPortal):
         is the same function the web form calls and expects the same keys.
         """
         partner = request.env.user.partner_id
+        refused = _not_json()
+        if refused:
+            return refused
         post = request.get_json_data() or {}
 
         if self._needs_plan(partner):

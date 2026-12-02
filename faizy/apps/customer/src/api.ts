@@ -24,7 +24,7 @@ export type FamilyMember = {
 };
 export type OrderSummary = {
   id: number; name: string; title: string; state: string; state_label: string | null;
-  is_urgent: boolean; family_member: string | null; created_at: string | null;
+  is_urgent: boolean; family_member: string | null; created_at: string | null; service?: string | null;
 };
 export type OrderDetail = OrderSummary & {
   service: string; city: string | null; worker_name: string | null; description: string | null;
