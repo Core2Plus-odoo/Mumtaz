@@ -3,8 +3,8 @@ import re
 
 import requests
 
-from odoo import http
-from odoo.exceptions import AccessError, MissingError
+from odoo import SUPERUSER_ID, fields, http
+from odoo.exceptions import AccessDenied, AccessError, MissingError
 from odoo.http import request
 
 from .main import whatsapp_url
@@ -628,6 +628,49 @@ class FaizyCareAPI(FaizyCustomerPortal):
             return request.make_json_response({"ok": False, "errors": errors}, status=400)
         if values:
             env.user.partner_id.sudo().write(values)
+        return request.make_json_response({"ok": True})
+
+    # ── Account deletion ─────────────────────────────────────────────────
+    #
+    # Google Play requires in-app deletion. The password is asked again so a
+    # phone left unlocked cannot delete the account. The login is archived at
+    # once (sessions stop working); personal data is then deleted by the
+    # operations team within 30 days as the privacy policy says, keeping only
+    # what accounting law requires. An activity on the customer makes sure it
+    # is not forgotten.
+
+    @http.route(["/api/care/account/delete"], type="http", auth="user", website=True, methods=["POST"], csrf=False)
+    def api_care_account_delete(self, **kw):
+        env = request.env
+        user = env.user
+        if not env["faizy.api.throttle"].sudo().allow("account_delete", str(user.id), 5, 60):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        if not user._is_portal():
+            # Staff accounts are not closed from the customer app.
+            return request.make_json_response({"ok": False, "error": "not_allowed"}, status=403)
+        password = (request.get_json_data() or {}).get("password") or ""
+        try:
+            user._check_credentials({"type": "password", "password": password}, {"interactive": True})
+        except AccessDenied:
+            return request.make_json_response({"ok": False, "errors": {"password": "wrong"}}, status=400)
+
+        partner = user.partner_id.sudo()
+        partner.message_post(body=env._(
+            "The customer deleted their account from the mobile app. Login archived. "
+            "Delete personal and family data within 30 days; keep invoices and the wallet ledger."
+        ))
+        admin = env.ref("base.user_admin", raise_if_not_found=False)
+        if admin:
+            partner.activity_schedule(
+                "mail.mail_activity_data_todo",
+                date_deadline=fields.Date.add(fields.Date.today(), days=30),
+                summary=env._("Delete customer data (app account deletion)"),
+                user_id=admin.id,
+            )
+        # Odoo refuses to deactivate the user who is making the request, so the
+        # superuser does it on their behalf.
+        user.with_user(SUPERUSER_ID).sudo().write({"active": False})
+        request.session.logout(keep_db=True)
         return request.make_json_response({"ok": True})
 
     # ── Family members ────────────────────────────────────────────────────

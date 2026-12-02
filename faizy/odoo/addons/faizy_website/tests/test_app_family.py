@@ -69,7 +69,8 @@ class TestAppFamily(HttpCase):
     def test_request_city_must_be_served(self):
         self.cust.partner_id.faizy_free_activities = 3
         member = self.env["faizy.family.member"].create(
-            {"partner_id": self.cust.partner_id.id, "name": "SYNTHETIC Nani", "relationship": "grandparent", "city": "Karachi"})
+            {"partner_id": self.cust.partner_id.id, "name": "SYNTHETIC Nani",
+             "relationship": "grandparent", "city": "Karachi"})
         service = self.env["faizy.service"].search([("active", "=", True)], limit=1)
         status, data = self._post("/api/care/request", service_id=service.id, city="Islamabad", description="SYNTHETIC",
                                   family_member_id=member.id, client_request_id="fam-1")
@@ -94,7 +95,8 @@ class TestAppFamilyCare(HttpCase):
 
     def _post(self, **body):
         body = dict({"name": "SYNTHETIC Nana", "relationship": "grandparent", "city": "Karachi"}, **body)
-        response = self.url_open("/api/care/family", data=json.dumps(body), headers={"Content-Type": "application/json"})
+        response = self.url_open(
+            "/api/care/family", data=json.dumps(body), headers={"Content-Type": "application/json"})
         return response.status_code, json.loads(response.text)
 
     def test_care_needs_need_consent(self):
@@ -102,7 +104,8 @@ class TestAppFamilyCare(HttpCase):
         self.assertEqual((status, data["errors"].get("care_consent")), (400, "required"))
 
     def test_care_needs_stored_privately_and_not_echoed(self):
-        status, data = self._post(care_needs=["lives_alone", "medicines"], care_notes="SYNTHETIC BP tablets", care_consent=True)
+        status, data = self._post(
+            care_needs=["lives_alone", "medicines"], care_notes="SYNTHETIC BP tablets", care_consent=True)
         self.assertEqual(status, 200, data)
         self.assertNotIn("SYNTHETIC BP", json.dumps(data))
         member = self.env["faizy.family.member"].browse(data["member"]["id"])
@@ -119,7 +122,8 @@ class TestAppFamilyCare(HttpCase):
 class TestAppProfile(HttpCase):
     def setUp(self):
         super().setUp()
-        self.user = mail_new_test_user(self.env, login="prof_cust", name="SYNTHETIC Profile", groups="base.group_portal")
+        self.user = mail_new_test_user(
+            self.env, login="prof_cust", name="SYNTHETIC Profile", groups="base.group_portal")
         self.authenticate("prof_cust", "prof_cust")
 
     def test_profile_hides_prices_until_approved(self):
@@ -131,7 +135,8 @@ class TestAppProfile(HttpCase):
 
     def test_update_name_and_phone_only(self):
         body = {"name": "SYNTHETIC New", "phone": "+44 7700 900123", "email": "x@example.com"}
-        response = self.url_open("/api/care/profile", data=json.dumps(body), headers={"Content-Type": "application/json"})
+        response = self.url_open(
+            "/api/care/profile", data=json.dumps(body), headers={"Content-Type": "application/json"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.user.partner_id.name, "SYNTHETIC New")
         self.assertEqual(self.user.partner_id.phone, "+447700900123")
@@ -152,3 +157,38 @@ class TestAppWallet(HttpCase):
         self.assertEqual(wallet["balance"], 70)
         self.assertEqual(len(wallet["lines"]), 2)
         self.assertNotIn(999, [line["amount"] for line in wallet["lines"]])
+
+
+@tagged("post_install", "-at_install", "faizy")
+class TestAppAccountDelete(HttpCase):
+    def setUp(self):
+        super().setUp()
+        self.user = mail_new_test_user(
+            self.env, login="del_cust", name="SYNTHETIC Delete", groups="base.group_portal")
+        self.authenticate("del_cust", "del_cust")
+
+    def _post(self, password):
+        response = self.url_open(
+            "/api/care/account/delete", data=json.dumps({"password": password}),
+            headers={"Content-Type": "application/json"})
+        return response.status_code, json.loads(response.text)
+
+    def test_wrong_password_keeps_the_account(self):
+        status, data = self._post("not-it")
+        self.assertEqual((status, data["errors"]["password"]), (400, "wrong"))
+        self.assertTrue(self.user.active)
+
+    def test_delete_archives_login_and_leaves_a_task(self):
+        status, data = self._post("del_cust")
+        self.assertEqual((status, data), (200, {"ok": True}))
+        self.assertFalse(self.user.active)
+        self.assertTrue(self.user.partner_id.activity_ids)
+        after = self.url_open("/api/care/home", allow_redirects=False)
+        self.assertIn(after.status_code, (302, 303), "the session no longer works")
+
+    def test_public_page(self):
+        self.logout()
+        page = self.url_open("/delete-account")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Delete my account", page.text)
+        self.assertIn("The FAIZY app", self.url_open("/privacy").text)
