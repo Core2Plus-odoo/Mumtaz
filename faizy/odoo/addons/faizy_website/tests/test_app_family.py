@@ -192,3 +192,33 @@ class TestAppAccountDelete(HttpCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn("Delete my account", page.text)
         self.assertIn("The FAIZY app", self.url_open("/privacy").text)
+
+
+@tagged("post_install", "-at_install", "faizy")
+class TestAppSecurity(HttpCase):
+    def setUp(self):
+        super().setUp()
+        self.user = mail_new_test_user(
+            self.env, login="sec_cust", name="SYNTHETIC Security", groups="base.group_portal")
+        self.authenticate("sec_cust", "sec_cust")
+
+    def test_cross_site_form_post_is_refused(self):
+        # A text/plain form from another website carrying a JSON body.
+        body = json.dumps({"name": "SYNTHETIC CSRF", "relationship": "other", "city": "Karachi"})
+        for url in ("/api/care/family", "/api/care/profile", "/api/care/request", "/api/care/account/delete"):
+            response = self.url_open(url, data=body, headers={"Content-Type": "text/plain"})
+            self.assertEqual(response.status_code, 415, url)
+        self.assertFalse(self.env["faizy.family.member"].search([("name", "=", "SYNTHETIC CSRF")]))
+        self.assertTrue(self.user.active)
+
+    def test_customer_cannot_read_vendor_commission(self):
+        from odoo.exceptions import AccessError
+        order = self.env["faizy.order"].create({
+            "partner_id": self.user.partner_id.id,
+            "service_id": self.env["faizy.service"].search([], limit=1).id,
+            "city": "Karachi", "description": "SYNTHETIC", "title": "SYNTHETIC order",
+        })
+        as_customer = order.with_user(self.user)
+        as_customer.read(["name"])
+        with self.assertRaises(AccessError):
+            as_customer.read(["vendor_commission"])

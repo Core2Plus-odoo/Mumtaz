@@ -200,6 +200,9 @@ class FaizyOrder(models.Model):
                 )
     vendor_commission = fields.Monetary(
         compute="_compute_amounts",
+        # Faizy's margin from the vendor: staff only. Customers can read their
+        # own orders through Odoo's RPC, and this is not theirs to see.
+        groups="faizy_core.group_faizy_user",
         store=True,
         currency_field="currency_id",
         help="Retained from the vendor. Revenue to Faizy — NOT charged to the "
