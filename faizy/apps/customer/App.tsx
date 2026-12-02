@@ -26,7 +26,7 @@ import { color } from "./src/theme";
 
 type Screen =
   | "signin" | "signup" | "home" | "talk" | "new" | "review" | "sent" | "plan"
-  | "requests" | "detail" | "family" | "addFamily" | "profile";
+  | "requests" | "detail" | "family" | "addFamily" | "profile" | "deleteAccount";
 
 type MemberForm = {
   name: string; relationship: string; city: string; phone: string; pin: LatLng | null;
@@ -100,6 +100,7 @@ function Main() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileForm, setProfileForm] = useState({ name: "", phone: "" });
   const [info, setInfo] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
 
   const go = useCallback((next: Screen) => { setError(""); setInfo(""); setScreen(next); }, []);
 
@@ -223,6 +224,17 @@ function Main() {
     setScreen("profile");
   });
 
+  // Google Play requires deletion inside the app. The password is asked again.
+  const deleteAccount = () => run(async () => {
+    if (!deletePassword) throw new ApiError(400, "fields", { password: "wrong" });
+    await api.deleteAccount(deletePassword);
+    setDeletePassword("");
+    setHome(null);
+    setProfile(null);
+    setScreen("signin");
+    setInfo(t.deleteDone);
+  });
+
   const saveProfile = () => run(async () => {
     await api.saveProfile({ name: profileForm.name.trim(), phone: profileForm.phone.trim() });
     const p = await api.profile();
@@ -343,6 +355,7 @@ function Main() {
                   <Field icon="keypad-outline" label={t.code} value={form.code} onChange={(code) => setForm({ ...form, code })} keyboard="number-pad" align={align} rtl={rtl} />
                 </>
               )}
+              <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />
               <Notice text={error} rtl={rtl} />
               {screen === "signin" && <Btn label={t.signIn} onPress={signIn} busy={busy} rtl={rtl} />}
               {screen === "signup" && !codeSent && <Btn label={t.sendCode} icon="mail-outline" onPress={sendCode} busy={busy} rtl={rtl} />}
@@ -740,6 +753,22 @@ function Main() {
                 <Btn label={t.save} icon="checkmark" onPress={saveProfile} busy={busy} rtl={rtl} outline />
               </View>
               <Btn label={t.signOut} icon="log-out-outline" onPress={signOut} rtl={rtl} outline />
+              <LinkBtn label={t.deleteAccount} onPress={() => { setDeletePassword(""); go("deleteAccount"); }} small />
+            </View>
+          </>
+        )}
+
+        {screen === "deleteAccount" && (
+          <>
+            <Header title={t.deleteTitle} top={top} onBack={openProfile} rtl={rtl} align={align} />
+            <View style={s.pad}>
+              <View style={[s.card, { gap: 10 }]}>
+                <Ionicons name="warning-outline" size={28} color={color.navy} />
+                <Text style={[s.body16, align]}>{t.deleteBody}</Text>
+              </View>
+              <Field icon="lock-closed-outline" label={t.password} value={deletePassword} onChange={setDeletePassword} secure align={align} rtl={rtl} />
+              <Notice text={error} rtl={rtl} />
+              <Btn label={t.deleteConfirm} icon="trash-outline" onPress={deleteAccount} busy={busy} rtl={rtl} outline />
             </View>
           </>
         )}

@@ -157,3 +157,38 @@ class TestAppWallet(HttpCase):
         self.assertEqual(wallet["balance"], 70)
         self.assertEqual(len(wallet["lines"]), 2)
         self.assertNotIn(999, [line["amount"] for line in wallet["lines"]])
+
+
+@tagged("post_install", "-at_install", "faizy")
+class TestAppAccountDelete(HttpCase):
+    def setUp(self):
+        super().setUp()
+        self.user = mail_new_test_user(
+            self.env, login="del_cust", name="SYNTHETIC Delete", groups="base.group_portal")
+        self.authenticate("del_cust", "del_cust")
+
+    def _post(self, password):
+        response = self.url_open(
+            "/api/care/account/delete", data=json.dumps({"password": password}),
+            headers={"Content-Type": "application/json"})
+        return response.status_code, json.loads(response.text)
+
+    def test_wrong_password_keeps_the_account(self):
+        status, data = self._post("not-it")
+        self.assertEqual((status, data["errors"]["password"]), (400, "wrong"))
+        self.assertTrue(self.user.active)
+
+    def test_delete_archives_login_and_leaves_a_task(self):
+        status, data = self._post("del_cust")
+        self.assertEqual((status, data), (200, {"ok": True}))
+        self.assertFalse(self.user.active)
+        self.assertTrue(self.user.partner_id.activity_ids)
+        after = self.url_open("/api/care/home", allow_redirects=False)
+        self.assertIn(after.status_code, (302, 303), "the session no longer works")
+
+    def test_public_page(self):
+        self.logout()
+        page = self.url_open("/delete-account")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Delete my account", page.text)
+        self.assertIn("The FAIZY app", self.url_open("/privacy").text)

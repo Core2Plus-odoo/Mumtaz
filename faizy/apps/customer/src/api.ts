@@ -125,6 +125,7 @@ export function createApi(config: ApiConfig) {
     assistantToken: () => call<{ ok: true; token: string; customer: { first_name: string } }>("/api/care/assistant/token", {}),
     addFamily: (values: NewMember) => call<{ ok: true; member: FamilyMember }>("/api/care/family", values),
     profile: () => call<Profile>("/api/care/profile"),
+    deleteAccount: (password: string) => call<{ ok: true }>("/api/care/account/delete", { password }),
     saveProfile: (values: { name?: string; phone?: string }) => call<{ ok: true }>("/api/care/profile", values),
     createRequest: (values: NewRequest) => call<{ ok: true; order: OrderSummary }>("/api/care/request", values),
   };
