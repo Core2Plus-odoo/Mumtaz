@@ -34,6 +34,7 @@ export type OrderDetail = OrderSummary & {
 export type Home = {
   partner: { id: number; name: string; first_name: string };
   needs_plan: boolean; family: FamilyMember[]; open_count: number; order_count: number;
+  free_activities?: number; subscription?: Subscription;
   recent_orders: OrderSummary[];
   wa_new_task: string | null; wa_add_member: string | null; wa_change_plan: string | null;
   cities?: string[];

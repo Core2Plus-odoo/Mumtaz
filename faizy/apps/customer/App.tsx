@@ -5,7 +5,7 @@ import * as Location from "expo-location";
 import { StatusBar } from "expo-status-bar";
 import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
+  ActivityIndicator, Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
 } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -330,7 +330,11 @@ function Main() {
   return (
     <View style={s.root}>
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled"
+        refreshControl={tabs ? (
+          <RefreshControl refreshing={false} tintColor={color.navy} colors={[color.navy]}
+            onRefresh={screen === "requests" ? openRequests : screen === "family" ? openFamily : screen === "profile" ? openProfile : loadHome} />
+        ) : undefined}>
 
         {(screen === "signin" || screen === "signup") && (
           <>
@@ -368,40 +372,51 @@ function Main() {
 
         {screen === "home" && home && (
           <>
-            <View style={[s.hero, s.heroHome, { paddingTop: top + 18 }]}>
+            <View style={[s.homeBar, { paddingTop: top + 14 }]}>
               <View style={row}>
                 <View style={s.logoRingSmall}><Image source={logo} style={s.logoSmall} accessibilityLabel="FAIZY logo" /></View>
                 <View style={s.flex}>
                   <Text style={[s.heroHello, align]}>{t.hello}</Text>
-                  <Text style={[s.heroName, align]}>{home.partner.first_name}</Text>
+                  <Text style={[s.heroName, align]} numberOfLines={1}>{home.partner.first_name}</Text>
                 </View>
-                <IconBtn icon="log-out-outline" label={t.signOut} onPress={signOut} light />
+                <IconBtn icon="person-circle-outline" label={t.profile} onPress={openProfile} light />
               </View>
               <LangSwitch lang={lang} onChange={setLang} dark />
-              <Text style={[s.heroTitle, s.centerText, { marginTop: 6 }]}>{t.homeTitle}</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={t.talk} onPress={openTalk} style={({ pressed }) => [s.talkHalo, pressed && s.pressed]}>
-              <View style={s.talk}>
-                <Ionicons name="mic" size={46} color={color.navy} />
-                <Text style={s.talkText}>{t.talk}</Text>
-              </View>
-            </Pressable>
             <View style={s.pad}>
+              <View style={[s.kpis, rtl && s.rowRtl]}>
+                <Kpi value={String(home.open_count)} label={t.kpiOpen} onPress={openRequests} />
+                <Kpi value={String(home.family.length)} label={t.family} onPress={openFamily} />
+                <Kpi value={home.subscription ? String(home.subscription.activities_remaining) : String(home.free_activities ?? 0)}
+                  label={home.subscription ? t.activitiesLeft : t.freeLeft} onPress={openProfile} />
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel={t.talk} onPress={openTalk}
+                style={({ pressed }) => [s.talkCard, row, pressed && s.pressed]}>
+                <View style={s.talkIcon}><Ionicons name="mic" size={26} color={color.navy} /></View>
+                <View style={s.flex}>
+                  <Text style={[s.talkTitle, align]}>{t.talk}</Text>
+                  <Text style={[s.talkSub, align]} numberOfLines={2}>{t.homeTitle}</Text>
+                </View>
+                <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={20} color={color.white} />
+              </Pressable>
               <Notice text={error} rtl={rtl} />
+              <Text style={[s.sectionLabel, align]}>{t.quickActions}</Text>
               <View style={[s.grid, rtl && s.rowRtl]}>
                 <Tile icon="add-circle-outline" tint={tintFor(0)} label={t.newRequest} onPress={openNew} align={align} />
                 <Tile icon="list-outline" tint={tintFor(1)} label={t.myRequests}
                   note={home.open_count ? `${home.open_count} ${t.openNow}` : undefined} onPress={openRequests} align={align} />
-                <Tile icon="people-outline" tint={tintFor(2)} label={t.family} note={String(home.family.length)} onPress={openFamily} align={align} />
+                <Tile icon="person-add-outline" tint={tintFor(2)} label={t.addFamily} onPress={openAddFamily} align={align} />
                 <Tile icon="logo-whatsapp" tint={tintFor(4)} label={t.help} onPress={() => whatsapp(home.wa_new_task)} align={align} />
               </View>
               {home.recent_orders.length > 0 && (
                 <>
-                  <View style={[row, s.between, { marginTop: 8 }]}>
-                    <Text style={[s.section, align]}>{t.latest}</Text>
+                  <View style={[row, s.between, { marginTop: 4 }]}>
+                    <Text style={[s.sectionLabel, align]}>{t.latest}</Text>
                     <LinkBtn label={t.seeAll} onPress={openRequests} small />
                   </View>
-                  <OrderCard order={home.recent_orders[0]} lang={lang} rtl={rtl} align={align} onPress={() => openDetail(home.recent_orders[0].id)} />
+                  {home.recent_orders.slice(0, 3).map((order) => (
+                    <OrderCard key={order.id} order={order} lang={lang} rtl={rtl} align={align} onPress={() => openDetail(order.id)} />
+                  ))}
                 </>
               )}
             </View>
@@ -884,6 +899,16 @@ function Person({ name, on, onPress }: { name: string; on: boolean; onPress: () 
   );
 }
 
+function Kpi({ value, label, onPress }: { value: string; label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={onPress}
+      style={({ pressed }) => [s.kpi, pressed && s.pressed]}>
+      <Text style={s.kpiValue}>{value}</Text>
+      <Text style={s.kpiLabel} numberOfLines={2}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPress: () => void; icon?: IconName }) {
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={onPress}
@@ -1055,11 +1080,11 @@ function LangSwitch({ lang, onChange, dark }: { lang: Lang; onChange: (lang: Lan
 }
 
 const shadow = {
-  shadowColor: "#1e2842", shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 2,
+  shadowColor: "#101828", shadowOpacity: 0.05, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1,
 };
 
 const s = StyleSheet.create({
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 10, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
   chipOn: { backgroundColor: color.navy, borderColor: color.navy },
   chipText: { fontSize: 14, fontFamily: "Poppins_500Medium", color: color.navy },
   chipTextOn: { color: color.white },
@@ -1077,7 +1102,7 @@ const s = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
 
-  hero: { backgroundColor: color.navy, paddingHorizontal: 20, paddingBottom: 30, gap: 14, alignItems: "stretch", borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
+  hero: { backgroundColor: color.navy, paddingHorizontal: 20, paddingBottom: 36, gap: 14, alignItems: "stretch" },
   heroHome: { paddingBottom: 96 },
   heroTitle: { fontSize: 26, lineHeight: 36, fontFamily: "Poppins_700Bold", color: color.white },
   heroSub: { fontSize: 14, lineHeight: 22, fontFamily: "Poppins_400Regular", color: "#c9cedb", marginTop: -8 },
@@ -1087,10 +1112,10 @@ const s = StyleSheet.create({
   logoBig: { width: 96, height: 96 },
   logoRingSmall: { width: 52, height: 52, borderRadius: 26, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
   logoSmall: { width: 44, height: 44 },
-  sheet: { marginTop: -18, marginHorizontal: 16, backgroundColor: color.white, borderRadius: 24, padding: 20, gap: 14, ...shadow },
+  sheet: { marginTop: -20, marginHorizontal: 16, backgroundColor: color.white, borderRadius: 16, padding: 20, gap: 14, borderWidth: 1, borderColor: color.line, ...shadow },
 
-  header: { backgroundColor: color.navy, paddingHorizontal: 16, paddingBottom: 18, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
-  headerTitle: { fontSize: 20, lineHeight: 28, fontFamily: "Poppins_700Bold", color: color.white, paddingHorizontal: 4 },
+  header: { backgroundColor: color.navy, paddingHorizontal: 12, paddingBottom: 12 },
+  headerTitle: { fontSize: 18, lineHeight: 26, fontFamily: "Poppins_600SemiBold", color: color.white, paddingHorizontal: 8 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   iconBtnLight: { backgroundColor: "rgba(255,255,255,0.12)" },
 
@@ -1099,25 +1124,26 @@ const s = StyleSheet.create({
   talkText: { fontSize: 14, fontFamily: "Poppins_700Bold", color: color.navy, textAlign: "center", paddingHorizontal: 10 },
 
   h1: { fontSize: 24, lineHeight: 34, fontFamily: "Poppins_700Bold", color: color.navy },
-  section: { fontSize: 17, lineHeight: 24, fontFamily: "Poppins_700Bold", color: color.navy },
+  section: { fontSize: 16, lineHeight: 24, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  sectionLabel: { fontSize: 12, letterSpacing: 0.6, textTransform: "uppercase", fontFamily: "Poppins_600SemiBold", color: color.muted },
   catTitle: { fontSize: 13, fontFamily: "Poppins_600SemiBold", color: color.muted },
   body16: { fontFamily: "Poppins_400Regular", fontSize: 16, lineHeight: 25, color: color.navy },
   label: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy },
   muted: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: color.muted },
 
-  card: { backgroundColor: color.white, borderRadius: 18, padding: 16, ...shadow },
-  cardTitle: { fontSize: 16, lineHeight: 23, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  card: { backgroundColor: color.white, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: color.line, ...shadow },
+  cardTitle: { fontSize: 15, lineHeight: 22, fontFamily: "Poppins_600SemiBold", color: color.navy },
 
-  tile: { flexBasis: "46%", flexGrow: 1, minHeight: 118, borderRadius: 20, backgroundColor: color.white, padding: 16, gap: 10, ...shadow },
-  tileText: { fontSize: 15, lineHeight: 21, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  tile: { flexBasis: "46%", flexGrow: 1, minHeight: 96, borderRadius: 14, backgroundColor: color.white, padding: 14, gap: 8, borderWidth: 1, borderColor: color.line, ...shadow },
+  tileText: { fontSize: 14, lineHeight: 20, fontFamily: "Poppins_600SemiBold", color: color.navy },
   tileNote: { fontSize: 12, fontFamily: "Poppins_500Medium", color: color.muted, marginTop: -6 },
 
-  service: { flexBasis: "46%", flexGrow: 1, minHeight: 64, borderRadius: 16, backgroundColor: color.white, paddingHorizontal: 10, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 2, borderColor: color.white, ...shadow },
+  service: { flexBasis: "46%", flexGrow: 1, minHeight: 64, borderRadius: 12, backgroundColor: color.white, paddingHorizontal: 10, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderColor: color.line },
   serviceOn: { backgroundColor: color.navy, borderColor: color.navy },
   serviceText: { fontSize: 13, lineHeight: 18, fontFamily: "Poppins_600SemiBold", color: color.navy },
   serviceTextOn: { color: color.white },
 
-  person: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingLeft: 6, paddingRight: 16, borderRadius: 999, backgroundColor: color.white, ...shadow },
+  person: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingLeft: 6, paddingRight: 16, borderRadius: 12, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
   personOn: { backgroundColor: color.navy },
   personText: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy },
   avatarSmall: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.orangeSoft, alignItems: "center", justifyContent: "center" },
@@ -1129,14 +1155,14 @@ const s = StyleSheet.create({
   stepNum: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.navy, alignItems: "center", justifyContent: "center" },
   stepNumText: { fontSize: 13, fontFamily: "Poppins_700Bold", color: color.white },
 
-  inputWrap: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 54, borderRadius: 14, backgroundColor: color.surface, paddingHorizontal: 14, borderWidth: 1, borderColor: color.line },
+  inputWrap: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderRadius: 12, backgroundColor: color.white, paddingHorizontal: 14, borderWidth: 1, borderColor: "#d0d5dd" },
   inputWrapTall: { alignItems: "flex-start" },
   input: { flex: 1, fontFamily: "Poppins_400Regular", minHeight: 52, fontSize: 16, color: color.navy },
   inputTall: { minHeight: 104, paddingTop: 14, textAlignVertical: "top" },
 
-  btn: { minHeight: 56, borderRadius: 999, backgroundColor: color.orange, alignItems: "center", justifyContent: "center", paddingHorizontal: 22, flexDirection: "row", gap: 8, alignSelf: "stretch" },
-  btnOutline: { backgroundColor: color.white, borderWidth: 2, borderColor: color.navy },
-  btnText: { fontSize: 16, fontFamily: "Poppins_700Bold", color: color.navy },
+  btn: { minHeight: 52, borderRadius: 12, backgroundColor: color.orange, alignItems: "center", justifyContent: "center", paddingHorizontal: 22, flexDirection: "row", gap: 8, alignSelf: "stretch" },
+  btnOutline: { backgroundColor: color.white, borderWidth: 1.5, borderColor: "#c4cad4" },
+  btnText: { fontSize: 15, fontFamily: "Poppins_600SemiBold", color: color.navy },
   dim: { opacity: 0.7 },
   link: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   linkSmall: { minHeight: 36 },
@@ -1150,7 +1176,7 @@ const s = StyleSheet.create({
   agentBadge: { position: "absolute", right: 10, bottom: 10, width: 50, height: 50, borderRadius: 25, backgroundColor: color.white, alignItems: "center", justifyContent: "center", ...shadow },
   agentBadgeImg: { width: 42, height: 42 },
 
-  pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  pill: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
   pillText: { fontSize: 12, fontFamily: "Poppins_600SemiBold" },
 
   line: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: color.line },
@@ -1171,13 +1197,13 @@ const s = StyleSheet.create({
   waiting: { backgroundColor: color.surface, borderRadius: 14, padding: 14 },
   bigCheck: { width: 104, height: 104, borderRadius: 52, backgroundColor: color.ok, alignItems: "center", justifyContent: "center", borderWidth: 8, borderColor: color.okSoft },
 
-  notice: { backgroundColor: color.orangeSoft, borderRadius: 14, padding: 12, alignItems: "flex-start" },
-  noticeSoft: { backgroundColor: "#eef1f7" },
+  notice: { backgroundColor: "#fef6e7", borderRadius: 12, padding: 12, alignItems: "flex-start", borderWidth: 1, borderColor: "#f8d9a0" },
+  noticeSoft: { backgroundColor: "#eef1f7", borderColor: "#d8deea" },
   noticeText: { fontFamily: "Poppins_400Regular", color: color.navy, fontSize: 14, lineHeight: 21 },
 
-  seg: { flexDirection: "row", backgroundColor: color.surface, borderRadius: 999, padding: 4 },
+  seg: { flexDirection: "row", backgroundColor: color.surface, borderRadius: 10, padding: 3 },
   segDark: { backgroundColor: "rgba(255,255,255,0.10)" },
-  segItem: { flex: 1, minHeight: 40, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  segItem: { flex: 1, minHeight: 36, borderRadius: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   segOn: { backgroundColor: color.navy },
   segOnDark: { backgroundColor: color.white },
   segText: { fontSize: 13, fontFamily: "Poppins_600SemiBold", color: color.navy },
@@ -1186,10 +1212,19 @@ const s = StyleSheet.create({
   segTextOnDark: { color: color.navy },
 
   actionBar: { paddingHorizontal: 20, paddingTop: 12, backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line },
+  homeBar: { backgroundColor: color.navy, paddingHorizontal: 20, paddingBottom: 18, gap: 14 },
+  kpis: { flexDirection: "row", gap: 10 },
+  kpi: { flex: 1, backgroundColor: color.white, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: color.line, gap: 2, ...shadow },
+  kpiValue: { fontSize: 24, lineHeight: 30, fontFamily: "Poppins_700Bold", color: color.navy },
+  kpiLabel: { fontSize: 12, lineHeight: 16, fontFamily: "Poppins_500Medium", color: color.muted },
+  talkCard: { backgroundColor: color.navy, borderRadius: 14, padding: 14 },
+  talkIcon: { width: 52, height: 52, borderRadius: 12, backgroundColor: color.orange, alignItems: "center", justifyContent: "center" },
+  talkTitle: { fontSize: 16, lineHeight: 22, fontFamily: "Poppins_600SemiBold", color: color.white },
+  talkSub: { fontSize: 13, lineHeight: 19, fontFamily: "Poppins_400Regular", color: "#c9cedb" },
   tabs: { flexDirection: "row", borderTopWidth: 1, borderTopColor: color.line, backgroundColor: color.white },
   tab: { flex: 1, minHeight: 62, alignItems: "center", justifyContent: "center", gap: 2 },
   tabMark: { position: "absolute", top: 0, width: 36, height: 3, borderRadius: 2, backgroundColor: "transparent" },
-  tabMarkOn: { backgroundColor: color.orange },
+  tabMarkOn: { backgroundColor: color.navy },
   tabText: { fontSize: 12, fontFamily: "Poppins_500Medium", color: color.muted },
   tabTextOn: { fontFamily: "Poppins_700Bold", color: color.navy },
 });
