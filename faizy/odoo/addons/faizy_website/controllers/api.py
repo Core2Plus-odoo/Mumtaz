@@ -1,9 +1,10 @@
 import logging
+import re
 
 import requests
 
-from odoo import http
-from odoo.exceptions import AccessError, MissingError
+from odoo import SUPERUSER_ID, fields, http
+from odoo.exceptions import AccessDenied, AccessError, MissingError
 from odoo.http import request
 
 from .main import whatsapp_url
@@ -23,6 +24,42 @@ _logger = logging.getLogger(__name__)
 # the same order never gets described two different ways depending on which
 # endpoint returned it. Dates and Monetary values are converted explicitly
 # rather than left for json.dumps to choke on.
+
+def _not_json():
+    """Refuse a POST whose body is not declared as JSON.
+
+    Every write route here reads JSON from the body whatever the declared type,
+    and runs on the session cookie. Without this check another website could
+    send a text/plain form carrying a JSON body and act as a signed-in customer
+    (a cross-site request: browsers send that without asking). Requiring
+    application/json forces a CORS preflight, which this server never grants.
+    """
+    if request.httprequest.mimetype == "application/json":
+        return None
+    return request.make_json_response({"ok": False, "error": "json_required"}, status=415)
+
+
+def normalize_phone(raw, default_dial=None):
+    """An international number as +<digits>, or None when it cannot be one.
+
+    Customers are abroad, so their own number must carry its country code
+    (+971..., 00971...). Family members are in Pakistan, so a local 03... number
+    gets Pakistan's code through `default_dial`. Nothing is guessed beyond that:
+    a number that is not clearly international is refused, not stored wrong.
+    """
+    value = re.sub(r"[\s\-().]", "", raw or "")
+    if value.startswith("00"):
+        value = "+" + value[2:]
+    if value.startswith("+"):
+        digits = value[1:]
+    elif default_dial:
+        digits = default_dial + value.lstrip("0")
+    else:
+        return None
+    if not digits.isdigit() or not 8 <= len(digits) <= 15:
+        return None
+    return "+" + digits
+
 
 def _family_member(member):
     return {
@@ -72,6 +109,7 @@ def _order_summary(order):
         "priority": order.priority,
         "is_urgent": order.priority == "1",
         "family_member": order.family_member_id.name or None,
+        "service": order.service_id.name or None,
         "fmb_id": order.fmb_id or None,
         "created_at": order.create_date.isoformat() if order.create_date else None,
         "amount_total": order.amount_total,
@@ -206,7 +244,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
     _SIGNUP_PARAM = "faizy.app_signup"
     _SIGNUP_MIN_PASSWORD = 8
     _SIGNUP_PER_ADDRESS = 5      # attempts per address per hour
-    _SIGNUP_ALL_CALLERS = 60     # attempts from everyone per hour
+    _SIGNUP_ALL_CALLERS = 150    # attempts from everyone per hour
     _SIGNUP_WINDOW_MINUTES = 60
 
     _SIGNUP_VERIFY_PARAM = "faizy.app_signup_verify"
@@ -248,6 +286,9 @@ class FaizyCareAPI(FaizyCustomerPortal):
             return request.make_json_response(
                 {"ok": False, "error": "too_many_attempts"}, status=429
             )
+        refused = _not_json()
+        if refused:
+            return refused
         post = request.get_json_data() or {}
         email = (post.get("email") or "").strip().lower()
         if not self._valid_email(email):
@@ -265,7 +306,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
         if not known:
             code = env["faizy.signup.code"].sudo().issue(email)
             company = env.company.sudo()
-            env["mail.mail"].sudo().create({
+            mail = env["mail.mail"].sudo().create({
                 "subject": env._("Your FAIZY code: %s", code),
                 "email_to": email,
                 "email_from": company.email_formatted or company.email or False,
@@ -278,6 +319,10 @@ class FaizyCareAPI(FaizyCustomerPortal):
                     minutes=env["faizy.signup.code"].VALID_MINUTES,
                 ),
             })
+            # Sent now, not left for the hourly mail queue: the code only
+            # lives 15 minutes. A failure stays on the mail as an exception
+            # for staff to see; the caller gets the same answer either way.
+            mail.send(raise_exception=False)
         return request.make_json_response({"ok": True})
 
     def _app_signup_enabled(self):
@@ -306,6 +351,9 @@ class FaizyCareAPI(FaizyCustomerPortal):
                 {"ok": False, "error": "too_many_attempts"}, status=429
             )
 
+        refused = _not_json()
+        if refused:
+            return refused
         post = request.get_json_data() or {}
         name = (post.get("name") or "").strip()
         phone = (post.get("phone") or "").strip()
@@ -318,6 +366,11 @@ class FaizyCareAPI(FaizyCustomerPortal):
             errors["name"] = "required"
         if not phone:
             errors["phone"] = "required"
+        else:
+            raw_phone = phone
+            phone = normalize_phone(phone)
+            if not phone:
+                errors["phone"] = "needs_country_code"
         if not self._valid_email(email):
             errors["email"] = "invalid"
         if len(password) < self._SIGNUP_MIN_PASSWORD:
@@ -339,7 +392,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
         if (
             Users.search_count([("login", "=ilike", email)], limit=1)
             or Partner.search_count([("email", "=ilike", email)], limit=1)
-            or Partner.search_count([("phone", "=", phone)], limit=1)
+            or Partner.search_count([("phone", "in", [phone, raw_phone])], limit=1)
         ):
             # One answer for all three, so the route does not say which of
             # the email or the number is already a customer.
@@ -390,6 +443,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "needs_plan": self._needs_plan(partner),
             "subscription": _subscription(partner.faizy_subscription_id),
             "family": [_family_row(r) for r in self._member_rows(family)],
+            "cities": self._service_cities(),
             "family_count": len(family),
             "order_count": orders.search_count([("partner_id", "=", partner.id)]),
             "open_count": orders.search_count([
@@ -469,6 +523,9 @@ class FaizyCareAPI(FaizyCustomerPortal):
         type="http", auth="user", website=True, methods=["POST"], csrf=False,
     )
     def api_care_assistant_token(self, **kw):
+        refused = _not_json()
+        if refused:
+            return refused
         params = request.env["ir.config_parameter"].sudo()
         api_key = params.get_param(self._ASSISTANT_KEY_PARAM)
         agent_id = params.get_param(self._ASSISTANT_AGENT_PARAM)
@@ -514,6 +571,265 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "customer": {"first_name": (partner.name or "").split(" ")[0]},
         })
 
+    # ── Profile and plans ─────────────────────────────────────────────────
+    #
+    # The customer's own details and the plans on offer. Plan prices go out
+    # only when `faizy.plan.prices_public()` says so (faizy.show_plan_prices,
+    # Umer's written approval); until then the app says the price is
+    # confirmed on WhatsApp, exactly like the website. The login email is not
+    # changed from the app: it is the account key and changing it needs proof.
+
+    def _wallet(self, partner):
+        """The customer's own wallet: balance and the last ten ledger lines.
+
+        Read with sudo() because portal users have no access to the ledger;
+        the domain is the caller's own partner, never anything from the request.
+        """
+        Txn = request.env["faizy.wallet.transaction"].sudo()
+        lines = Txn.search([("partner_id", "=", partner.id)], limit=10)
+        currency = (lines[:1].currency_id or request.env.company.currency_id).name
+        return {
+            "balance": partner.sudo().wallet_balance,
+            "currency": currency,
+            "lines": [{
+                "date": line.create_date.date().isoformat() if line.create_date else None,
+                "type": line.txn_type,
+                "amount": line.amount,
+                "currency": line.currency_id.name,
+                "reference": line.order_id.name or line.reference or None,
+            } for line in lines],
+        }
+
+    @http.route(["/api/care/profile"], type="http", auth="user", website=True, methods=["GET"], csrf=False)
+    def api_care_profile(self, **kw):
+        partner = request.env.user.partner_id
+        Plan = request.env["faizy.plan"].sudo()
+        show_prices = Plan.prices_public()
+        plans = []
+        for plan in Plan.search([("active", "=", True)], order="sequence, id"):
+            plans.append({
+                "id": plan.id,
+                "code": plan.code,
+                "name": plan.name,
+                "description": plan.description or None,
+                "features": [f.name for f in plan.feature_ids.sorted("sequence")],
+                "prices": [
+                    {"currency": price.currency_id.name, "amount": price.amount}
+                    for price in plan.price_ids
+                ] if show_prices else None,
+            })
+        return request.make_json_response({
+            "name": partner.name,
+            "email": request.env.user.login,
+            "phone": partner.phone or None,
+            "country": partner.country_id.name or None,
+            "subscription": _subscription(partner.faizy_subscription_id),
+            "free_activities": partner.faizy_free_activities,
+            "plans": plans,
+            "prices_public": bool(show_prices),
+            "wallet": self._wallet(partner),
+            "wa_change_plan": whatsapp_url(WA_CHANGE_PLAN),
+        })
+
+    @http.route(["/api/care/profile"], type="http", auth="user", website=True, methods=["POST"], csrf=False)
+    def api_care_profile_update(self, **kw):
+        env = request.env
+        if not env["faizy.api.throttle"].sudo().allow("profile", str(env.user.id), 20, 60):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        refused = _not_json()
+        if refused:
+            return refused
+        post = request.get_json_data() or {}
+        values, errors = {}, {}
+        if "name" in post:
+            name = (post.get("name") or "").strip()[:80]
+            if not name:
+                errors["name"] = "required"
+            values["name"] = name
+        if "phone" in post:
+            phone = normalize_phone(post.get("phone"))
+            if not phone:
+                errors["phone"] = "needs_country_code"
+            values["phone"] = phone
+        if errors:
+            return request.make_json_response({"ok": False, "errors": errors}, status=400)
+        if values:
+            env.user.partner_id.sudo().write(values)
+        return request.make_json_response({"ok": True})
+
+    # ── Account deletion ─────────────────────────────────────────────────
+    #
+    # Google Play requires in-app deletion. The password is asked again so a
+    # phone left unlocked cannot delete the account. The login is archived at
+    # once (sessions stop working); personal data is then deleted by the
+    # operations team within 30 days as the privacy policy says, keeping only
+    # what accounting law requires. An activity on the customer makes sure it
+    # is not forgotten.
+
+    @http.route(["/api/care/account/delete"], type="http", auth="user", website=True, methods=["POST"], csrf=False)
+    def api_care_account_delete(self, **kw):
+        env = request.env
+        user = env.user
+        if not env["faizy.api.throttle"].sudo().allow("account_delete", str(user.id), 5, 60):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        if not user._is_portal():
+            # Staff accounts are not closed from the customer app.
+            return request.make_json_response({"ok": False, "error": "not_allowed"}, status=403)
+        refused = _not_json()
+        if refused:
+            return refused
+        password = (request.get_json_data() or {}).get("password") or ""
+        try:
+            user._check_credentials({"type": "password", "password": password}, {"interactive": True})
+        except AccessDenied:
+            return request.make_json_response({"ok": False, "errors": {"password": "wrong"}}, status=400)
+
+        partner = user.partner_id.sudo()
+        partner.message_post(body=env._(
+            "The customer deleted their account from the mobile app. Login archived. "
+            "Delete personal and family data within 30 days; keep invoices and the wallet ledger."
+        ))
+        admin = env.ref("base.user_admin", raise_if_not_found=False)
+        if admin:
+            partner.activity_schedule(
+                "mail.mail_activity_data_todo",
+                date_deadline=fields.Date.add(fields.Date.today(), days=30),
+                summary=env._("Delete customer data (app account deletion)"),
+                user_id=admin.id,
+            )
+        # Odoo refuses to deactivate the user who is making the request, so the
+        # superuser does it on their behalf.
+        user.with_user(SUPERUSER_ID).sudo().write({"active": False})
+        request.session.logout(keep_db=True)
+        return request.make_json_response({"ok": True})
+
+    # ── Family members ────────────────────────────────────────────────────
+    #
+    # A customer adds the people they care for themselves. The member is always
+    # written on the caller's own partner (never an id from the body), with
+    # sudo() because portal users have read-only access to members; the record
+    # rule still limits what they can read back. Capped and rate limited so a
+    # stolen session cannot flood the family list.
+
+    # Where FAIZY works today. System parameter `faizy.service_cities`, comma
+    # separated; unset means Karachi only (Umer, 29 Nov 2026). The app shows
+    # only these and the server refuses any other city, from the app or not.
+    _CITIES_PARAM = "faizy.service_cities"
+
+    def _service_cities(self):
+        value = request.env["ir.config_parameter"].sudo().get_param(self._CITIES_PARAM) or "Karachi"
+        return [c.strip() for c in value.split(",") if c.strip()] or ["Karachi"]
+
+    def _service_city(self, city):
+        """The canonical spelling of `city` if FAIZY serves it, else None."""
+        wanted = (city or "").strip().lower()
+        return next((c for c in self._service_cities() if c.lower() == wanted), None)
+
+    _FAMILY_MAX = 20
+    _FAMILY_PER_HOUR = 15
+    # Optional care needs asked when a member is added. Health information:
+    # stored only in medical_notes (readable by Operations alone), never sent
+    # back by any API route, and only with the customer's confirmation that
+    # the member agreed to share it.
+    _CARE_NEEDS = {
+        "lives_alone": "Lives alone",
+        "mobility": "Needs help walking",
+        "medicines": "Takes regular medicines",
+        "hospital_visits": "Regular hospital or doctor visits",
+        "memory": "Memory problems",
+        "companionship": "Needs company / social visits",
+    }
+
+    _FAMILY_RELATIONSHIPS = {
+        "self", "mother", "father", "sibling", "child", "grandparent", "spouse", "other",
+    }
+
+    @http.route(
+        ["/api/care/family"],
+        type="http", auth="user", website=True, methods=["POST"], csrf=False,
+    )
+    def api_care_family_add(self, **kw):
+        env = request.env
+        partner = env.user.partner_id
+        if not env["faizy.api.throttle"].sudo().allow(
+            "family_add", str(env.user.id), self._FAMILY_PER_HOUR, 60
+        ):
+            return request.make_json_response(
+                {"ok": False, "error": "too_many_attempts"}, status=429
+            )
+        Member = env["faizy.family.member"].sudo()
+        if Member.search_count([("partner_id", "=", partner.id)]) >= self._FAMILY_MAX:
+            return request.make_json_response(
+                {"ok": False, "error": "family_full"}, status=400
+            )
+
+        refused = _not_json()
+        if refused:
+            return refused
+        post = request.get_json_data() or {}
+        name = (post.get("name") or "").strip()[:80]
+        relationship = (post.get("relationship") or "").strip()
+        city = (post.get("city") or "").strip()[:60]
+        phone_raw = (post.get("phone") or "").strip()
+
+        errors = {}
+        if not name:
+            errors["name"] = "required"
+        if relationship not in self._FAMILY_RELATIONSHIPS:
+            errors["relationship"] = "required"
+        if not city:
+            errors["city"] = "required"
+        elif not self._service_city(city):
+            errors["city"] = "not_served"
+        else:
+            city = self._service_city(city)
+        phone = False
+        if phone_raw:
+            phone = normalize_phone(phone_raw, default_dial="92")
+            if not phone:
+                errors["phone"] = "invalid"
+        values = {}
+        needs = post.get("care_needs") or []
+        notes = (post.get("care_notes") or "").strip()[:500]
+        if not isinstance(needs, list) or any(n not in self._CARE_NEEDS for n in needs):
+            errors["care_needs"] = "invalid"
+        elif needs or notes:
+            if post.get("care_consent") is not True:
+                errors["care_consent"] = "required"
+            else:
+                lines = [self._CARE_NEEDS[n] for n in needs]
+                if notes:
+                    lines.append(notes)
+                values["medical_notes"] = "From the customer (app): " + "; ".join(lines)
+        lat, lng = post.get("latitude"), post.get("longitude")
+        if lat is not None or lng is not None:
+            try:
+                lat, lng = float(lat), float(lng)
+            except (TypeError, ValueError):
+                errors["location"] = "invalid"
+            else:
+                if not (-90 <= lat <= 90 and -180 <= lng <= 180) or (lat == 0 and lng == 0):
+                    errors["location"] = "invalid"
+                else:
+                    values.update(latitude=lat, longitude=lng)
+        if errors:
+            return request.make_json_response(
+                {"ok": False, "errors": errors}, status=400
+            )
+
+        member = Member.create(dict(
+            values,
+            partner_id=partner.id,
+            name=name,
+            relationship=relationship,
+            city=city,
+            phone=phone,
+        ))
+        member.message_post(body=env._("Added by the customer from the mobile app."))
+        return request.make_json_response(
+            {"ok": True, "member": _family_member(member.with_env(env))}
+        )
+
     @http.route(
         ["/api/care/request/options"],
         type="http", auth="user", website=True, csrf=False,
@@ -527,6 +843,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "needs_plan": self._needs_plan(partner),
             "categories": _catalog(),
             "family": [_family_member(m) for m in family],
+            "cities": self._service_cities(),
             "wa_new_task": whatsapp_url(WA_NEW_TASK),
         })
 
@@ -543,6 +860,9 @@ class FaizyCareAPI(FaizyCustomerPortal):
         is the same function the web form calls and expects the same keys.
         """
         partner = request.env.user.partner_id
+        refused = _not_json()
+        if refused:
+            return refused
         post = request.get_json_data() or {}
 
         if self._needs_plan(partner):
@@ -550,6 +870,12 @@ class FaizyCareAPI(FaizyCustomerPortal):
                 {"ok": False, "needs_plan": True}, status=402
             )
 
+        city = self._service_city(post.get("city"))
+        if not city:
+            return request.make_json_response(
+                {"ok": False, "errors": {"city": "not_served"}}, status=400
+            )
+        post = dict(post, city=city)
         order, errors = self._create_care_request(partner, post)
         if errors:
             return request.make_json_response(

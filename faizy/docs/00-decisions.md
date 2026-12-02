@@ -1427,3 +1427,31 @@ an existing database clean; validate_modules and the four check tools OK; app ty
 `npm test` 14 of 14 (2 new geo tests); browser build: Abbu's saved pin loads on the map with OSM tiles.
 
 **NOT RUN:** on a phone; not deployed.
+
+## 35. App: add family, Karachi only, care needs, profile, plan and wallet (29 Nov 2026)
+
+Umer tested the live app and asked for: adding family members in the app (not only via WhatsApp), city
+limited to Karachi, care needs asked when a member is added, request dates visible, a profile with plan
+and pricing, and the wallet balance. Also: sign-up open to every country.
+
+- faizy_website 19.0.1.30.0: `POST /api/care/family` (own partner only, cap 20, 15/hour), `GET/POST
+  /api/care/profile` (name and phone editable; login email is not), wallet balance and last ten ledger
+  lines (own partner only). Served cities from system parameter `faizy.service_cities` (unset = Karachi);
+  the app shows only those and the server refuses others for members and app requests. The website
+  portal form is unchanged.
+- Care needs: six fixed options plus a note, saved only to `medical_notes` (Operations group), only with
+  the customer's consent toggle, never returned by any API route.
+- Customer phone must be international (+ or 00); members' local 03… numbers get +92. Stored as +digits.
+- Plan prices go out only when `faizy.plan.prices_public()` is true; otherwise "price confirmed on WhatsApp".
+- The sign-up code mail is sent at once instead of waiting for the hourly mail queue (the first live test
+  waited). Global sign-up cap 60 → 150 an hour.
+- Found live (not code): nginx does not pass the visitor's address, so the per-address limit counted all
+  visitors as one; the database manager page is publicly reachable (list_db is off, so Odoo refuses
+  backup/restore, but it should not be public); no HSTS. Fix is an nginx change, pending.
+- "Coins": FAIZY has two balances today — plan activities (included/used/remaining per period) and a
+  money wallet ledger. The app shows both. Nothing automatically credits the wallet when a plan is bought;
+  that is a product decision for Umer.
+
+**Verified:** faizy_website 67 of 67 tests; app typecheck, lint, logic tests 14 of 14; browser build
+clicked through sign-up errors, requests with dates, detail, add family with care consent, profile, wallet.
+**NOT RUN:** on a phone against production; not deployed.

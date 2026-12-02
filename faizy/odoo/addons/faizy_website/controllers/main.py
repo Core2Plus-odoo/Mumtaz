@@ -145,6 +145,19 @@ class FaizyWebsite(http.Controller):
     def faizy_pricing(self, currency=None, **kw):
         return request.render("faizy_website.pricing", self._pricing_values(currency))
 
+    @http.route("/delete-account", type="http", auth="public", website=True, sitemap=True)
+    def faizy_delete_account(self, **kw):
+        """How to delete an account. Google Play requires a public web page for it."""
+        return request.render(
+            "faizy_website.delete_account",
+            {
+                "company": request.env.company,
+                "whatsapp_number": request.env[
+                    "faizy.whatsapp.message"
+                ].sudo().contact_number(),
+            },
+        )
+
     @http.route("/privacy", type="http", auth="public", website=True, sitemap=True)
     def faizy_privacy(self, **kw):
         """The privacy policy.
