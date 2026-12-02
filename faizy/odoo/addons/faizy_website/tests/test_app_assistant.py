@@ -80,11 +80,11 @@ class TestAppAssistantToken(HttpCase):
         with patch(API, side_effect=requests.ConnectionError("down")):
             self.assertEqual(self._post().status_code, 502)
 
-    def test_eleventh_conversation_in_an_hour_is_refused(self):
+    def test_fourth_conversation_in_a_day_is_refused(self):
         self._configure()
         self.authenticate("assist_cust", "assist_cust")
         with patch(API, return_value=_Reply({"token": "tok_synthetic"})) as call:
-            for n in range(10):
+            for n in range(3):
                 self.assertEqual(self._post().status_code, 200, n)
             self.assertEqual(self._post().status_code, 429)
-        self.assertEqual(call.call_count, 10)
+        self.assertEqual(call.call_count, 3)
