@@ -71,6 +71,7 @@ def _family_member(member):
         ).get(member.relationship),
         "city": member.city or None,
         "fmb_id": member.fmb_id,
+        "app_access": member.app_access,
         "latitude": member.latitude if (member.latitude or member.longitude) else None,
         "longitude": member.longitude if (member.latitude or member.longitude) else None,
     }
@@ -306,7 +307,13 @@ class FaizyCareAPI(FaizyCustomerPortal):
             or env["res.partner"].sudo().with_context(active_test=False)
             .search_count([("email", "=ilike", email)], limit=1)
         )
-        if not known:
+        invite = env["faizy.family.member"]._open_invite_for(email) if not known else None
+        if invite:
+            # This email is saved on somebody's family: the code joins that
+            # family instead of opening a second account (decision §45). The
+            # app gets the same answer; only the email says what will happen.
+            self._send_join_code(invite, email)
+        elif not known:
             code = env["faizy.signup.code"].sudo().issue(email)
             company = env.company.sudo()
             mail = env["mail.mail"].sudo().create({
@@ -327,6 +334,129 @@ class FaizyCareAPI(FaizyCustomerPortal):
             # for staff to see; the caller gets the same answer either way.
             mail.send(raise_exception=False)
         return request.make_json_response({"ok": True})
+
+    # ── one family, several logins (decision §45) ────────────────────────
+    # The account owner saves a family member's email. When that person signs
+    # up with it, the emailed code proves the address is theirs and the sign-up
+    # joins the owner's family: same family, plan, Care Credits and requests,
+    # with a login of their own. Only email is matched, never the phone, which
+    # nobody has proven.
+    _JOIN_PREFIX = "join:"
+    _INVITES_PER_HOUR = 10
+
+    def _send_join_code(self, member, email):
+        env = request.env
+        code = env["faizy.signup.code"].sudo().issue(self._JOIN_PREFIX + email)
+        company = env.company.sudo()
+        owner = member.partner_id.sudo()
+        mail = env["mail.mail"].sudo().create({
+            "subject": env._("Your Faizy code: %s", code),
+            "email_to": email,
+            "email_from": company.email_formatted or company.email or False,
+            "auto_delete": True,
+            "body_html": env._(
+                "<p>Your Faizy verification code is <strong>%(code)s</strong>.</p>"
+                "<p>%(owner)s has added you to their family on Faizy. When you finish "
+                "signing up with this code you will join that family, with your own "
+                "sign-in.</p>"
+                "<p>It works for %(minutes)s minutes. If you did not ask for it, "
+                "you can ignore this email.</p>",
+                code=code, owner=owner.name, minutes=env["faizy.signup.code"].VALID_MINUTES,
+            ),
+        })
+        mail.send(raise_exception=False)
+
+    def _invite_family_member(self, member, email):
+        """Save `email` on the member and tell them how to join. Returns an error code or None."""
+        env = request.env
+        taken = (
+            env["res.users"].sudo().with_context(active_test=False)
+            .search_count([("login", "=ilike", email)], limit=1)
+            or env["res.partner"].sudo().with_context(active_test=False)
+            .search_count([("email", "=ilike", email)], limit=1)
+            or env["faizy.family.member"].sudo()
+            .search_count([("email", "=ilike", email), ("id", "!=", member.id)], limit=1)
+        )
+        if taken:
+            return "in_use"
+        owner = member.partner_id.sudo()
+        member.sudo().write({"email": email, "app_invited_on": fields.Datetime.now()})
+        company = env.company.sudo()
+        mail = env["mail.mail"].sudo().create({
+            "subject": env._("%s added you to their family on Faizy", owner.name),
+            "email_to": email,
+            "email_from": company.email_formatted or company.email or False,
+            "auto_delete": True,
+            "body_html": env._(
+                "<p>%(owner)s has added you to their family on Faizy, so you can ask for "
+                "help and follow requests too.</p>"
+                "<p>Open the Faizy app, choose Create account and sign up with this email "
+                "address (%(email)s). You will join their family; no second account is made.</p>"
+                "<p>If you do not know %(owner)s, you can ignore this email.</p>",
+                owner=owner.name, email=email,
+            ),
+        })
+        mail.send(raise_exception=False)
+        member.sudo().message_post(body=env._("Invited to the app by the customer (%s).", email))
+        return None
+
+    def _own_family_member(self, member_id):
+        """(member, error response). Only the account owner manages app access."""
+        me = request.env.user.partner_id
+        if me != self._customer():
+            return None, request.make_json_response({"ok": False, "error": "owner_only"}, status=403)
+        member = request.env["faizy.family.member"].search(
+            [("id", "=", member_id), ("partner_id", "=", me.id)], limit=1)
+        if not member:
+            return None, request.make_json_response({"ok": False, "error": "not_found"}, status=404)
+        return member, None
+
+    @http.route(
+        ["/api/care/family/<int:member_id>/invite"],
+        type="http", auth="user", website=True, methods=["POST"], csrf=False,
+    )
+    def api_care_family_invite(self, member_id, **kw):
+        env = request.env
+        if not env["faizy.api.throttle"].sudo().allow(
+            "family_invite", str(env.user.id), self._INVITES_PER_HOUR, 60
+        ):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        refused = _not_json()
+        if refused:
+            return refused
+        member, refused = self._own_family_member(member_id)
+        if refused:
+            return refused
+        email = ((request.get_json_data() or {}).get("email") or "").strip().lower()
+        if not self._valid_email(email):
+            return request.make_json_response({"ok": False, "errors": {"email": "invalid"}}, status=400)
+        if member.app_partner_id:
+            return request.make_json_response({"ok": False, "errors": {"email": "already_joined"}}, status=400)
+        error = self._invite_family_member(member, email)
+        if error:
+            return request.make_json_response({"ok": False, "errors": {"email": error}}, status=400)
+        return request.make_json_response({"ok": True, "member": _family_member(member)})
+
+    @http.route(
+        ["/api/care/family/<int:member_id>/revoke"],
+        type="http", auth="user", website=True, methods=["POST"], csrf=False,
+    )
+    def api_care_family_revoke(self, member_id, **kw):
+        """Take app access back: the invite is withdrawn or the login is closed."""
+        refused = _not_json()
+        if refused:
+            return refused
+        member, refused = self._own_family_member(member_id)
+        if refused:
+            return refused
+        login_partner = member.app_partner_id.sudo()
+        if login_partner:
+            users = request.env["res.users"].sudo().search([("partner_id", "=", login_partner.id)])
+            users.filtered(lambda u: u._is_portal()).with_user(SUPERUSER_ID).sudo().write({"active": False})
+            login_partner.write({"faizy_household_id": False})
+        member.sudo().write({"app_partner_id": False, "app_invited_on": False, "email": False})
+        member.sudo().message_post(body=request.env._("App access removed by the customer."))
+        return request.make_json_response({"ok": True, "member": _family_member(member)})
 
     # ── forgotten password ───────────────────────────────────────────────
     # A customer proves they can read their sign-in email with a one-time
@@ -468,9 +598,16 @@ class FaizyCareAPI(FaizyCustomerPortal):
             return request.make_json_response(
                 {"ok": False, "errors": errors}, status=400
             )
-        if self._app_signup_verified() and not request.env["faizy.signup.code"].sudo().check(
-            email, post.get("code")
-        ):
+        # An email saved on a family is always proven with its code, whatever
+        # the verification switch says: the code is what stops a stranger who
+        # knows the address from joining that family.
+        invite = request.env["faizy.family.member"]._open_invite_for(email)
+        Code = request.env["faizy.signup.code"].sudo()
+        if invite:
+            verified = Code.check(self._JOIN_PREFIX + email, post.get("code"))
+        else:
+            verified = not self._app_signup_verified() or Code.check(email, post.get("code"))
+        if not verified:
             return request.make_json_response(
                 {"ok": False, "errors": {"code": "invalid"}}, status=400
             )
@@ -493,12 +630,15 @@ class FaizyCareAPI(FaizyCustomerPortal):
             [("code", "=", country_code)], limit=1
         ) if country_code else env["res.country"]
 
+        owner = invite.partner_id.sudo() if invite else env["res.partner"]
         partner = env["res.partner"].sudo().create({
             "name": name,
             "phone": phone,
             "email": email,
             "country_id": country.id or False,
-            "is_faizy_customer": True,
+            # A family login is not a second customer: it shares the owner's.
+            "is_faizy_customer": not owner,
+            "faizy_household_id": owner.id or False,
         })
         env["res.users"].sudo().with_context(no_reset_password=True).create({
             "name": name,
@@ -508,15 +648,26 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "partner_id": partner.id,
             "group_ids": [(6, 0, [env.ref("base.group_portal").id])],
         })
-        partner.message_post(body=env._("Signed up from the mobile app."))
+        if owner:
+            invite.sudo().write({"app_partner_id": partner.id})
+            owner.message_post(body=env._(
+                "%(name)s joined this family from the mobile app with their own sign-in (%(email)s).",
+                name=name, email=email,
+            ))
+        else:
+            partner.message_post(body=env._("Signed up from the mobile app."))
 
-        return request.make_json_response(
-            {"ok": True, "partner": {"id": partner.id, "name": partner.name}}
-        )
+        return request.make_json_response({
+            "ok": True,
+            "partner": {"id": partner.id, "name": partner.name},
+            "joined_family": bool(owner),
+            "family_of": owner.name if owner else None,
+        })
 
     @http.route(["/api/care/home"], type="http", auth="user", website=True, csrf=False)
     def api_care_home(self, **kw):
-        partner = request.env.user.partner_id
+        me = request.env.user.partner_id
+        partner = self._customer()
         orders = request.env["faizy.order"]
         family = request.env["faizy.family.member"].search(
             [("partner_id", "=", partner.id)]
@@ -524,9 +675,15 @@ class FaizyCareAPI(FaizyCustomerPortal):
 
         return request.make_json_response({
             "partner": {
-                "id": partner.id,
-                "name": partner.name,
-                "first_name": (partner.name or "").split(" ")[0],
+                "id": me.id,
+                "name": me.name,
+                "first_name": (me.name or "").split(" ")[0],
+            },
+            # Whose family this is. A family login shares the owner's plan,
+            # Care Credits, family and requests.
+            "household": {
+                "is_owner": me == partner,
+                "owner_name": partner.name,
             },
             "free_activities": partner.faizy_free_activities,
             "needs_plan": self._needs_plan(partner),
@@ -551,7 +708,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
 
     @http.route(["/api/care/orders"], type="http", auth="user", website=True, csrf=False)
     def api_care_orders(self, page="1", **kw):
-        partner = request.env.user.partner_id
+        partner = self._customer()
         Order = request.env["faizy.order"]
         domain = [("partner_id", "=", partner.id)]
 
@@ -692,7 +849,8 @@ class FaizyCareAPI(FaizyCustomerPortal):
 
     @http.route(["/api/care/profile"], type="http", auth="user", website=True, methods=["GET"], csrf=False)
     def api_care_profile(self, **kw):
-        partner = request.env.user.partner_id
+        me = request.env.user.partner_id
+        partner = self._customer()
         Plan = request.env["faizy.plan"].sudo()
         show_prices = Plan.prices_public()
         plans = []
@@ -709,10 +867,11 @@ class FaizyCareAPI(FaizyCustomerPortal):
                 ] if show_prices else None,
             })
         return request.make_json_response({
-            "name": partner.name,
+            "name": me.name,
             "email": request.env.user.login,
-            "phone": partner.phone or None,
-            "country": partner.country_id.name or None,
+            "phone": me.phone or None,
+            "country": me.country_id.name or None,
+            "household": {"is_owner": me == partner, "owner_name": partner.name},
             "subscription": _subscription(partner.faizy_subscription_id),
             "free_activities": partner.faizy_free_activities,
             "plans": plans,
@@ -775,6 +934,21 @@ class FaizyCareAPI(FaizyCustomerPortal):
             return request.make_json_response({"ok": False, "errors": {"password": "wrong"}}, status=400)
 
         partner = user.partner_id.sudo()
+        if partner.faizy_household_id:
+            # A family login closes only itself. The family, plan and orders
+            # belong to the account owner and stay.
+            owner = partner.faizy_household_id
+            env["faizy.family.member"].sudo().search(
+                [("app_partner_id", "=", partner.id)]
+            ).write({"app_partner_id": False, "app_invited_on": False, "email": False})
+            owner.message_post(body=env._(
+                "%s closed their family sign-in from the mobile app. The family account is unchanged.",
+                partner.name,
+            ))
+            partner.write({"faizy_household_id": False})
+            user.with_user(SUPERUSER_ID).sudo().write({"active": False})
+            request.session.logout(keep_db=True)
+            return request.make_json_response({"ok": True})
         partner.message_post(body=env._(
             "The customer deleted their account from the mobile app. Login archived. "
             "Delete personal and family data within 30 days; keep invoices and the wallet ledger."
@@ -848,7 +1022,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
     )
     def api_care_family_add(self, **kw):
         env = request.env
-        partner = env.user.partner_id
+        partner = self._customer()
         if not env["faizy.api.throttle"].sudo().allow(
             "family_add", str(env.user.id), self._FAMILY_PER_HOUR, 60
         ):
@@ -924,8 +1098,14 @@ class FaizyCareAPI(FaizyCustomerPortal):
             phone=phone,
         ))
         member.message_post(body=env._("Added by the customer from the mobile app."))
+        invited = None
+        invite_email = (post.get("email") or "").strip().lower()
+        if invite_email and env.user.partner_id == partner and self._valid_email(invite_email):
+            # Optional: give this person their own sign-in. The member is saved
+            # either way; `invited` tells the app whether the invitation went.
+            invited = self._invite_family_member(member, invite_email) is None
         return request.make_json_response(
-            {"ok": True, "member": _family_member(member.with_env(env))}
+            {"ok": True, "member": _family_member(member.with_env(env)), "invited": invited}
         )
 
     @http.route(
@@ -933,7 +1113,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
         type="http", auth="user", website=True, csrf=False,
     )
     def api_care_request_options(self, **kw):
-        partner = request.env.user.partner_id
+        partner = self._customer()
         family = request.env["faizy.family.member"].search(
             [("partner_id", "=", partner.id)]
         )
@@ -950,7 +1130,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
     def api_care_schedules(self, **kw):
         """The customer's repeating care: what they asked to repeat and what
         operations have confirmed. A repeat only runs once confirmed."""
-        partner = request.env.user.partner_id
+        partner = self._customer()
         orders = request.env["faizy.order"].search([
             ("partner_id", "=", partner.id), ("state", "!=", "cancelled"),
             ("parent_order_id", "=", False),
@@ -1046,7 +1226,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
         description, urgent, privacy_mode — because `_create_care_request`
         is the same function the web form calls and expects the same keys.
         """
-        partner = request.env.user.partner_id
+        partner = self._customer()
         refused = _not_json()
         if refused:
             return refused

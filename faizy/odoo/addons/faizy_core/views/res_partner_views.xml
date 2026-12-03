@@ -53,12 +53,24 @@
                             <field name="name"/>
                             <field name="relationship"/>
                             <field name="city"/>
+                            <field name="app_access" widget="badge"/>
                         </list>
                     </field>
+                    <group string="Family logins" invisible="not faizy_household_login_ids">
+                        <field name="faizy_household_login_ids" readonly="1" nolabel="1" colspan="2">
+                            <list>
+                                <field name="name"/>
+                                <field name="email"/>
+                                <field name="phone"/>
+                            </list>
+                        </field>
+                    </group>
                 </page>
             </xpath>
             <xpath expr="//field[@name='category_id']" position="after">
                 <field name="is_faizy_customer" groups="faizy_core.group_faizy_user"/>
+                <field name="faizy_household_id" groups="faizy_core.group_faizy_user"
+                       invisible="not faizy_household_id" readonly="1"/>
             </xpath>
         </field>
     </record>
