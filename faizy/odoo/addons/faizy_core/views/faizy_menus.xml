@@ -40,6 +40,8 @@
               parent="menu_faizy_customers_root" action="action_faizy_family_member" sequence="20"/>
     <menuitem id="menu_faizy_family_duplicates" name="Possible Duplicate Sign-ups"
               parent="menu_faizy_customers_root" action="action_faizy_family_duplicates" sequence="25"/>
+    <menuitem id="menu_faizy_customer_dates" name="Dates to Remember"
+              parent="menu_faizy_customers_root" action="action_faizy_customer_date" sequence="27"/>
     <menuitem id="menu_faizy_subscriptions" name="Subscriptions"
               parent="menu_faizy_customers_root" action="action_faizy_subscription" sequence="30"/>
 
@@ -80,6 +82,8 @@
               parent="menu_faizy_config" action="action_faizy_place" sequence="25"/>
     <menuitem id="menu_faizy_place_collections" name="Shopping Occasions"
               parent="menu_faizy_config" action="action_faizy_place_collection" sequence="26"/>
+    <menuitem id="menu_faizy_profile_options" name="Profile Answers"
+              parent="menu_faizy_config" action="action_faizy_profile_option" sequence="28"/>
     <menuitem id="menu_faizy_areas" name="Coverage Areas"
               parent="menu_faizy_config" action="action_faizy_area" sequence="30"/>
     <menuitem id="menu_faizy_sample_data" active="False" name="Sample Data"

@@ -73,3 +73,9 @@ access_faizy_place_collection_manager,faizy.place.collection.manager,model_faizy
 access_faizy_vendor_contact_user,faizy.vendor.contact.user,model_faizy_vendor_contact,faizy_core.group_faizy_user,1,0,0,0
 access_faizy_vendor_contact_ops,faizy.vendor.contact.ops,model_faizy_vendor_contact,faizy_core.group_faizy_ops,1,1,1,0
 access_faizy_vendor_contact_manager,faizy.vendor.contact.manager,model_faizy_vendor_contact,faizy_core.group_faizy_manager,1,1,1,1
+access_faizy_profile_option_user,faizy.profile.option.user,model_faizy_profile_option,faizy_core.group_faizy_user,1,0,0,0
+access_faizy_profile_option_manager,faizy.profile.option.manager,model_faizy_profile_option,faizy_core.group_faizy_manager,1,1,1,1
+access_faizy_customer_date_user,faizy.customer.date.user,model_faizy_customer_date,faizy_core.group_faizy_user,1,0,0,0
+access_faizy_customer_date_ops,faizy.customer.date.ops,model_faizy_customer_date,faizy_core.group_faizy_ops,1,1,1,1
+access_faizy_customer_place_user,faizy.customer.place.user,model_faizy_customer_place,faizy_core.group_faizy_user,1,0,0,0
+access_faizy_customer_place_ops,faizy.customer.place.ops,model_faizy_customer_place,faizy_core.group_faizy_ops,1,1,1,1
