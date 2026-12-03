@@ -1692,3 +1692,22 @@ succeeded. Conversations draw on the plan's shared credit pool (about $0.08 a
 minute of allowance). The all-customers cap drops from 200 to 20 conversations
 a day while there is one customer account, so one bad day cannot use more than
 about an hour of credit. Per customer stays 3 a day, 3 minutes each.
+
+## 47. Speaking assistant: first live test fixes (4 Dec 2026)
+
+Umer's first real conversation (medicine for his mother) broke: the assistant
+took his wife, the only family member, for his mother, then opened the
+add-family form, which ended the call and lost the request. Its Urdu also
+sounded wrong.
+
+- Live agent prompt changed the same night: never guess who a family name is;
+  if the person is not in the list, fill the request with `for_whom` empty and
+  name them in the details; never open another screen while a request is
+  being made; reply in Urdu script (not Roman, not Devanagari) when the
+  customer speaks Urdu, so it is pronounced properly; write Faizy, not FAIZY.
+- App 1.4.1: the family list sent to the assistant now carries each
+  member's relation (name and relation only; no ID, phone or address). The
+  assistant listens and speaks in Urdu by default whatever the app language,
+  with a "Speak in English instead" switch: with the app in English the
+  session had been forced to English, which mangled Urdu speech both ways.
+- Not built: adding a family member by voice inside the conversation.

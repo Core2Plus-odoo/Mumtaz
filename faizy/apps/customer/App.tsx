@@ -121,6 +121,10 @@ function Main() {
   const [profileForm, setProfileForm] = useState({ name: "", phone: "" });
   const [info, setInfo] = useState("");
   const [invite, setInvite] = useState<{ id: number; email: string } | null>(null);
+  // The assistant listens and speaks in Urdu unless the customer asks for
+  // English, whatever language the app's screens are in: most customers read
+  // English and speak Urdu.
+  const [talkEnglish, setTalkEnglish] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
   const [citiesSoon, setCitiesSoon] = useState<string[]>([]);
   const [places, setPlaces] = useState<Places | null>(null);
@@ -678,9 +682,10 @@ function Main() {
               </View>
               <Notice text={error} rtl={rtl} />
               <View style={[s.card, { alignSelf: "stretch" }]}>
-                <Assistant api={api} t={t} lang={lang} context={context} onOpenScreen={assistantOpen}
+                <Assistant key={talkEnglish ? "en" : "ur"} api={api} t={t} lang={talkEnglish ? "en" : "ur"} context={context} onOpenScreen={assistantOpen}
                   onFillRequest={assistantFill} onError={(code) => setError(errorText(t, code))} />
               </View>
+              <LinkBtn small label={talkEnglish ? t.speakUrdu : t.speakEnglish} onPress={() => setTalkEnglish(!talkEnglish)} />
               <LinkBtn label={t.newRequest} onPress={() => openNew()} />
             </View>
           </>

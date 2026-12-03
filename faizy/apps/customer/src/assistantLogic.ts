@@ -41,7 +41,11 @@ export function assistantContext(firstName: string, services: Service[], family:
   return [
     "Customer first name: " + firstName,
     "Faizy services: " + services.map((s) => s.name).join("; "),
-    "Family members: " + (family.map((m) => m.name).join("; ") || "none yet"),
+    // The relation is sent with each name: with names alone the assistant
+    // once took the customer's wife for his mother.
+    "Family members (name, relation to the customer): " + (family.map((m) =>
+      m.name + ", " + (m.relationship_label || m.relationship || "relation not given")).join("; ") || "none yet"),
+    "Anyone not in that list is not saved yet: fill the request with for_whom empty and name them in the details.",
     "The customer needs a plan before sending requests: " + (needsPlan ? "yes" : "no"),
   ].join("\n");
 }

@@ -68,11 +68,12 @@ test("urgent only when the assistant says true", () => {
   assert.equal(r.ok && r.urgent, true);
 });
 
-test("context carries names only", () => {
+test("context carries names and relation, nothing else about the family", () => {
   const text = assistantContext("Ayesha", services, family, false);
   assert.match(text, /Ayesha/);
-  assert.match(text, /Abbu/);
-  assert.doesNotMatch(text, /FMB-7|Karachi|father/i);
+  // The relation goes with the name so the assistant does not guess who is who.
+  assert.match(text, /Abbu, father/i);
+  assert.doesNotMatch(text, /FMB-7|Karachi/i);
 });
 
 test("labels fall back to the ERP text", () => {
