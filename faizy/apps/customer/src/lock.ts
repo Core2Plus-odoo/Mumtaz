@@ -1,4 +1,4 @@
-// App lock: the phone's own fingerprint, face or screen-lock PIN guards FAIZY.
+// App lock: the phone's own fingerprint, face or screen-lock PIN guards Faizy.
 // Nothing secret is stored by the app; only whether the lock is switched on.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as LocalAuthentication from "expo-local-authentication";

@@ -26,7 +26,7 @@
         <field name="template_id" ref="tpl_qualified_digital_lead"/>
         <field name="sequence">20</field>
         <field name="name">Check target-market relevance</field>
-        <field name="sop">FAIZY serves overseas Pakistanis and the partners who serve them. Note the family city (Karachi first) and the country they live in.</field>
+        <field name="sop">Faizy serves overseas Pakistanis and the partners who serve them. Note the family city (Karachi first) and the country they live in.</field>
         <field name="mandatory" eval="True"/>
         <field name="condition">always</field>
         <field name="evidence_required" eval="False"/>
@@ -204,7 +204,7 @@
         <field name="template_id" ref="tpl_content_quality"/>
         <field name="sequence">20</field>
         <field name="name">Verify character and brand consistency</field>
-        <field name="sop">Characters match the character bible; the real FAIZY logo is used; no AI likeness of Umer, Raza or Mashood.</field>
+        <field name="sop">Characters match the character bible; the real Faizy logo is used; no AI likeness of Umer, Raza or Mashood.</field>
         <field name="mandatory" eval="True"/>
         <field name="condition">always</field>
         <field name="evidence_required" eval="False"/>
@@ -470,8 +470,8 @@
     <record id="tpl_qualified_direct_sales_lead_i02" model="faizy.checklist.template.item">
         <field name="template_id" ref="tpl_qualified_direct_sales_lead"/>
         <field name="sequence">20</field>
-        <field name="name">Establish relevance to FAIZY</field>
-        <field name="sop">How would this company or person use or sell FAIZY? Write it in one line.</field>
+        <field name="name">Establish relevance to Faizy</field>
+        <field name="sop">How would this company or person use or sell Faizy? Write it in one line.</field>
         <field name="mandatory" eval="True"/>
         <field name="condition">always</field>
         <field name="evidence_required" eval="False"/>
@@ -557,7 +557,7 @@
         <field name="template_id" ref="tpl_partnership_development"/>
         <field name="sequence">20</field>
         <field name="name">Identify mutual value</field>
-        <field name="sop">What the partner gets and what FAIZY gets, in plain words.</field>
+        <field name="sop">What the partner gets and what Faizy gets, in plain words.</field>
         <field name="mandatory" eval="True"/>
         <field name="condition">always</field>
         <field name="evidence_required" eval="False"/>
@@ -607,7 +607,7 @@
         <field name="template_id" ref="tpl_partnership_development"/>
         <field name="sequence">70</field>
         <field name="name">Obtain approval before any external commitment</field>
-        <field name="sop">Umer approves before anything is promised outside FAIZY.</field>
+        <field name="sop">Umer approves before anything is promised outside Faizy.</field>
         <field name="mandatory" eval="True"/>
         <field name="condition">always</field>
         <field name="evidence_required" eval="False"/>

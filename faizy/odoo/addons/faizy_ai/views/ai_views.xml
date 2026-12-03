@@ -39,7 +39,7 @@
                     </div>
                     <div class="alert alert-info" role="alert" invisible="state != 'to_send'">
                         WhatsApp sending is switched off. Copy the message below, send it from the
-                        official FAIZY WhatsApp phone, then click "Mark as sent manually".
+                        official Faizy WhatsApp phone, then click "Mark as sent manually".
                     </div>
                     <group>
                         <group>

@@ -310,12 +310,12 @@ class FaizyCareAPI(FaizyCustomerPortal):
             code = env["faizy.signup.code"].sudo().issue(email)
             company = env.company.sudo()
             mail = env["mail.mail"].sudo().create({
-                "subject": env._("Your FAIZY code: %s", code),
+                "subject": env._("Your Faizy code: %s", code),
                 "email_to": email,
                 "email_from": company.email_formatted or company.email or False,
                 "auto_delete": True,
                 "body_html": env._(
-                    "<p>Your FAIZY verification code is <strong>%(code)s</strong>.</p>"
+                    "<p>Your Faizy verification code is <strong>%(code)s</strong>.</p>"
                     "<p>It works for %(minutes)s minutes. If you did not ask for it, "
                     "you can ignore this email.</p>",
                     code=code,
@@ -370,12 +370,12 @@ class FaizyCareAPI(FaizyCustomerPortal):
             code = env["faizy.signup.code"].sudo().issue("reset:" + email)
             company = env.company.sudo()
             mail = env["mail.mail"].sudo().create({
-                "subject": env._("Your FAIZY password code: %s", code),
+                "subject": env._("Your Faizy password code: %s", code),
                 "email_to": email,
                 "email_from": company.email_formatted or company.email or False,
                 "auto_delete": True,
                 "body_html": env._(
-                    "<p>Your FAIZY code to set a new password is <strong>%(code)s</strong>.</p>"
+                    "<p>Your Faizy code to set a new password is <strong>%(code)s</strong>.</p>"
                     "<p>It works for %(minutes)s minutes. If you did not ask for it, ignore this "
                     "email and your password stays as it is.</p>",
                     code=code, minutes=env["faizy.signup.code"].VALID_MINUTES,
@@ -411,7 +411,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
         if not (user and valid):
             return request.make_json_response({"ok": False, "errors": {"code": "invalid"}}, status=400)
         user.write({"password": password})
-        user.partner_id.message_post(body=request.env._("Password changed from the FAIZY app with an emailed code."))
+        user.partner_id.message_post(body=request.env._("Password changed from the Faizy app with an emailed code."))
         return request.make_json_response({"ok": True})
 
     def _app_signup_enabled(self):
@@ -596,7 +596,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
     #
     # Off until a Manager sets both system parameters:
     #   faizy.elevenlabs_api_key   the account key
-    #   faizy.elevenlabs_agent_id  the FAIZY agent
+    #   faizy.elevenlabs_agent_id  the Faizy agent
     # Moving to another ElevenLabs account is these two values and nothing
     # else. The assistant itself cannot create anything: it fills in the
     # request on the phone and the customer's own tap sends it through
@@ -801,7 +801,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
     # rule still limits what they can read back. Capped and rate limited so a
     # stolen session cannot flood the family list.
 
-    # Where FAIZY works today. System parameter `faizy.service_cities`, comma
+    # Where Faizy works today. System parameter `faizy.service_cities`, comma
     # separated; unset means Karachi only (Umer, 29 Nov 2026). The app shows
     # only these and the server refuses any other city, from the app or not.
     _CITIES_PARAM = "faizy.service_cities"
@@ -819,7 +819,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
         return [c.strip() for c in value.split(",") if c.strip() and c.strip().lower() not in served]
 
     def _service_city(self, city):
-        """The canonical spelling of `city` if FAIZY serves it, else None."""
+        """The canonical spelling of `city` if Faizy serves it, else None."""
         wanted = (city or "").strip().lower()
         return next((c for c in self._service_cities() if c.lower() == wanted), None)
 
@@ -978,7 +978,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
         type="http", auth="user", website=True, methods=["GET"], csrf=False,
     )
     def api_care_places(self, **kw):
-        """Places a customer can ask FAIZY to buy from, grouped by service.
+        """Places a customer can ask Faizy to buy from, grouped by service.
 
         Name, area and what the place is known for; a pin only where staff
         have set one. Nothing here is a price or a promise.

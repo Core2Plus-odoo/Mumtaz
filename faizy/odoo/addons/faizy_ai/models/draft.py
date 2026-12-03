@@ -177,7 +177,7 @@ class FaizyAIDraft(models.Model):
             self.write({'state': 'to_send'})
             self.message_post(body=_(
                 'Approved. WhatsApp sending is switched off, so nothing was queued. '
-                'Send this text from the official FAIZY WhatsApp phone, then click '
+                'Send this text from the official Faizy WhatsApp phone, then click '
                 '"Mark as sent manually".'))
             return False
         if self.kind == 'customer_message' and not within_hours(self.env):

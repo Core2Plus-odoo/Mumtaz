@@ -40,7 +40,7 @@ export function resolveFill(values: FillRequest, services: Service[], family: Fa
 export function assistantContext(firstName: string, services: Service[], family: FamilyMember[], needsPlan: boolean): string {
   return [
     "Customer first name: " + firstName,
-    "FAIZY services: " + services.map((s) => s.name).join("; "),
+    "Faizy services: " + services.map((s) => s.name).join("; "),
     "Family members: " + (family.map((m) => m.name).join("; ") || "none yet"),
     "The customer needs a plan before sending requests: " + (needsPlan ? "yes" : "no"),
   ].join("\n");

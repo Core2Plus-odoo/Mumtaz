@@ -18,7 +18,7 @@ PNG = base64.b64encode(bytes.fromhex(
 
 @tagged('post_install', '-at_install')
 class TestRouting(TransactionCase):
-    """FAIZY HQ05 PR (b): work lands on the right person as an activity,
+    """Faizy HQ05 PR (b): work lands on the right person as an activity,
     closes when done and escalates once when left too long."""
 
     @classmethod
@@ -181,7 +181,7 @@ class TestRouting(TransactionCase):
         self.env.company.email = 'care@faizy.test'
         self.env['faizy.routing']._cron_morning_summary()
         message = self.env['mail.message'].sudo().search(
-            [('subject', '=', 'FAIZY: your work today')], order='id desc', limit=1)
+            [('subject', '=', 'Faizy: your work today')], order='id desc', limit=1)
         self.assertIn('care@faizy.test', message.email_from)
         self.assertNotIn('odoobot', message.email_from.lower())
 
