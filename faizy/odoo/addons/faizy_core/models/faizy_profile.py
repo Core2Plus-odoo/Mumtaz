@@ -167,7 +167,7 @@ class ResPartner(models.Model):
         self.ensure_one()
         if self.faizy_profile_rewarded or self.faizy_profile_progress < 100:
             return 0
-        credits = int(self.env["ir.config_parameter"].sudo().get_param("faizy.profile_reward_credits", 1) or 0)
+        credits = int(self.env["ir.config_parameter"].sudo().get_param("faizy.profile_reward_credits", 2) or 0)
         values = {"faizy_profile_rewarded": True}
         if credits > 0:
             values["faizy_free_activities"] = self.faizy_free_activities + credits

@@ -52,8 +52,8 @@ class TestAppAbout(HttpCase):
             interests=self._ids(None, "interest", "health", "remembrance") + [999999])
         self.assertEqual(status, 200, data)
         self.assertEqual(data["about"]["progress"], 100)
-        self.assertEqual(data["earned_credits"], 1)
-        self.assertEqual(partner.faizy_free_activities, before + 1)
+        self.assertEqual(data["earned_credits"], 2)
+        self.assertEqual(partner.faizy_free_activities, before + 2)
         self.assertEqual(len(partner.faizy_interest_ids), 2, "an unknown answer id is dropped")
         names = [s["name"] for s in data["about"]["for_you"]]
         self.assertTrue(names, "interests lead to real services")
@@ -61,7 +61,7 @@ class TestAppAbout(HttpCase):
         # Saving again never pays twice.
         status, data = self._post("/api/care/about", city="Abu Dhabi")
         self.assertEqual(data["earned_credits"], 0)
-        self.assertEqual(partner.faizy_free_activities, before + 1)
+        self.assertEqual(partner.faizy_free_activities, before + 2)
 
     def test_bad_answers_are_refused(self):
         status, data = self._post("/api/care/about", profession="astronaut", has_property="maybe", country_code="ZZ")
@@ -93,7 +93,7 @@ class TestAppAbout(HttpCase):
 
     def test_home_shows_progress_and_the_grave_visit_service_exists(self):
         home = json.loads(self.url_open("/api/care/home").text)
-        self.assertEqual(home["profile"], {"progress": 0, "rewarded": False, "reward_credits": 1})
+        self.assertEqual(home["profile"], {"progress": 0, "rewarded": False, "reward_credits": 2})
         service = self.env.ref("faizy_core.service_grave_visit")
         self.assertTrue(service.active)
         self.assertFalse(service.price_unit)

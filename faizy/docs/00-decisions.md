@@ -1753,7 +1753,7 @@ property work and visits to a loved one's grave. Credits may be given.
   to the real services it can lead to. Religion, sect and income are never
   asked.
 - **Reward**: a complete profile adds free Care Credits once. System parameter
-  `faizy.profile_reward_credits`, default 1, pending Umer's confirmation.
+  `faizy.profile_reward_credits`, default 2 (Umer, 4 Dec 2026).
 - **Saved places**: a grave, property or home marked on the map once and kept
   on the profile. **Dates to remember** (birthday, anniversary, remembrance)
   are stored and listed for staff; the app screen for adding them is not

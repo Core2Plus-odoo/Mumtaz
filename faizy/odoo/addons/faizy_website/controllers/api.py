@@ -690,7 +690,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
                 "progress": me.sudo().faizy_profile_progress,
                 "rewarded": me.sudo().faizy_profile_rewarded,
                 "reward_credits": max(int(request.env["ir.config_parameter"].sudo().get_param(
-                    "faizy.profile_reward_credits", 1) or 0), 0),
+                    "faizy.profile_reward_credits", 2) or 0), 0),
             },
             "free_activities": partner.faizy_free_activities,
             "needs_plan": self._needs_plan(partner),
@@ -919,7 +919,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
     # live, who they care for, what matters to them, their work, and whether
     # they have property or paperwork in Pakistan. A complete profile earns
     # free Care Credits once (system parameter faizy.profile_reward_credits,
-    # default 1). Religion, sect and income are never asked.
+    # default 2). Religion, sect and income are never asked.
     _ABOUT_MAX_PICKS = 8
     _PLACES_MAX = 20
     _DATES_MAX = 20
@@ -936,7 +936,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
             ]
 
         professions = me._fields["faizy_profession"].selection
-        reward = int(request.env["ir.config_parameter"].sudo().get_param("faizy.profile_reward_credits", 1) or 0)
+        reward = int(request.env["ir.config_parameter"].sudo().get_param("faizy.profile_reward_credits", 2) or 0)
         return {
             "progress": me.faizy_profile_progress,
             "answered": me._faizy_profile_answers(),
