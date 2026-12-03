@@ -22,7 +22,7 @@ import { LatLng, mapsLink, validPin } from "./src/geo";
 import MapPicker from "./src/MapPicker";
 import { errorText, fieldErrors, isRtl, Lang, strings } from "./src/i18n";
 import { IconName, iconFor, STEPS, tintFor, toneFor } from "./src/icons";
-import { countPlaces, filterPlaces, noFilter, Place, PlaceFilter, Places, PlaceService } from "./src/places";
+import { countPlaces, filterPlaces, noFilter, Place, placeMapsLink, PlaceFilter, Places, PlaceService } from "./src/places";
 import { color } from "./src/theme";
 
 type Screen =
@@ -518,10 +518,16 @@ function Main() {
                         accessibilityLabel={`${t.orderFromHere}: ${place.name}`}
                         onPress={() => openNew({ place, service: group.service })}
                         style={({ pressed }) => [s.card, s.placeRow, row, pressed && s.pressed]}>
-                        <IconCircle icon={iconFor(group.service.name)} tint={tintFor(gi)} size={44} />
+                        {place.image_url
+                          ? <Image source={{ uri: API_BASE + place.image_url }} style={s.placeImage} accessibilityLabel={place.name} />
+                          : <IconCircle icon={iconFor(group.service.name)} tint={tintFor(gi)} size={44} />}
                         <View style={s.flex}>
                           <Text style={[s.cardTitle, align]} numberOfLines={2}>{place.name}</Text>
                           <Text style={[s.muted, align]} numberOfLines={2}>{[place.speciality, place.area].filter(Boolean).join(" · ")}</Text>
+                          {place.opening_hours ? <Text style={[s.muted, align]} numberOfLines={1}>{place.opening_hours}</Text> : null}
+                          <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL(placeMapsLink(place)).catch(() => {})}>
+                            <Text style={[s.mapLink, align]}>{t.seeOnMap}</Text>
+                          </Pressable>
                         </View>
                         <View style={s.orderPill}><Text style={s.orderPillText}>{t.orderFromHere}</Text></View>
                       </Pressable>
@@ -1345,6 +1351,8 @@ const s = StyleSheet.create({
   kpis: { flexDirection: "row", gap: 10 },
   placesCard: { borderColor: "#f6c9a4", backgroundColor: "#fffaf5" },
   placeRow: { padding: 12 },
+  placeImage: { width: 44, height: 44, borderRadius: 10, backgroundColor: color.white },
+  mapLink: { fontSize: 13, lineHeight: 20, fontFamily: "Poppins_500Medium", color: color.orange },
   chipRow: { flexDirection: "row", gap: 8, paddingRight: 20 },
   orderPill: { backgroundColor: color.navy, borderRadius: 999, paddingHorizontal: 12, minHeight: 36, justifyContent: "center", maxWidth: 120 },
   orderPillText: { color: color.white, fontSize: 12, lineHeight: 16, fontFamily: "Poppins_600SemiBold", textAlign: "center" },

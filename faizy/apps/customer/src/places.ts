@@ -3,6 +3,7 @@
 export type Place = {
   id: number; name: string; area: string | null; city: string; speciality: string | null;
   occasions: string[]; latitude?: number | null; longitude?: number | null;
+  opening_hours?: string | null; image_url?: string | null;
 };
 export type PlaceService = { id: number; name: string; description: string | null };
 export type PlaceGroup = { service: PlaceService; places: Place[] };
@@ -29,3 +30,12 @@ export function filterPlaces(groups: PlaceGroup[], filter: PlaceFilter): PlaceGr
 }
 
 export const countPlaces = (groups: PlaceGroup[]) => groups.reduce((n, group) => n + group.places.length, 0);
+
+/** A Google Maps search for the place: live hours, photos and directions, no API key. */
+export function placeMapsLink(place: Place): string {
+  if (typeof place.latitude === "number" && typeof place.longitude === "number") {
+    return `https://www.google.com/maps/search/?api=1&query=${place.latitude},${place.longitude}`;
+  }
+  const words = [place.name, /any .* branch/i.test(place.area ?? "") ? null : place.area, place.city].filter(Boolean).join(" ");
+  return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(words);
+}

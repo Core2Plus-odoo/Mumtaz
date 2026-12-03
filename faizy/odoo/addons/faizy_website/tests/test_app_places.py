@@ -128,3 +128,18 @@ class TestAppPlaces(HttpCase):
         status, data = self._request(client_request_id="place-noqueue")
         self.assertFalse(Contact.search([("order_id", "=", data["order"]["id"])]))
         self.assertNotIn("+922100000000", self.url_open("/api/care/places").text)
+
+    def test_hours_and_image_reach_the_app_only_when_set(self):
+        png = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABh6FO1AAAAABJRU5ErkJggg==")
+        self.shop.write({"opening_hours": "SYNTHETIC hours", "image": png})
+        self.hidden.write({"image": png})
+        self.authenticate("place_cust", "place_cust")
+        data = json.loads(self.url_open("/api/care/places").text)
+        group = next(g for g in data["groups"] if g["service"]["id"] == self.service.id)
+        shop = next(p for p in group["places"] if p["id"] == self.shop.id)
+        plain = next(p for p in group["places"] if p["id"] == self.no_pin.id)
+        self.assertEqual(shop["opening_hours"], "SYNTHETIC hours")
+        self.assertEqual((plain["opening_hours"], plain["image_url"]), (None, None))
+        self.assertEqual(self.url_open(shop["image_url"]).status_code, 200)
+        self.assertEqual(self.url_open("/api/care/places/%s/image" % self.hidden.id).status_code, 404)
+        self.assertEqual(self.url_open("/api/care/places/%s/image" % self.no_pin.id).status_code, 404)

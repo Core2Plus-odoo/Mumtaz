@@ -890,6 +890,8 @@ class FaizyCareAPI(FaizyCustomerPortal):
                         "city": place.city,
                         "speciality": place.speciality or None,
                         "occasions": place.collection_ids.filtered("active").mapped("code"),
+                        "opening_hours": place.opening_hours or None,
+                        "image_url": "/api/care/places/%s/image" % place.id if place.image else None,
                         "latitude": place.latitude if place._has_pin() else None,
                         "longitude": place.longitude if place._has_pin() else None,
                     }
@@ -905,6 +907,17 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "cities": self._service_cities(),
             "cities_soon": self._cities_soon(),
         })
+
+    @http.route(
+        ["/api/care/places/<int:place_id>/image"],
+        type="http", auth="user", website=True, methods=["GET"],
+    )
+    def api_care_place_image(self, place_id, **kw):
+        place = request.env["faizy.place"].sudo().search(
+            [("id", "=", place_id), ("published", "=", True)], limit=1)
+        if not place or not place.image:
+            return request.not_found()
+        return request.env["ir.binary"]._get_image_stream_from(place, "image").get_response()
 
     @http.route(
         ["/api/care/request"],

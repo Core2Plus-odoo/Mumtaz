@@ -6,7 +6,7 @@ import { assistantContext, FILLED_REPLY, resolveFill } from "../src/assistantLog
 import { nameLabel, stateLabel } from "../src/catalog.ts";
 import { mapsLink, PAKISTAN, startFor, validPin } from "../src/geo.ts";
 import { errorText, strings } from "../src/i18n.ts";
-import { countPlaces, filterPlaces, noFilter } from "../src/places.ts";
+import { countPlaces, filterPlaces, noFilter, placeMapsLink } from "../src/places.ts";
 
 const services = [
   { id: 1, name: "Medicines & Pharmacy", description: null },
@@ -131,4 +131,13 @@ test("the places directory filters by word, occasion and kind", () => {
   assert.equal(countPlaces(filterPlaces(groups, { ...noFilter, occasion: "winter", service: 1 })), 2);
   assert.equal(countPlaces(filterPlaces(groups, { ...noFilter, q: "shopping" })), 2, "a kind's name matches too");
   assert.equal(filterPlaces(groups, { ...noFilter, q: "zzz" }).length, 0);
+});
+
+test("a place links to Google Maps by pin, else by name", () => {
+  const base = { id: 1, city: "Karachi", speciality: null, occasions: [] };
+  assert.equal(placeMapsLink({ ...base, name: "Khaadi", area: "Any Karachi branch" }),
+    "https://www.google.com/maps/search/?api=1&query=Khaadi%20Karachi");
+  assert.equal(placeMapsLink({ ...base, name: "Mama Soup", area: "Saddar" }),
+    "https://www.google.com/maps/search/?api=1&query=Mama%20Soup%20Saddar%20Karachi");
+  assert.match(placeMapsLink({ ...base, name: "X", area: null, latitude: 24.9, longitude: 67.04 }), /query=24.9,67.04$/);
 });

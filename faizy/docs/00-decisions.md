@@ -1542,3 +1542,15 @@ Operations need vendors categorised and a queue of vendors to contact.
   the investment service says so in its description. No charges set.
   Open: which professionals are engaged, and Umer's check that offering these
   needs no licence of FAIZY's own.
+- **Logos and hours** (Umer allowed both, same day): each place has an image
+  and an opening-hours field, shown in the app when filled. They ship empty:
+  a brand's logo is that brand's property, so it is added by staff once the
+  shop has agreed or supplied it, and hours are entered as the shop confirms
+  them on the contact call. Until then each place has a "Hours and photos on
+  Google Maps" link, which is live and needs no copying.
+- **Legacy services tidied on production** (Umer approved, 3 Dec 2026 19:26
+  UTC, backup `/root/faizy_pretidy_2026-12-03_1926.dump`): Emergency Response,
+  Other and Product Sourcing moved into the Other category; Groceries, Medicine
+  Run, Doctor Visit, Documents & NADRA, Companionship Visit and Gift Delivery
+  archived as duplicates of the categorised catalogue. The 2 orders on
+  Groceries are untouched. Data-only change, no code.

@@ -12,6 +12,8 @@
                 <field name="city"/>
                 <field name="speciality"/>
                 <field name="collection_ids" widget="many2many_tags"/>
+                <field name="opening_hours" optional="show"/>
+                <field name="image" widget="image" options="{'size': [40, 40]}" optional="show"/>
                 <field name="phone"/>
                 <field name="contact_name" optional="show"/>
                 <field name="vendor_id" optional="hide"/>

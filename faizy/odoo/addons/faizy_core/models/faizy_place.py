@@ -42,6 +42,11 @@ class FaizyPlace(models.Model):
     city = fields.Char(required=True, default="Karachi", index=True)
     speciality = fields.Char(string="Known for")
     collection_ids = fields.Many2many("faizy.place.collection", string="Good for")
+    # Shown in the app. Staff fill these in: an image FAIZY has the right to
+    # use (the shop's own logo or photo, with its agreement) and the hours the
+    # shop confirmed. Empty means the app shows neither.
+    image = fields.Image(max_width=512, max_height=512)
+    opening_hours = fields.Char(help="As the shop told us, e.g. Daily 3 pm to midnight.")
     # For staff only; never sent to the app.
     phone = fields.Char(help="The number operations call to check stock or place the order.")
     contact_name = fields.Char(string="Ask for")
