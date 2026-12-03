@@ -45,7 +45,8 @@
         {
           "locationWhenInUsePermission": "Faizy uses your location only when you tap 'Use my current location' to pin where help is needed."
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "scheme": "faizy"
   }

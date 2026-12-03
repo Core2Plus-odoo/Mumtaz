@@ -17,6 +17,7 @@ import {
 import Assistant from "./src/Assistant";
 import { assistantContext, resolveFill } from "./src/assistantLogic";
 import type { AssistantScreen, FillRequest } from "./src/assistantTypes";
+import Tour from "./src/Tour";
 import { nameLabel, stateLabel } from "./src/catalog";
 import { API_BASE, ODOO_DB } from "./src/config";
 import { LatLng, mapsLink, validPin } from "./src/geo";
@@ -30,6 +31,8 @@ import { color, motion, radius, space, touch, type } from "./src/theme";
 type Screen =
   | "signin" | "signup" | "home" | "talk" | "new" | "review" | "sent" | "plan"
   | "requests" | "detail" | "family" | "addFamily" | "profile" | "deleteAccount" | "places" | "schedules" | "forgot" | "about";
+
+const TOUR_KEY = "faizy_tour_seen";
 
 // Where most Faizy customers live. Shown as chips; the server knows every country.
 const LIVE_COUNTRIES: [string, string][] = [
@@ -131,6 +134,14 @@ function Main() {
   // English, whatever language the app's screens are in: most customers read
   // English and speak Urdu.
   const [talkEnglish, setTalkEnglish] = useState(false);
+  // The spoken tour plays once, the first time this phone reaches Home.
+  const [tour, setTour] = useState(false);
+  const tourReady = Boolean(home);
+  useEffect(() => {
+    if (!tourReady) return;
+    AsyncStorage.getItem(TOUR_KEY).then((seen) => { if (!seen) setTour(true); }).catch(() => {});
+  }, [tourReady]);
+  const endTour = () => { setTour(false); AsyncStorage.setItem(TOUR_KEY, "1").catch(() => {}); };
   // The optional profile. `picks` is what the customer has tapped and not yet saved.
   const [about, setAbout] = useState<About | null>(null);
   const [picks, setPicks] = useState<{ country: string; city: string; work: string; property: "" | "yes" | "no"; cares: number[]; interests: number[] }>(
@@ -733,6 +744,7 @@ function Main() {
               <View style={s.listCard}>
                 <Row first icon="calendar-outline" title={t.schedules} onPress={openSchedules} rtl={rtl} align={align} />
                 <Row icon="person-circle-outline" title={t.aboutTitle} onPress={openAbout} rtl={rtl} align={align} />
+                <Row icon="play-circle-outline" title={t.tourReplay} onPress={() => setTour(true)} rtl={rtl} align={align} />
                 <Row icon="person-add-outline" title={t.addFamily} onPress={openAddFamily} rtl={rtl} align={align} />
                 <Row icon="logo-whatsapp" title={t.help} onPress={() => whatsapp(home.wa_new_task)} rtl={rtl} align={align} />
               </View>
@@ -1443,6 +1455,8 @@ function Main() {
         {busy && !home && <ActivityIndicator color={color.navy} style={{ marginTop: 16 }} />}
         </Animated.View>
       </ScrollView>
+
+      {tour && home && <Tour t={t} english={lang === "en"} onDone={endTour} />}
 
       {/* One conversation for the whole app: mounted here, not on the Talk
           screen, so it keeps going while the customer moves around. */}

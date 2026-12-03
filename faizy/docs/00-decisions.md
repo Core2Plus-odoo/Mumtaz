@@ -1764,3 +1764,17 @@ property work and visits to a loved one's grave. Credits may be given.
   have not been ordered, shown to the customer and to staff on the customer
   screen. Rules are plain and readable; no automatic offers are sent.
 - faizy_core 19.0.1.37.0, faizy_website 19.0.1.39.0.
+
+## 51. Spoken app tour in the assistant's voice (4 Dec 2026)
+
+Umer: add an app tour in the Faizy voice, pre-recorded, so a customer knows
+the app when they start. Five short screens (welcome, asking for help, Places
+and Schedules, photo and receipt, family and profile), each read aloud. The
+script was approved by Umer. Recorded once with the assistant's own voice in
+Urdu and in English and shipped inside the app (ten clips, about 0.5 MB), so
+playing it costs nothing and works offline. It plays once, the first time a
+phone reaches Home, can be skipped or muted, switches between Urdu and
+English, and can be replayed from Home. The words are always on screen, so
+the tour still works with the sound off. App 1.5.0 adds expo-audio for
+playback. The clips were cut from one take per language at the pauses; they
+have not been listened to by a person yet.
