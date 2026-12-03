@@ -507,10 +507,23 @@ function Main() {
     return result.reply;
   };
 
+  // A saved family member already has a city (and usually a pin), so the
+  // "where" step is skipped for them unless the customer asks to change it.
+  const [whereOpen, setWhereOpen] = useState(false);
+  const skipWhere = Boolean(draft.member && cities.includes(draft.member.city ?? "")) && !whereOpen;
+  const steps = skipWhere ? 3 : 4;
+  const shownStep = skipWhere && step === 4 ? 3 : step;
+
   const nextStep = () => {
     if (step === 3 && !draft.city.trim()) { setError(t.err_required); return; }
     setError("");
-    setStep(Math.min(step + 1, 4));
+    setStep(step === 2 && skipWhere ? 4 : Math.min(step + 1, 4));
+  };
+
+  const prevStep = () => {
+    setError("");
+    if (step === 3) setWhereOpen(false);
+    setStep(step === 4 && skipWhere ? 2 : step - 1);
   };
 
   const review = () => {
@@ -908,9 +921,9 @@ function Main() {
         {screen === "new" && (
           <>
             <Header title={t.newRequest} top={top} rtl={rtl} align={align}
-              onBack={() => (step > 1 ? (setError(""), setStep(step - 1)) : go(draft.place ? "places" : "home"))} />
+              onBack={() => (step > 1 ? prevStep() : go(draft.place ? "places" : "home"))} />
             <View style={s.pad}>
-              <Progress step={step} of={4} label={`${t.stepWord} ${step} ${t.stepOfWord} 4`} rtl={rtl} />
+              <Progress step={shownStep} of={steps} label={`${t.stepWord} ${shownStep} ${t.stepOfWord} ${steps}`} rtl={rtl} />
               {draft.place && (
                 <View style={[s.card, s.placesCard, row]}>
                   <IconCircle icon="storefront-outline" tint={color.peachTint} size={44} />
@@ -961,10 +974,10 @@ function Main() {
                 <>
                   <Text style={[s.stepHead, align]}>{t.requestFor}</Text>
               <View style={[s.wrap, rtl && s.rowRtl]}>
-                <Person name={t.me} on={!draft.member} onPress={() => setDraft({ ...draft, member: null })} />
+                <Person name={t.me} on={!draft.member} onPress={() => { setWhereOpen(false); setDraft({ ...draft, member: null }); }} />
                 {(home?.family ?? []).map((member) => (
                   <Person key={member.id} name={member.name} on={draft.member?.id === member.id}
-                    onPress={() => setDraft({ ...draft, member, city: cities.includes(member.city ?? "") ? (member.city as string) : draft.city, pin: memberPin(member) ?? draft.pin })} />
+                    onPress={() => { setWhereOpen(false); setDraft({ ...draft, member, city: cities.includes(member.city ?? "") ? (member.city as string) : draft.city, pin: memberPin(member) }); }} />
                 ))}
               </View>
                   <LinkBtn label={t.addFamily} onPress={openAddFamily} />
@@ -1004,6 +1017,16 @@ function Main() {
               {step === 4 && (
                 <>
                   <Text style={[s.stepHead, align]}>{t.stepDetails}</Text>
+              {skipWhere && draft.member && (
+                <View style={[s.card, row, s.between]}>
+                  <Ionicons name="location-outline" size={20} color={color.navy} />
+                  <View style={s.flex}>
+                    <Text style={[s.label, align]}>{draft.member.name} · {draft.city}</Text>
+                    <Text style={[s.muted, align]}>{validPin(draft.pin) ? t.wherePinSaved : t.wherePinNone}</Text>
+                  </View>
+                  <LinkBtn label={validPin(draft.pin) ? t.change : t.whereAddPin} onPress={() => { setWhereOpen(true); setStep(3); }} small />
+                </View>
+              )}
               <Field icon="create-outline" label={draft.place ? t.whatFromHere : t.details} value={draft.description} onChange={(description) => setDraft({ ...draft, description })} multiline error={error && !draft.description.trim() ? t.err_required : undefined} align={align} rtl={rtl} />
               <View style={[s.card, { gap: 10 }]}>
                 <View style={row}>

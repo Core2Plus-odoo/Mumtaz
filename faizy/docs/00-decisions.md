@@ -1843,3 +1843,14 @@ rows. Sample records are left out. Charts use the Chart.js that Odoo ships. Week
 gathered in Python from a per-day grouping, because the database's week grouping
 starts on the language's first day. Rendered locally with made-up figures only; not
 installed on production (a new module install needs its own approval).
+
+## 55. New request: no "where" step for a saved family member (4 Dec 2026)
+
+Umer, testing 1.6.0: "Why we have this page, address should be already added of
+member." Step 3 (city and map pin) was shown for every request, although a family
+member already carries a city and usually a pin. Now, when the request is for a
+saved family member whose city Faizy serves, that step is skipped and the request
+has three steps. The details step shows where the helper will go (member, city,
+pin saved or not) with Change, or Add pin when no pin is saved; that opens the old
+step. A request for the customer themself still asks where. Also fixed: picking a
+member with no saved pin no longer keeps the previous member's pin. App only, 1.6.1.
