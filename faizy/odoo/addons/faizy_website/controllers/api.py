@@ -763,7 +763,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
     _ASSISTANT_AGENT_PARAM = "faizy.elevenlabs_agent_id"
     _ASSISTANT_TOKEN_URL = "https://api.elevenlabs.io/v1/convai/conversation/token"
     _ASSISTANT_PER_CUSTOMER = 3    # conversations per customer per day (Umer, 2 Dec 2026)
-    _ASSISTANT_ALL_CUSTOMERS = 200  # conversations from everyone per day
+    _ASSISTANT_ALL_CUSTOMERS = 20   # conversations from everyone per day (Umer, 4 Dec 2026; was 200)
 
     @http.route(
         ["/api/care/assistant/token"],

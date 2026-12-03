@@ -1683,3 +1683,12 @@ account.
 - Not built: per-person Care Credit limits (full sharing for now), merge of
   two existing accounts, joining by phone.
 - faizy_core 19.0.1.36.0, faizy_website 19.0.1.38.0, app 1.4.0 (versionCode 6).
+
+## 46. Speaking assistant switched on; daily cap 20 (4 Dec 2026)
+
+Umer created a restricted ElevenLabs key (ElevenAgents only) and saved it on
+production himself; the agent id was set alongside. The server's token call
+succeeded. Conversations draw on the plan's shared credit pool (about $0.08 a
+minute of allowance). The all-customers cap drops from 200 to 20 conversations
+a day while there is one customer account, so one bad day cannot use more than
+about an hour of credit. Per customer stays 3 a day, 3 minutes each.
