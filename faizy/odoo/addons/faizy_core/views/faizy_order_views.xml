@@ -139,6 +139,7 @@
                     <group>
                         <group string="Customer">
                             <field name="partner_id"/>
+                            <field name="requested_by_id" invisible="not requested_by_id"/>
                             <field name="family_member_id"/>
                             <field name="fmb_id" readonly="1"
                                    invisible="not family_member_id"/>

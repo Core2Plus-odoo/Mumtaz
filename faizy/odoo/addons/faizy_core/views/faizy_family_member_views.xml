@@ -12,6 +12,9 @@
                 <field name="city"/>
                 <field name="area"/>
                 <field name="phone" optional="show"/>
+                <field name="app_access" widget="badge" optional="show"
+                       decoration-success="app_access == 'active'" decoration-info="app_access == 'invited'"/>
+                <field name="matching_customer_id" optional="hide"/>
                 <field name="order_count" string="Orders"/>
             </list>
         </field>
@@ -40,6 +43,11 @@
                             <field name="partner_id"/>
                             <field name="relationship"/>
                             <field name="phone"/>
+                            <field name="email"/>
+                            <field name="app_access" widget="badge"/>
+                            <field name="app_partner_id" invisible="not app_partner_id"/>
+                            <field name="matching_customer_id" invisible="not matching_customer_id"
+                                   decoration-danger="1"/>
                             <field name="date_of_birth"/>
                             <field name="age" readonly="1" invisible="not date_of_birth"/>
                         </group>
@@ -67,6 +75,21 @@
                 </sheet>
                 <chatter/>
             </form>
+        </field>
+    </record>
+
+    <!-- The same person on two accounts: a family member whose email or phone
+         is also a separate customer. Staff decide what to do; nothing merges
+         by itself. -->
+    <record id="action_faizy_family_duplicates" model="ir.actions.act_window">
+        <field name="name">Possible Duplicate Sign-ups</field>
+        <field name="res_model">faizy.family.member</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('matching_customer_id', '!=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No duplicates</p>
+            <p>A family member appears here when their email or phone is also on a
+               separate customer account.</p>
         </field>
     </record>
 
