@@ -4,8 +4,8 @@ from odoo.tests.common import HttpCase, TransactionCase, tagged
 # build must fail, not rely on someone noticing.
 FORBIDDEN = (
     "families cared for", "cities on the ground", "tasks photographed",
-    "following our story", "first three care activities", "first three activities",
-    "Three free activities", "are on us", "Start free",
+    "following our story", "first three Care Credits", "first three Care Credits",
+    "Three free Care Credits", "are on us", "Start free",
 )
 
 

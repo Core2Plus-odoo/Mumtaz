@@ -261,7 +261,7 @@ class FaizyWebsite(http.Controller):
 
     # ── Customer sign-up ─────────────────────────────────────────────────
     #
-    # One page, eight fields, no card. The three free activities are the
+    # One page, eight fields, no card. The three free Care Credits are the
     # product's own answer to "why would I trust you" — asking for payment
     # details before we have done anything throws that away, and the payment
     # gateway is not chosen yet anyway. So signup creates the account and the

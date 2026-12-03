@@ -10,7 +10,7 @@ class FaizyPlan(models.Model):
 
     Odoo Community has no Subscriptions app — `sale_subscription` is Enterprise
     — so the recurring model is built here rather than inherited. A plan is the
-    template: price, how many care activities it includes per month, and what an
+    template: price, how many Care Credits it includes per month, and what an
     extra one costs.
     """
 
@@ -48,15 +48,15 @@ class FaizyPlan(models.Model):
     activities_included = fields.Integer(
         required=True,
         default=10,
-        help="Care activities included each billing period.",
+        help="Care Credits included each billing period.",
     )
     overage_price = fields.Monetary(
         currency_field="currency_id",
-        help="Charged per activity once the monthly allowance is spent, in the "
+        help="Charged per Care Credit once the monthly allowance is spent, in the "
         "company currency.",
     )
     overage_price_pkr = fields.Float(
-        string="Extra Activity (PKR)",
+        string="Extra Care Credit (PKR)",
         help="The rate the customer app quotes. PKR is the source of truth "
         "because that is where the work is done and priced.",
     )
@@ -81,7 +81,7 @@ class FaizyPlan(models.Model):
         "product.product",
         string="Overage Product",
         domain=[("type", "=", "service")],
-        help="Invoice line product used for per-activity overage.",
+        help="Invoice line product used for Care Credit overage.",
     )
 
     price_ids = fields.One2many("faizy.plan.price", "plan_id", string="Prices")
@@ -186,7 +186,7 @@ class FaizyPlan(models.Model):
 
     def public_features(self):
         """The feature lines that may be shown. While prices are hidden, lines
-        that carry a number ("10 activities a month", "Up to 2 family members")
+        that carry a number ("10 Care Credits a month", "Up to 2 family members")
         are hidden with them, because they come from the same unapproved plan."""
         self.ensure_one()
         if self.prices_public():
@@ -263,9 +263,9 @@ class FaizyPlanPrice(models.Model):
     currency_id = fields.Many2one("res.currency", required=True, index=True)
     amount = fields.Monetary(required=True, currency_field="currency_id")
     overage_amount = fields.Monetary(
-        string="Extra Activity",
+        string="Extra Care Credit",
         currency_field="currency_id",
-        help="What one activity beyond the allowance costs in this market. "
+        help="What one Care Credit beyond the allowance costs in this market. "
         "Published, not converted — for the same reason the subscription "
         "price is.",
     )

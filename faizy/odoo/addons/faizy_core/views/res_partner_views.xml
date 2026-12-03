@@ -97,8 +97,8 @@
                         </setting>
                     </block>
                     <block title="Onboarding" name="faizy_onboarding_settings">
-                        <setting string="Free Activities on Signup"
-                                 help="Care activities a new customer gets before the paywall.">
+                        <setting string="Free Care Credits on Signup"
+                                 help="Care Credits a new customer gets before the paywall.">
                             <field name="faizy_free_activity_grant"/>
                         </setting>
                     </block>

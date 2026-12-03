@@ -282,7 +282,7 @@
                                 <h3 class="accordion-header">
                                     <button class="accordion-button collapsed" type="button"
                                             data-bs-toggle="collapse" data-bs-target="#faq1">
-                                        <span itemprop="name">What counts as a care activity?</span>
+                                        <span itemprop="name">What uses a Care Credit?</span>
                                     </button>
                                 </h3>
                                 <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faizyFaq"
@@ -469,7 +469,7 @@
                                 Get started
                             </a>
                             <p t-if="show_prices" class="text-muted small text-center mt-3 mb-0">
-                                Extra activities
+                                Extra Care Credits
                                 <span t-out="display_currency.name"/>
                                 <span t-out="plan.overage_display(display_currency)"/> each
                             </p>
@@ -794,7 +794,7 @@
                             <h3>You, the subscriber</h3>
                             <ul>
                                 <li>Your name, WhatsApp number, email address and the country you live in.</li>
-                                <li>Your plan, your invoices, and how many care activities you have used.</li>
+                                <li>Your plan, your invoices, and how many Care Credits you have used.</li>
                                 <li>Your wallet balance and every top-up, charge and refund that made it.</li>
                                 <li>The messages you send us on WhatsApp, and the ones we send you.</li>
                             </ul>
@@ -830,7 +830,7 @@
                             </p>
                             <ul>
                                 <li><strong>To run the service</strong> — an address to deliver to, a phone to call, a note about a medicine that matters.</li>
-                                <li><strong>To bill you</strong> — plan price, activities used, overage, wallet movements and invoices.</li>
+                                <li><strong>To bill you</strong> — plan price, Care Credits used, overage, wallet movements and invoices.</li>
                                 <li><strong>To keep people safe</strong> — vetting Faizies, and a proof-of-delivery photo so you can see what actually happened.</li>
                                 <li><strong>To answer you</strong> — the WhatsApp thread is the service, so we keep it.</li>
                             </ul>
@@ -1228,7 +1228,7 @@
                                                     <span class="text-muted">/mo</span>
                                                 </span>
                                                 <span class="fz-planpick-meta">
-                                                    <t t-out="plan.activities_included"/> activities a month
+                                                    <t t-out="plan.activities_included"/> Care Credits a month
                                                 </span>
                                             </t>
                                             <span t-else="" class="fz-planpick-meta" t-out="plan.description"/>

@@ -88,7 +88,7 @@
                 <header>
                     <button name="action_confirm" type="object" groups="faizy_core.group_faizy_ops" string="Confirm Booking"
                             class="btn-primary" invisible="consumed_activity or state != 'pending'"
-                            help="Meters the care activity and confirms to the customer."/>
+                            help="Meters the Care Credit and confirms to the customer."/>
                     <button name="action_assign" type="object" groups="faizy_core.group_faizy_ops" string="Assign"
                             class="btn-primary" invisible="state != 'pending'"/>
                     <button name="action_start" type="object" groups="faizy_core.group_faizy_ops" string="Start"
