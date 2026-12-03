@@ -345,6 +345,82 @@
         <field name="sequence">54</field>
     </record>
 
+    <!-- Business & Money (added 3 Dec 2026, Umer): what an expat usually needs
+         done in Pakistan beyond the household. FAIZY collects, submits and
+         follows up papers; licensed work is done by verified professionals.
+         FAIZY gives no legal, tax or investment advice. No charge set here. -->
+    <record id="cat_business" model="faizy.service.category">
+        <field name="name">Business &amp; Money</field>
+        <field name="code">business</field>
+        <field name="icon">💼</field>
+        <field name="color">#E4ECF7</field>
+        <field name="tagline">your affairs in Pakistan, looked after</field>
+        <field name="sequence">55</field>
+    </record>
+
+    <record id="service_company_reg" model="faizy.service">
+        <field name="name">Company Registration</field>
+        <field name="code">company_reg</field>
+        <field name="category_id" ref="cat_business"/>
+        <field name="icon">🏢</field>
+        <field name="description">SECP company or sole-proprietor registration through a verified consultant. We collect, submit and follow up the papers.</field>
+        <field name="sequence">56</field>
+    </record>
+
+    <record id="service_ntn" model="faizy.service">
+        <field name="name">NTN &amp; Business Tax Registration</field>
+        <field name="code">ntn</field>
+        <field name="category_id" ref="cat_business"/>
+        <field name="icon">🧾</field>
+        <field name="description">NTN, sales tax registration and FBR profile updates, handled with a verified tax practitioner.</field>
+        <field name="sequence">57</field>
+    </record>
+
+    <record id="service_bank" model="faizy.service">
+        <field name="name">Bank &amp; Account Errands</field>
+        <field name="code">bank</field>
+        <field name="category_id" ref="cat_business"/>
+        <field name="icon">🏦</field>
+        <field name="description">Account-opening papers, cheque deposits, statements and Roshan Digital Account paperwork with the bank you choose.</field>
+        <field name="sequence">58</field>
+    </record>
+
+    <record id="service_poa" model="faizy.service">
+        <field name="name">Power of Attorney</field>
+        <field name="code">poa</field>
+        <field name="category_id" ref="cat_business"/>
+        <field name="icon">✍️</field>
+        <field name="description">Drafting, attestation and registration of a power of attorney through a verified lawyer, so someone you trust can act for you.</field>
+        <field name="sequence">59</field>
+    </record>
+
+    <record id="service_succession" model="faizy.service">
+        <field name="name">Succession &amp; Inheritance Papers</field>
+        <field name="code">succession</field>
+        <field name="category_id" ref="cat_business"/>
+        <field name="icon">📜</field>
+        <field name="description">Succession certificates and inheritance paperwork followed through with a verified lawyer.</field>
+        <field name="sequence">60</field>
+    </record>
+
+    <record id="service_property_docs" model="faizy.service">
+        <field name="name">Property Purchase &amp; Sale Papers</field>
+        <field name="code">property_docs</field>
+        <field name="category_id" ref="cat_business"/>
+        <field name="icon">🔑</field>
+        <field name="description">Document checks, transfer and registry follow-up for a property you are buying or selling, through a verified lawyer.</field>
+        <field name="sequence">61</field>
+    </record>
+
+    <record id="service_invest_papers" model="faizy.service">
+        <field name="name">Investment Paperwork</field>
+        <field name="code">invest_papers</field>
+        <field name="category_id" ref="cat_business"/>
+        <field name="icon">📈</field>
+        <field name="description">Forms and account-opening papers for the bank, fund or scheme you have chosen. FAIZY handles the paperwork only and does not give investment advice.</field>
+        <field name="sequence">62</field>
+    </record>
+
     <record id="cat_other" model="faizy.service.category">
         <field name="name">Other</field>
         <field name="code">other</field>

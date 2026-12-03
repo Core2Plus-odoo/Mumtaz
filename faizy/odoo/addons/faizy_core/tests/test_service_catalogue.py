@@ -18,3 +18,12 @@ class TestServiceCatalogue(TransactionCase):
         for service in category.service_ids | flowers:
             self.assertTrue(service.active)
             self.assertFalse(service.price_pkr, service.code)
+
+    def test_business_and_money(self):
+        category = self.env.ref("faizy_core.cat_business")
+        self.assertEqual(
+            sorted(category.service_ids.mapped("code")),
+            ["bank", "company_reg", "invest_papers", "ntn", "poa", "property_docs", "succession"],
+        )
+        self.assertFalse(any(category.service_ids.mapped("price_pkr")))
+        self.assertIn("does not give investment advice", self.env.ref("faizy_core.service_invest_papers").description)

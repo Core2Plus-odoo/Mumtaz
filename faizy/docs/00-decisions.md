@@ -1534,3 +1534,11 @@ Operations need vendors categorised and a queue of vendors to contact.
   `cities_soon` on home and request options. A place's phone never reaches
   the app; a hidden or archived place cannot be ordered from.
 - faizy_core 19.0.1.31.0, faizy_website 19.0.1.33.0.
+- **Business & Money** category (same day, Umer): Company Registration, NTN &
+  Business Tax Registration, Bank & Account Errands, Power of Attorney,
+  Succession & Inheritance Papers, Property Purchase & Sale Papers, Investment
+  Paperwork. FAIZY collects, submits and follows up papers; licensed work goes
+  through verified professionals. **No legal, tax or investment advice**, and
+  the investment service says so in its description. No charges set.
+  Open: which professionals are engaged, and Umer's check that offering these
+  needs no licence of FAIZY's own.
