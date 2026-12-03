@@ -925,7 +925,7 @@
                             <h2 id="app">The Faizy app</h2>
                             <p class="fz-legal-plain">
                                 The app uses the same account and the same records as
-                                WhatsApp and this website. It adds three things.
+                                WhatsApp and this website. It adds these things.
                             </p>
                             <ul>
                                 <li><strong>Location, only when you ask.</strong> If you tap
@@ -941,6 +941,23 @@
                                     family member you may tell us about care needs. Only our operations
                                     team can see them, and only after you confirm the family member
                                     agreed.</li>
+                                <li><strong>About you, only if you choose.</strong> You may tell us
+                                    where you live, who you care for, what matters to you, your kind
+                                    of work, and whether you have property or paperwork in Pakistan.
+                                    All of it is optional and you can change it at any time. We use
+                                    it to show services that fit you and so our team can serve you
+                                    better. We do not ask for your religion, sect or income.</li>
+                                <li><strong>Places and dates you save.</strong> You may mark a place
+                                    on the map, such as a loved one's grave, a property or a home,
+                                    and save dates you want remembered. They stay on your account
+                                    until you remove them.</li>
+                                <li><strong>Family sign-ins.</strong> If you give a family member app
+                                    access, we email them once at the address you enter. They then
+                                    see the same family, plan and requests as you.</li>
+                                <li><strong>What the speaking assistant is told.</strong> Your first
+                                    name, your family members' names and their relation to you, your
+                                    plan and Care Credits left, and the screen you are on. No phone
+                                    numbers, addresses or care needs.</li>
                             </ul>
                             <p>
                                 The app has no advertising and no tracking for advertising.

@@ -63,6 +63,18 @@ class TestAppAbout(HttpCase):
         self.assertEqual(data["earned_credits"], 0)
         self.assertEqual(partner.faizy_free_activities, before + 2)
 
+    def test_family_login_completes_profile_without_a_reward(self):
+        owner = self.other.partner_id
+        partner = self.cust.partner_id
+        partner.faizy_household_id = owner
+        before = (owner.faizy_free_activities, partner.faizy_free_activities)
+        self.assertEqual(self._about()["reward_credits"], 0)
+        status, data = self._post(
+            "/api/care/about", country_code="AE", city="Dubai", profession="employee", has_property="no",
+            cares_for=self._ids(None, "cares_for", "parents"), interests=self._ids(None, "interest", "health"))
+        self.assertEqual((status, data["about"]["progress"], data["earned_credits"]), (200, 100, 0))
+        self.assertEqual((owner.faizy_free_activities, partner.faizy_free_activities), before)
+
     def test_bad_answers_are_refused(self):
         status, data = self._post("/api/care/about", profession="astronaut", has_property="maybe", country_code="ZZ")
         self.assertEqual(status, 400)

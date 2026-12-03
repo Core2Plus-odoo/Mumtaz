@@ -689,8 +689,8 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "profile": {
                 "progress": me.sudo().faizy_profile_progress,
                 "rewarded": me.sudo().faizy_profile_rewarded,
-                "reward_credits": max(int(request.env["ir.config_parameter"].sudo().get_param(
-                    "faizy.profile_reward_credits", 2) or 0), 0),
+                "reward_credits": 0 if me.sudo().faizy_household_id else max(int(
+                    request.env["ir.config_parameter"].sudo().get_param("faizy.profile_reward_credits", 2) or 0), 0),
             },
             "free_activities": partner.faizy_free_activities,
             "needs_plan": self._needs_plan(partner),
@@ -937,6 +937,8 @@ class FaizyCareAPI(FaizyCustomerPortal):
 
         professions = me._fields["faizy_profession"].selection
         reward = int(request.env["ir.config_parameter"].sudo().get_param("faizy.profile_reward_credits", 2) or 0)
+        if me.faizy_household_id:
+            reward = 0  # family logins share the owner's credits; no reward of their own
         return {
             "progress": me.faizy_profile_progress,
             "answered": me._faizy_profile_answers(),
