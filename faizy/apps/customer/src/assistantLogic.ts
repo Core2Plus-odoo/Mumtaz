@@ -49,3 +49,9 @@ export function assistantContext(firstName: string, services: Service[], family:
     "The customer needs a plan before sending requests: " + (needsPlan ? "yes" : "no"),
   ].join("\n");
 }
+
+/** Speech recognition sometimes writes Urdu speech in Hindi (Devanagari) letters.
+ * The customer does not read that script, so such a line is not shown. */
+export function showableLine(text: string): boolean {
+  return !/[\u0900-\u097F]/.test(text);
+}

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ApiError } from "./api";
+import { showableLine } from "./assistantLogic";
 import type { AssistantProps, AssistantScreen, FillRequest } from "./assistantTypes";
 import { color } from "./theme";
 
@@ -40,6 +41,7 @@ function Talk({ api, t, lang, context, compact, where, onOpenScreen, onFillReque
     onConnect: () => conversation.sendContextualUpdate(context),
     onMessage: ({ message, source }: { message: unknown; source: string }) => {
       if (typeof message !== "string" || !message.trim()) return;
+      if (!showableLine(message)) return; // never show Hindi script (decision §49)
       setLines((previous) => [...previous.slice(-3), { who: source, text: message }]);
     },
     onError: () => onError("assistant_unavailable"),

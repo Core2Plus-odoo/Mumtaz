@@ -1731,3 +1731,11 @@ customer through all of it, and upsell.
   an invented offer, price, discount or deadline, never in an emergency.
 - Limits unchanged: 3 minutes per conversation, 3 a day per customer, 20 a day
   overall. A full tour may not fit in 3 minutes.
+
+## 49. No Hindi script in the assistant's transcript (4 Dec 2026)
+
+Umer: do not show the typing as Hindi. Speech recognition sometimes writes
+Urdu speech in Devanagari. From app 1.4.1 the session runs in Urdu by default,
+which makes that rare, and any line that still contains Devanagari is simply
+not shown. The assistant still hears and understands it; only the on-screen
+text is dropped. The prompt already tells the assistant never to write it.

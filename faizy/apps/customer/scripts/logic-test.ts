@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { assistantContext, FILLED_REPLY, resolveFill } from "../src/assistantLogic.ts";
+import { assistantContext, FILLED_REPLY, resolveFill, showableLine } from "../src/assistantLogic.ts";
 import { nameLabel, stateLabel } from "../src/catalog.ts";
 import { mapsLink, PAKISTAN, startFor, validPin } from "../src/geo.ts";
 import { errorText, strings } from "../src/i18n.ts";
@@ -162,4 +162,10 @@ test("one search box finds services and shops", () => {
   assert.equal(smartSearch("dawai", categories, groups, (n) => (n.startsWith("Med") ? "Dawaiyan aur pharmacy" : n)).length, 1);
   const mixed = smartSearch("m", categories, groups);
   assert.equal(mixed[0].kind === "service" ? mixed[0].service.name : mixed[0].place.name, "Medicines & Pharmacy");
+});
+
+test("Hindi-script lines are not shown, Urdu and English are", () => {
+  assert.equal(showableLine("\u0905\u091a\u094d\u091b\u093e, Synflex"), false);
+  assert.equal(showableLine("\u0679\u06be\u06cc\u06a9 \u06c1\u06d2\u060c Synflex"), true);
+  assert.equal(showableLine("Yaar mujhe dawai mangwani hai"), true);
 });
