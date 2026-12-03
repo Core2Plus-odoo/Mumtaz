@@ -1455,3 +1455,20 @@ and pricing, and the wallet balance. Also: sign-up open to every country.
 **Verified:** faizy_website 67 of 67 tests; app typecheck, lint, logic tests 14 of 14; browser build
 clicked through sign-up errors, requests with dates, detail, add family with care consent, profile, wallet.
 **NOT RUN:** on a phone against production; not deployed.
+
+## 36. Karachi Favourites category (3 Dec 2026)
+
+Umer shared a reel of a famous North Nazimabad soup shop and asked for shops
+like it to be offered, in proper categories, to attract customers.
+
+- New category **Karachi Favourites** (`cat_favourites`) with four services:
+  Famous Karachi Food, Mithai & Sweets, Bakery & Cakes, Nimco & Dry Fruits.
+  **Flowers & Bouquets** added under Occasions.
+- The customer names the shop and the item; FAIZY buys it and takes it to the
+  family. **No shop is named in the catalogue and none is a FAIZY partner** —
+  naming or featuring a shop needs that shop's agreement first.
+- **No service charge is set** (`price_pkr` empty). The charge is Umer's to
+  decide; until then the team confirms it on WhatsApp, as the app already says.
+- Data file is `noupdate`, so an upgrade creates the new records and leaves
+  every existing service as ops last set it.
+- faizy_core 19.0.1.29.0. Test: `TestServiceCatalogue`.
