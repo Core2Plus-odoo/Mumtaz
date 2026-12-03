@@ -1854,3 +1854,32 @@ has three steps. The details step shows where the helper will go (member, city,
 pin saved or not) with Change, or Add pin when no pin is saved; that opens the old
 step. A request for the customer themself still asks where. Also fixed: picking a
 member with no saved pin no longer keeps the previous member's pin. App only, 1.6.1.
+
+## 56. App tour walks through the real app, Urdu first (4 Dec 2026)
+
+Umer: the tour "should demonstrate app actual features like zooming respective
+feature, taking along the complete app, by default should be Urdu". The five
+slides of §51 are replaced by nine stops over the live app. Each stop opens the
+real screen (Home, Places, Care schedules, Requests, Family, Profile), dims it and
+puts a pulsing ring round the feature being described: Talk to Faizy, New request
+and the Requests, Family and Profile tabs. Screens are registered by name in
+`src/tourTargets.ts` and measured on the glass; if a part cannot be found the
+screen is shown without a ring. The voice starts in Urdu whatever the app
+language (English is one tap away); the words on screen follow the voice. Back,
+Next, Skip, mute and a step count are on the card. Nine new clips per language
+were recorded once with the assistant's voice (ElevenLabs, 1,863 credits) and
+ship inside the app, so playing the tour never calls ElevenLabs.
+
+## 57. Search box on the map pin (4 Dec 2026)
+
+Umer: "It's difficult to mark pin on this, should have text bar to write place
+and it fetch just like Google maps." Every map pin (new request, add family
+member, saved place) now has a search box above the map (`src/PinPicker.tsx`):
+type a place, area or road, pick a result, the pin jumps there and can still be
+dragged to the exact door. The app asks the Faizy server
+(`POST /api/care/geo/search`, 120 an hour per login), which asks Photon, the free
+OpenStreetMap search; the phone never talks to a third party and the provider can
+be swapped later without an app release. POST keeps typed addresses out of web
+server logs. Known limit: OpenStreetMap knows Karachi's areas, roads and
+landmarks well, but not house numbers the way Google does; Google Places would
+need a paid key and Umer's approval. faizy_website 19.0.1.41.0. App 1.6.1.

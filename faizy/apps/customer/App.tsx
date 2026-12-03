@@ -17,11 +17,12 @@ import {
 import Assistant from "./src/Assistant";
 import { assistantContext, resolveFill } from "./src/assistantLogic";
 import type { AssistantScreen, FillRequest } from "./src/assistantTypes";
-import Tour from "./src/Tour";
+import Tour, { TourScreen } from "./src/Tour";
+import { tourRef } from "./src/tourTargets";
 import { nameLabel, stateLabel } from "./src/catalog";
 import { API_BASE, ODOO_DB } from "./src/config";
 import { LatLng, mapsLink, validPin } from "./src/geo";
-import MapPicker from "./src/MapPicker";
+import PinPicker from "./src/PinPicker";
 import { errorText, fieldErrors, isRtl, Lang, strings } from "./src/i18n";
 import { IconName, iconFor, inkFor, STEPS, tintFor, toneFor } from "./src/icons";
 import { countPlaces, filterPlaces, nextDays, noFilter, Place, placeMapsLink, smartSearch, PlaceFilter, Places, PlaceService } from "./src/places";
@@ -144,6 +145,16 @@ function Main() {
     if (!tourReady) return;
     AsyncStorage.getItem(TOUR_KEY).then((seen) => { if (!seen) setTour(true); }).catch(() => {});
   }, [tourReady]);
+  // The tour opens the real screens as it goes (decision §56).
+  const tourGo = (next: TourScreen) => {
+    scroller.current?.scrollTo({ y: 0, animated: false });
+    if (next === "home") { if (screen !== "home") go("home"); }
+    else if (next === "places") openPlaces();
+    else if (next === "schedules") openSchedules();
+    else if (next === "requests") openRequests();
+    else if (next === "family") openFamily();
+    else openProfile();
+  };
   const endTour = () => { setTour(false); AsyncStorage.setItem(TOUR_KEY, "1").catch(() => {}); };
   // The optional profile. `picks` is what the customer has tapped and not yet saved.
   const [about, setAbout] = useState<About | null>(null);
@@ -697,7 +708,7 @@ function Main() {
               </View>
             </View>
             <View style={s.pad}>
-              <Pressable accessibilityRole="button" accessibilityLabel={t.newRequest} onPress={() => openNew()}
+              <Pressable ref={tourRef("new")} collapsable={false} accessibilityRole="button" accessibilityLabel={t.newRequest} onPress={() => openNew()}
                 style={({ pressed }) => [s.heroCard, row, pressed && s.pressed]}>
                 <View style={s.flex}>
                   <Text style={[s.heroCardTitle, align]}>{t.homeTitle}</Text>
@@ -738,7 +749,7 @@ function Main() {
               )}
               <Text style={[s.sectionLabel, align]}>{t.explore}</Text>
               <View style={[s.duo, rtl && s.rowRtl]}>
-                <Pressable accessibilityRole="button" accessibilityLabel={t.talk} onPress={openTalk}
+                <Pressable ref={tourRef("talk")} collapsable={false} accessibilityRole="button" accessibilityLabel={t.talk} onPress={openTalk}
                   style={({ pressed }) => [s.duoTile, s.duoNavy, pressed && s.pressed]}>
                   <View style={s.duoIcon}><Ionicons name="mic" size={22} color={color.navy} /></View>
                   <Text style={[s.duoTitle, { color: color.white }, align]} numberOfLines={2}>{t.talk}</Text>
@@ -1001,7 +1012,7 @@ function Main() {
                   {validPin(draft.pin) && <Ionicons name="checkmark-circle" size={20} color={color.ok} />}
                 </View>
                 <Text style={[s.muted, align]}>{t.pinHint}</Text>
-                <MapPicker key={draft.city.trim().toLowerCase() || "none"} pin={draft.pin} city={draft.city} moveKey={moveKey}
+                <PinPicker api={api} t={t} align={align} key={draft.city.trim().toLowerCase() || "none"} pin={draft.pin} city={draft.city} moveKey={moveKey}
                   onChange={(pin) => setDraft((current) => ({ ...current, pin }))} />
                 <Btn label={t.useMyLocation} icon="locate-outline" onPress={useMyLocation} rtl={rtl} outline />
                 {draft.member && validPin(draft.pin) && (
@@ -1270,7 +1281,7 @@ function Main() {
                   {validPin(member.pin) && <Ionicons name="checkmark-circle" size={20} color={color.ok} />}
                 </View>
                 <Text style={[s.muted, align]}>{t.pinHint}</Text>
-                <MapPicker key={"m-" + (member.city || "none")} pin={member.pin} city={member.city} moveKey={0}
+                <PinPicker api={api} t={t} align={align} key={"m-" + (member.city || "none")} pin={member.pin} city={member.city} moveKey={0}
                   onChange={(pin) => setMember((current) => ({ ...current, pin }))} />
               </View>
               <View style={[s.card, { gap: 10 }]}>
@@ -1492,7 +1503,7 @@ function Main() {
                     <Field icon="navigate-outline" label={t.placeLocality} value={place.locality} onChange={(locality) => setPlace({ ...place, locality })} align={align} rtl={rtl} />
                     <Field icon="create-outline" label={t.placeNotes} value={place.notes} onChange={(notes) => setPlace({ ...place, notes })} multiline align={align} rtl={rtl} />
                     <Text style={[s.label, align]}>{t.pinTitle}</Text>
-                    <MapPicker key="saved-place" pin={place.pin} city="Karachi" moveKey={0}
+                    <PinPicker api={api} t={t} align={align} key="saved-place" pin={place.pin} city="Karachi" moveKey={0}
                       onChange={(pin) => setPlace((current) => ({ ...current, pin }))} />
                     <Btn label={t.savePlace} icon="checkmark" onPress={savePlace} busy={busy} rtl={rtl} />
                   </View>
@@ -1523,7 +1534,7 @@ function Main() {
         </Animated.View>
       </ScrollView>
 
-      {tour && home && <Tour t={t} english={lang === "en"} onDone={endTour} />}
+      {tour && home && <Tour lang={lang} onGo={tourGo} onDone={() => { endTour(); loadHome(); }} />}
 
       {/* One conversation for the whole app: mounted here, not on the Talk
           screen, so it keeps going while the customer moves around. */}
@@ -1540,9 +1551,9 @@ function Main() {
       {tabs && (
         <View style={[s.tabs, rtl && s.rowRtl, { paddingBottom: insets.bottom }]}>
           <Tab icon="home" label={t.home} on={screen === "home"} onPress={loadHome} />
-          <Tab icon="list" label={t.requests} on={screen === "requests"} onPress={openRequests} />
-          <Tab icon="people" label={t.family} on={screen === "family"} onPress={openFamily} />
-          <Tab icon="person-circle" label={t.profile} on={screen === "profile"} onPress={openProfile} />
+          <Tab icon="list" label={t.requests} on={screen === "requests"} onPress={openRequests} tour="tab_requests" />
+          <Tab icon="people" label={t.family} on={screen === "family"} onPress={openFamily} tour="tab_family" />
+          <Tab icon="person-circle" label={t.profile} on={screen === "profile"} onPress={openProfile} tour="tab_profile" />
         </View>
       )}
     </View>
@@ -1714,9 +1725,9 @@ function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPres
   );
 }
 
-function Tab({ icon, label, on, onPress }: { icon: IconName; label: string; on: boolean; onPress: () => void }) {
+function Tab({ icon, label, on, onPress, tour }: { icon: IconName; label: string; on: boolean; onPress: () => void; tour?: string }) {
   return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} style={s.tab}>
+    <Pressable ref={tour ? tourRef(tour) : undefined} collapsable={false} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} style={s.tab}>
       <View style={[s.tabMark, on && s.tabMarkOn]} />
       <Ionicons name={on ? icon : (`${icon}-outline` as IconName)} size={24} color={on ? color.navy : color.muted} />
       <Text style={[s.tabText, on && s.tabTextOn]}>{label}</Text>

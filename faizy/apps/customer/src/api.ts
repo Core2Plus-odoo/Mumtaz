@@ -105,6 +105,7 @@ export type NewPlace = {
   kind: SavedPlace["kind"]; name: string; locality?: string; notes?: string; city: string;
   latitude?: number; longitude?: number;
 };
+export type FoundPlace = { name: string; detail: string; latitude: number; longitude: number };
 export type SignUp = { name: string; phone: string; email: string; password: string; code: string; country_code?: string };
 
 export function createApi(config: ApiConfig) {
@@ -179,6 +180,8 @@ export function createApi(config: ApiConfig) {
     deletePlace: (id: number) => call<{ ok: true }>("/api/care/about/places/" + id + "/delete", {}),
     deleteAccount: (password: string) => call<{ ok: true }>("/api/care/account/delete", { password }),
     saveProfile: (values: { name?: string; phone?: string }) => call<{ ok: true }>("/api/care/profile", values),
+    geoSearch: (q: string, near: { lat: number; lng: number }) =>
+      call<{ ok: true; places: FoundPlace[] }>("/api/care/geo/search", { q, near_lat: near.lat, near_lng: near.lng }),
     addPhone: (phone: string) => call<{ ok: true }>("/api/care/profile/phones", { phone }),
     deletePhone: (id: number) => call<{ ok: true }>("/api/care/profile/phones/" + id + "/delete", {}),
     wish: (wish: string, city: string | undefined, source: "assistant" | "app") =>
