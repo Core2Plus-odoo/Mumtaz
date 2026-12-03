@@ -685,6 +685,13 @@ class FaizyCareAPI(FaizyCustomerPortal):
                 "is_owner": me == partner,
                 "owner_name": partner.name,
             },
+            # The optional profile: how much is filled, and what filling it earns.
+            "profile": {
+                "progress": me.sudo().faizy_profile_progress,
+                "rewarded": me.sudo().faizy_profile_rewarded,
+                "reward_credits": max(int(request.env["ir.config_parameter"].sudo().get_param(
+                    "faizy.profile_reward_credits", 1) or 0), 0),
+            },
             "free_activities": partner.faizy_free_activities,
             "needs_plan": self._needs_plan(partner),
             "subscription": _subscription(partner.faizy_subscription_id),
@@ -904,6 +911,219 @@ class FaizyCareAPI(FaizyCustomerPortal):
             return request.make_json_response({"ok": False, "errors": errors}, status=400)
         if values:
             env.user.partner_id.sudo().write(values)
+        return request.make_json_response({"ok": True})
+
+    # ── About the customer (decision §50) ────────────────────────────────
+    # Sign-up asks four things. Everything else is optional, asked one
+    # question at a time, and stored on the caller's own partner: where they
+    # live, who they care for, what matters to them, their work, and whether
+    # they have property or paperwork in Pakistan. A complete profile earns
+    # free Care Credits once (system parameter faizy.profile_reward_credits,
+    # default 1). Religion, sect and income are never asked.
+    _ABOUT_MAX_PICKS = 8
+    _PLACES_MAX = 20
+    _DATES_MAX = 20
+
+    def _about_payload(self, me):
+        Option = request.env["faizy.profile.option"].sudo()
+        options = Option.search([("active", "=", True)])
+        picked = (me.faizy_cares_for_ids | me.faizy_interest_ids).ids
+
+        def group(question):
+            return [
+                {"id": o.id, "name": o.name, "icon": o.icon or None, "picked": o.id in picked}
+                for o in options.filtered(lambda o: o.question == question)
+            ]
+
+        professions = me._fields["faizy_profession"].selection
+        reward = int(request.env["ir.config_parameter"].sudo().get_param("faizy.profile_reward_credits", 1) or 0)
+        return {
+            "progress": me.faizy_profile_progress,
+            "answered": me._faizy_profile_answers(),
+            "reward_credits": max(reward, 0),
+            "rewarded": me.faizy_profile_rewarded,
+            "country_code": me.country_id.code or None,
+            "country": me.country_id.name or None,
+            "city": me.faizy_live_city or None,
+            "profession": me.faizy_profession or None,
+            "professions": [{"code": code, "name": name} for code, name in professions],
+            "has_property": me.faizy_has_property or None,
+            "cares_for": group("cares_for"),
+            "interests": group("interest"),
+            "for_you": [
+                {"id": s.id, "name": s.name, "description": s.description or None}
+                for s in me._faizy_suggested_services()[:3]
+            ],
+            "places": [self._place_row(p) for p in me.faizy_place_ids],
+            "dates": [
+                {"id": d.id, "kind": d.kind, "name": d.name, "date": fields.Date.to_string(d.date),
+                 "next_date": fields.Date.to_string(d.next_date) if d.next_date else None}
+                for d in me.faizy_date_ids
+            ],
+        }
+
+    @staticmethod
+    def _place_row(place):
+        pinned = place._has_pin()
+        return {
+            "id": place.id, "kind": place.kind, "name": place.name, "locality": place.locality or None,
+            "city": place.city, "notes": place.notes or None,
+            "latitude": place.latitude if pinned else None, "longitude": place.longitude if pinned else None,
+        }
+
+    @http.route(["/api/care/about"], type="http", auth="user", website=True, methods=["GET"], csrf=False)
+    def api_care_about(self, **kw):
+        return request.make_json_response(self._about_payload(request.env.user.partner_id.sudo()))
+
+    @http.route(["/api/care/about"], type="http", auth="user", website=True, methods=["POST"], csrf=False)
+    def api_care_about_save(self, **kw):
+        """Save any subset of the answers. Unknown keys are ignored; nothing is required."""
+        env = request.env
+        if not env["faizy.api.throttle"].sudo().allow("about", str(env.user.id), 40, 60):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        refused = _not_json()
+        if refused:
+            return refused
+        post = request.get_json_data() or {}
+        me = env.user.partner_id.sudo()
+        values, errors = {}, {}
+        if "country_code" in post:
+            country = env["res.country"].sudo().search(
+                [("code", "=", (post.get("country_code") or "").strip().upper())], limit=1)
+            if country:
+                values["country_id"] = country.id
+            else:
+                errors["country_code"] = "invalid"
+        if "city" in post:
+            values["faizy_live_city"] = (post.get("city") or "").strip()[:60] or False
+        if "profession" in post:
+            profession = post.get("profession") or False
+            if profession and profession not in dict(me._fields["faizy_profession"].selection):
+                errors["profession"] = "invalid"
+            values["faizy_profession"] = profession
+        if "has_property" in post:
+            answer = post.get("has_property")
+            if answer not in ("yes", "no", None, False, ""):
+                errors["has_property"] = "invalid"
+            values["faizy_has_property"] = answer or False
+        Option = env["faizy.profile.option"].sudo()
+        for key, field, question in (
+            ("cares_for", "faizy_cares_for_ids", "cares_for"), ("interests", "faizy_interest_ids", "interest"),
+        ):
+            if key not in post:
+                continue
+            ids = post.get(key)
+            if not isinstance(ids, list) or len(ids) > self._ABOUT_MAX_PICKS or any(not isinstance(i, int) for i in ids):
+                errors[key] = "invalid"
+                continue
+            # Only real, active answers to that question; anything else is dropped.
+            values[field] = [(6, 0, Option.search(
+                [("id", "in", ids), ("question", "=", question), ("active", "=", True)]).ids)]
+        if errors:
+            return request.make_json_response({"ok": False, "errors": errors}, status=400)
+        if values:
+            me.write(values)
+        earned = me._faizy_reward_profile()
+        return request.make_json_response({"ok": True, "earned_credits": earned, "about": self._about_payload(me)})
+
+    @http.route(["/api/care/about/places"], type="http", auth="user", website=True, methods=["POST"], csrf=False)
+    def api_care_about_place_add(self, **kw):
+        """Save a place marked on the map: a grave, a property, a house."""
+        env = request.env
+        if not env["faizy.api.throttle"].sudo().allow("about_place", str(env.user.id), 20, 60):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        refused = _not_json()
+        if refused:
+            return refused
+        post = request.get_json_data() or {}
+        me = env.user.partner_id.sudo()
+        Place = env["faizy.customer.place"].sudo()
+        if Place.search_count([("partner_id", "=", me.id)]) >= self._PLACES_MAX:
+            return request.make_json_response({"ok": False, "error": "places_full"}, status=400)
+        name = (post.get("name") or "").strip()[:80]
+        kind = post.get("kind") or "other"
+        errors = {}
+        if not name:
+            errors["name"] = "required"
+        if kind not in dict(Place._fields["kind"].selection):
+            errors["kind"] = "invalid"
+        city = self._service_city(post.get("city") or "Karachi")
+        if not city:
+            errors["city"] = "not_served"
+        values = {}
+        lat, lng = post.get("latitude"), post.get("longitude")
+        if lat is not None or lng is not None:
+            try:
+                lat, lng = float(lat), float(lng)
+                if not (-90 <= lat <= 90 and -180 <= lng <= 180) or (lat == 0 and lng == 0):
+                    raise ValueError
+                values.update(latitude=lat, longitude=lng)
+            except (TypeError, ValueError):
+                errors["location"] = "invalid"
+        if errors:
+            return request.make_json_response({"ok": False, "errors": errors}, status=400)
+        place = Place.create(dict(
+            values, partner_id=me.id, name=name, kind=kind, city=city,
+            locality=(post.get("locality") or "").strip()[:120] or False,
+            notes=(post.get("notes") or "").strip()[:500] or False,
+        ))
+        return request.make_json_response({"ok": True, "place": self._place_row(place)})
+
+    @http.route(["/api/care/about/places/<int:place_id>/delete"], type="http", auth="user", website=True,
+                methods=["POST"], csrf=False)
+    def api_care_about_place_delete(self, place_id, **kw):
+        refused = _not_json()
+        if refused:
+            return refused
+        place = request.env["faizy.customer.place"].sudo().search(
+            [("id", "=", place_id), ("partner_id", "=", request.env.user.partner_id.id)], limit=1)
+        if not place:
+            return request.make_json_response({"ok": False, "error": "not_found"}, status=404)
+        place.unlink()
+        return request.make_json_response({"ok": True})
+
+    @http.route(["/api/care/about/dates"], type="http", auth="user", website=True, methods=["POST"], csrf=False)
+    def api_care_about_date_add(self, **kw):
+        env = request.env
+        if not env["faizy.api.throttle"].sudo().allow("about_date", str(env.user.id), 20, 60):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        refused = _not_json()
+        if refused:
+            return refused
+        post = request.get_json_data() or {}
+        me = env.user.partner_id.sudo()
+        Dates = env["faizy.customer.date"].sudo()
+        if Dates.search_count([("partner_id", "=", me.id)]) >= self._DATES_MAX:
+            return request.make_json_response({"ok": False, "error": "dates_full"}, status=400)
+        name = (post.get("name") or "").strip()[:80]
+        kind = post.get("kind") or "other"
+        errors = {}
+        if not name:
+            errors["name"] = "required"
+        if kind not in dict(Dates._fields["kind"].selection):
+            errors["kind"] = "invalid"
+        try:
+            day = fields.Date.to_date(post.get("date"))
+        except (TypeError, ValueError):
+            day = None
+        if not day:
+            errors["date"] = "invalid"
+        if errors:
+            return request.make_json_response({"ok": False, "errors": errors}, status=400)
+        record = Dates.create({"partner_id": me.id, "name": name, "kind": kind, "date": day})
+        return request.make_json_response({"ok": True, "id": record.id})
+
+    @http.route(["/api/care/about/dates/<int:date_id>/delete"], type="http", auth="user", website=True,
+                methods=["POST"], csrf=False)
+    def api_care_about_date_delete(self, date_id, **kw):
+        refused = _not_json()
+        if refused:
+            return refused
+        record = request.env["faizy.customer.date"].sudo().search(
+            [("id", "=", date_id), ("partner_id", "=", request.env.user.partner_id.id)], limit=1)
+        if not record:
+            return request.make_json_response({"ok": False, "error": "not_found"}, status=404)
+        record.unlink()
         return request.make_json_response({"ok": True})
 
     # ── Account deletion ─────────────────────────────────────────────────

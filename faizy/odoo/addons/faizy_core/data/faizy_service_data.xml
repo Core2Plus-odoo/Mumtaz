@@ -282,6 +282,17 @@
         <field name="sequence">50</field>
     </record>
 
+    <!-- Umer, 4 Dec 2026 (decision §50). The customer marks the grave on the
+         map once and it is saved in their profile. No charge set here. -->
+    <record id="service_grave_visit" model="faizy.service">
+        <field name="name">Grave Visit</field>
+        <field name="code">grave_visit</field>
+        <field name="category_id" ref="cat_family"/>
+        <field name="icon">🕊️</field>
+        <field name="description">We visit the grave you mark on the map, tidy it, place flowers if you ask, and send you photos.</field>
+        <field name="sequence">48</field>
+    </record>
+
     <record id="service_flowers" model="faizy.service">
         <field name="name">Flowers &amp; Bouquets</field>
         <field name="code">flowers</field>

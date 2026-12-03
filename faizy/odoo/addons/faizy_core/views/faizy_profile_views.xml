@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_faizy_profile_option_list" model="ir.ui.view">
+        <field name="name">faizy.profile.option.list</field>
+        <field name="model">faizy.profile.option</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="question"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="icon" optional="hide"/>
+                <field name="service_ids" widget="many2many_tags"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_faizy_profile_option" model="ir.actions.act_window">
+        <field name="name">Profile Answers</field>
+        <field name="res_model">faizy.profile.option</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <record id="view_faizy_customer_date_list" model="ir.ui.view">
+        <field name="name">faizy.customer.date.list</field>
+        <field name="model">faizy.customer.date</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="next_date"/>
+                <field name="days_away" string="In (days)"/>
+                <field name="partner_id"/>
+                <field name="kind"/>
+                <field name="name"/>
+                <field name="date" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_faizy_customer_date" model="ir.actions.act_window">
+        <field name="name">Dates to Remember</field>
+        <field name="res_model">faizy.customer.date</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No dates yet</p>
+            <p>Customers add birthdays, anniversaries and days of remembrance in the app.
+               The nearest ones are at the top. Treat days of remembrance gently:
+               one quiet reminder, never a promotion.</p>
+        </field>
+    </record>
+
+    <record id="view_partner_form_faizy_profile" model="ir.ui.view">
+        <field name="name">res.partner.form.faizy.profile</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="faizy_core.view_partner_form_faizy"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='faizy']/group" position="after">
+                <group string="About this customer (told to us in the app)">
+                    <group>
+                        <field name="faizy_profile_progress" widget="progressbar"/>
+                        <field name="faizy_live_city"/>
+                        <field name="faizy_profession"/>
+                        <field name="faizy_has_property"/>
+                        <field name="faizy_profile_rewarded"/>
+                    </group>
+                    <group>
+                        <field name="faizy_cares_for_ids" widget="many2many_tags"/>
+                        <field name="faizy_interest_ids" widget="many2many_tags"/>
+                        <field name="faizy_next_offer"/>
+                    </group>
+                </group>
+                <field name="faizy_place_ids" invisible="not faizy_place_ids">
+                    <list editable="bottom">
+                        <field name="kind"/>
+                        <field name="name"/>
+                        <field name="locality"/>
+                        <field name="city"/>
+                        <field name="notes" optional="show"/>
+                        <field name="latitude" optional="hide"/>
+                        <field name="longitude" optional="hide"/>
+                        <field name="map_url" widget="url" text="Map" invisible="not map_url"/>
+                    </list>
+                </field>
+                <field name="faizy_date_ids" invisible="not faizy_date_ids">
+                    <list editable="bottom">
+                        <field name="kind"/>
+                        <field name="name"/>
+                        <field name="date"/>
+                        <field name="next_date"/>
+                    </list>
+                </field>
+            </xpath>
+        </field>
+    </record>
+</odoo>
