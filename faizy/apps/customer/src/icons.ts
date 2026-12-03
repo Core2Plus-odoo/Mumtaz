@@ -3,6 +3,8 @@
 // ERP still shows. Type-only import: this file also loads in node tests.
 import type Ionicons from "@expo/vector-icons/Ionicons";
 
+import { color, inks, tints } from "./theme.ts";
+
 export type IconName = keyof typeof Ionicons.glyphMap;
 
 const byName: Record<string, IconName> = {
@@ -52,7 +54,9 @@ const byName: Record<string, IconName> = {
 };
 
 // One soft tint per category; services take their category's tint.
-const tints = ["#fdecd0", "#e3e8f4", "#dff3e6", "#fbe3ea", "#e0eefa", "#f3ecdc"];
+export function inkFor(tint: string): string {
+  return inks[tint] ?? color.navy;
+}
 
 export function iconFor(name: string | null | undefined): IconName {
   return (name && byName[name]) || "clipboard-outline";

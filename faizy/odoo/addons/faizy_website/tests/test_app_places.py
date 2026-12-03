@@ -93,10 +93,18 @@ class TestAppPlaces(HttpCase):
         self.assertIn(self.env.ref("faizy_core.collection_winter"), soup.collection_ids)
         self.authenticate("place_cust", "place_cust")
         data = json.loads(self.url_open("/api/care/places").text)
-        self.assertEqual([o["code"] for o in data["occasions"]], ["eid", "winter", "wedding", "birthday"])
+        self.assertEqual([o["code"] for o in data["occasions"]], ["winter", "wedding", "birthday"])
         shopping = next(g for g in data["groups"] if g["service"]["name"] == "Brands & Shopping")
         khaadi = next(p for p in shopping["places"] if p["name"] == "Khaadi")
-        self.assertEqual(sorted(khaadi["occasions"]), ["eid", "winter"])
+        self.assertEqual(khaadi["occasions"], ["winter"], "Eid is out of season and hidden")
+        from datetime import timedelta
+        from odoo import fields
+        today = fields.Date.context_today(self.cust)
+        eid = self.env.ref("faizy_core.collection_eid")
+        eid.write({"published": True, "show_from": today + timedelta(days=5)})
+        self.assertNotIn("eid", [o["code"] for o in json.loads(self.url_open("/api/care/places").text)["occasions"]])
+        eid.write({"show_from": today - timedelta(days=1), "show_until": today})
+        self.assertIn("eid", [o["code"] for o in json.loads(self.url_open("/api/care/places").text)["occasions"]])
 
     def test_video_call_wish_is_recorded(self):
         self.authenticate("place_cust", "place_cust")
@@ -143,3 +151,43 @@ class TestAppPlaces(HttpCase):
         self.assertEqual(self.url_open(shop["image_url"]).status_code, 200)
         self.assertEqual(self.url_open("/api/care/places/%s/image" % self.hidden.id).status_code, 404)
         self.assertEqual(self.url_open("/api/care/places/%s/image" % self.no_pin.id).status_code, 404)
+
+    def test_a_date_and_a_repeat_wish_are_recorded(self):
+        from datetime import timedelta
+        from odoo import fields
+        self.authenticate("place_cust", "place_cust")
+        day = fields.Date.context_today(self.cust) + timedelta(days=3)
+        status, data = self._request(scheduled_date=str(day), repeat="weekly", client_request_id="place-when")
+        self.assertEqual(status, 200, data)
+        order = self.env["faizy.order"].browse(data["order"]["id"])
+        self.assertEqual((order.scheduled_date.date(), order.repeat_wish), (day, "weekly"))
+        self.assertEqual(data["order"]["repeat"], "weekly")
+        self.assertFalse(order.is_recurring, "a wish, not an automatic repeat")
+        self.assertEqual(order.state, "pending")
+        status, data = self._request(repeat="hourly", client_request_id="place-when-bad")
+        self.assertFalse(self.env["faizy.order"].browse(data["order"]["id"]).repeat_wish)
+
+    def test_care_schedule_runs_only_once_operations_confirm(self):
+        from datetime import timedelta
+        from odoo import fields
+        from odoo.exceptions import UserError
+        self.authenticate("place_cust", "place_cust")
+        day = fields.Date.context_today(self.cust) + timedelta(days=2)
+        status, data = self._request(scheduled_date=str(day), repeat="monthly", client_request_id="sched-1")
+        order = self.env["faizy.order"].browse(data["order"]["id"])
+        self._request(client_request_id="sched-none")
+        rows = json.loads(self.url_open("/api/care/schedules").text)["schedules"]
+        self.assertEqual([(r["id"], r["repeat"], r["status"], r["next_date"]) for r in rows],
+                         [(order.id, "monthly", "pending", None)])
+        order.action_confirm_repeat()
+        self.assertTrue(order.is_recurring)
+        rows = json.loads(self.url_open("/api/care/schedules").text)["schedules"]
+        self.assertEqual(rows[0]["status"], "active")
+        self.assertEqual(rows[0]["next_date"], str(fields.Date.add(day, months=1)))
+        plain = self.env["faizy.order"].search(
+            [("partner_id", "=", self.cust.partner_id.id), ("repeat_wish", "=", False)], limit=1)
+        with self.assertRaises(UserError):
+            plain.action_confirm_repeat()
+        other = mail_new_test_user(self.env, login="sched_other", name="SYNTHETIC Other", groups="base.group_portal")
+        self.authenticate("sched_other", "sched_other")
+        self.assertEqual(json.loads(self.url_open("/api/care/schedules").text)["schedules"], [], other.name)

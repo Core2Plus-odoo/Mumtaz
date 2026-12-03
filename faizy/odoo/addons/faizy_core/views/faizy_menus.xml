@@ -73,6 +73,8 @@
               parent="menu_faizy_config" action="action_faizy_service" sequence="20"/>
     <menuitem id="menu_faizy_places" name="Places to Order From"
               parent="menu_faizy_config" action="action_faizy_place" sequence="25"/>
+    <menuitem id="menu_faizy_place_collections" name="Shopping Occasions"
+              parent="menu_faizy_config" action="action_faizy_place_collection" sequence="26"/>
     <menuitem id="menu_faizy_areas" name="Coverage Areas"
               parent="menu_faizy_config" action="action_faizy_area" sequence="30"/>
     <menuitem id="menu_faizy_sample_data" name="Sample Data"

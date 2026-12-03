@@ -437,6 +437,8 @@ class FaizyCustomerPortal(CustomerPortal):
             values.update(place._pickup_values())
         if post.get("video_call"):
             values["wants_video_call"] = True
+        if post.get("repeat") in ("weekly", "monthly"):
+            values["repeat_wish"] = post["repeat"]
         try:
             # A savepoint, so losing a race to the unique constraint rolls back
             # only this insert and the request can return the winner.
