@@ -2,7 +2,7 @@
   "expo": {
     "name": "FAIZY",
     "slug": "faizy-customer",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/faizy-logo.png",
     "userInterfaceStyle": "light",
@@ -26,7 +26,7 @@
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.RECORD_AUDIO"
       ],
-      "versionCode": 3,
+      "versionCode": 4,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.CAMERA",
