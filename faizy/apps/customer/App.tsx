@@ -16,7 +16,7 @@ import {
 } from "./src/api";
 import Assistant from "./src/Assistant";
 import { assistantContext, resolveFill } from "./src/assistantLogic";
-import type { FillRequest } from "./src/assistantTypes";
+import type { AssistantScreen, FillRequest } from "./src/assistantTypes";
 import { nameLabel, stateLabel } from "./src/catalog";
 import { API_BASE, ODOO_DB } from "./src/config";
 import { LatLng, mapsLink, validPin } from "./src/geo";
@@ -121,6 +121,10 @@ function Main() {
   const [profileForm, setProfileForm] = useState({ name: "", phone: "" });
   const [info, setInfo] = useState("");
   const [invite, setInvite] = useState<{ id: number; email: string } | null>(null);
+  // The assistant listens and speaks in Urdu unless the customer asks for
+  // English, whatever language the app's screens are in: most customers read
+  // English and speak Urdu.
+  const [talkEnglish, setTalkEnglish] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
   const [citiesSoon, setCitiesSoon] = useState<string[]>([]);
   const [places, setPlaces] = useState<Places | null>(null);
@@ -374,14 +378,29 @@ function Main() {
   });
 
   const allServices = useMemo(() => categories.flatMap((c) => c.services), [categories]);
-  const context = useMemo(
-    () => assistantContext(home?.partner.first_name ?? "", allServices, home?.family ?? [], Boolean(home?.needs_plan)),
-    [home, allServices],
-  );
+  const context = useMemo(() => {
+    const base = assistantContext(home?.partner.first_name ?? "", allServices, home?.family ?? [], Boolean(home?.needs_plan));
+    if (!home) return base;
+    // What the assistant needs to guide and to suggest honestly: the plan
+    // and the Care Credits left. No prices, no contact details.
+    const sub = home.subscription;
+    const credits = (sub ? sub.activities_remaining : 0) + (home.free_activities ?? 0);
+    return [
+      base,
+      "Plan: " + (sub ? sub.plan : "none yet"),
+      "Care Credits left: " + credits,
+      "Open requests: " + home.open_count,
+    ].join("\n");
+  }, [home, allServices]);
 
-  const assistantOpen = (target: "home" | "requests" | "family" | "add_family") => {
+  const assistantOpen = (target: AssistantScreen) => {
     if (target === "requests") openRequests();
-    else if (target === "family" || target === "add_family") openFamily();
+    else if (target === "family") openFamily();
+    else if (target === "add_family") openAddFamily();
+    else if (target === "new_request") openNew();
+    else if (target === "places") openPlaces();
+    else if (target === "schedules") openSchedules();
+    else if (target === "profile") openProfile();
     else loadHome();
   };
 
@@ -677,10 +696,7 @@ function Main() {
                 <View style={s.agentBadge}><Image source={logo} style={s.agentBadgeImg} accessibilityLabel="Faizy logo" /></View>
               </View>
               <Notice text={error} rtl={rtl} />
-              <View style={[s.card, { alignSelf: "stretch" }]}>
-                <Assistant api={api} t={t} lang={lang} context={context} onOpenScreen={assistantOpen}
-                  onFillRequest={assistantFill} onError={(code) => setError(errorText(t, code))} />
-              </View>
+              <LinkBtn small label={talkEnglish ? t.speakUrdu : t.speakEnglish} onPress={() => setTalkEnglish(!talkEnglish)} />
               <LinkBtn label={t.newRequest} onPress={() => openNew()} />
             </View>
           </>
@@ -1268,6 +1284,16 @@ function Main() {
         </Animated.View>
       </ScrollView>
 
+      {/* One conversation for the whole app: mounted here, not on the Talk
+          screen, so it keeps going while the customer moves around. */}
+      {home && (
+        <View style={screen === "talk" ? s.talkDock : undefined}>
+          <Assistant key={talkEnglish ? "en" : "ur"} api={api} t={t} lang={talkEnglish ? "en" : "ur"} context={context}
+            compact={screen !== "talk"} where={screen} onReturn={() => setScreen("talk")} onOpenScreen={assistantOpen}
+            onFillRequest={assistantFill} onError={(code) => setError(errorText(t, code))} />
+        </View>
+      )}
+
       {actionBar && <View style={[s.actionBar, { paddingBottom: 12 + insets.bottom }]}>{actionBar}</View>}
 
       {tabs && (
@@ -1686,6 +1712,7 @@ const s = StyleSheet.create({
   segTextOn: { color: color.white },
   segTextOnDark: { color: color.navy },
 
+  talkDock: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line },
   actionBar: { paddingHorizontal: 20, paddingTop: 12, backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line },
   homeBar: { backgroundColor: color.navy, paddingHorizontal: 20, paddingBottom: 24, gap: 12, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, overflow: "hidden" },
   placesCard: { borderColor: color.peachLine, backgroundColor: color.peachPaper },
