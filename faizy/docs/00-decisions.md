@@ -1588,3 +1588,14 @@ exchange rates are "coming soon".
     (`GET /api/care/schedules`). A repeat runs only after operations press
     "Confirm the repeat" on the order, which switches on the standard
     recurrence; until then it shows as waiting.
+
+## 40. The plan unit is a "Care Credit" (4 Dec 2026)
+
+Umer chose the name. Wording only: every customer- and staff-facing "activity"
+(app, portal, website, ERP labels, invoice lines, plan features) now reads
+Care Credit. Field and model names are unchanged. Metering is unchanged: a
+credit is used when operations confirm the booking, free credits first,
+Emergency Response exempt. A migration renames the plan features and billing
+product on a running database, leaving hand-edited text alone.
+faizy_core 19.0.1.33.0, faizy_website 19.0.1.35.0. Urdu: کیئر کریڈٹس (draft,
+pending Mashood's review).

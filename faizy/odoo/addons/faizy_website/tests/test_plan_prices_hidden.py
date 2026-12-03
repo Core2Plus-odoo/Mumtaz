@@ -27,14 +27,14 @@ class TestPlanPricesHidden(HttpCase):
         self.assertFalse(self.env["faizy.plan"].prices_public())
         for url in ("/", "/pricing", "/start?plan=standard"):
             body = self._body(url)
-            for forbidden in ("1,999", "per month", "Extra activities", "activities a month", "Show prices in"):
+            for forbidden in ("1,999", "per month", "Extra Care Credits", "Care Credits a month", "Show prices in"):
                 self.assertNotIn(forbidden, body, f"{forbidden!r} on {url}")
         self.assertIn("Price confirmed with you on WhatsApp", self._body("/pricing"))
 
     def test_plan_lines_with_numbers_are_hidden_but_the_rest_stay(self):
         plan = self.env.ref("faizy_core.plan_lite")
         names = plan.public_features().mapped("name")
-        self.assertNotIn("10 activities a month", names)
+        self.assertNotIn("10 Care Credits a month", names)
         self.assertNotIn("Up to 2 family members", names)
         self.assertIn("WhatsApp booking and updates", names)
 
@@ -48,7 +48,7 @@ class TestPlanPricesHidden(HttpCase):
         self.assertTrue(self.env["faizy.plan"].prices_public())
         body = self._body("/pricing")
         self.assertIn("per month", body)
-        self.assertIn("activities a month", self.env.ref("faizy_core.plan_lite").public_features().mapped("name")[0])
+        self.assertIn("Care Credits a month", self.env.ref("faizy_core.plan_lite").public_features().mapped("name")[0])
 
     def test_migration_removes_the_platform_fee_text_only_when_unedited(self):
         spec = importlib.util.spec_from_file_location("faizy_service_migration", os.path.abspath(MIGRATION))

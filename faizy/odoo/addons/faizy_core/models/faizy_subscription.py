@@ -93,14 +93,14 @@ class FaizySubscription(models.Model):
     # NOT `activity_ids` — that name belongs to mail.activity.mixin, and
     # shadowing it breaks the mixin's related fields (activity_type_id and
     # friends resolve through it), which fails the registry at install time.
-    # "care activity" is also the customer-facing term, so this reads better.
+    # "Care Credit" is also the customer-facing term, so this reads better.
     care_activity_ids = fields.One2many("faizy.activity.log", "subscription_id")
 
     invoice_ids = fields.Many2many("account.move", string="Invoices", copy=False)
     invoice_count = fields.Integer(compute="_compute_invoice_count")
 
     _sql_activities_positive = models.Constraint(
-        "CHECK (activities_used >= 0)", "Activities used cannot be negative."
+        "CHECK (activities_used >= 0)", "Care Credits used cannot be negative."
     )
 
     @api.depends("activities_included", "activities_used")
@@ -195,7 +195,7 @@ class FaizySubscription(models.Model):
     # ── The meter ────────────────────────────────────────────────────────
 
     def consume_activity(self, order=None):
-        """Spend one care activity and record where it came from.
+        """Spend one Care Credit and record where it came from.
 
         Consumption order is: the customer's free grant, then the plan's monthly
         allowance, then overage. Returns the source so the caller can tell the
@@ -277,7 +277,7 @@ class FaizySubscription(models.Model):
             if not plan.overage_product_id:
                 raise UserError(
                     self.env._(
-                        "Plan %(plan)s billed %(n)s extra activities but has no "
+                        "Plan %(plan)s billed %(n)s extra Care Credits but has no "
                         "overage product set.",
                         plan=plan.name,
                         n=overage_count,
@@ -290,7 +290,7 @@ class FaizySubscription(models.Model):
                     {
                         "product_id": plan.overage_product_id.id,
                         "name": self.env._(
-                            "Additional care activities (%(n)s)", n=overage_count
+                            "Additional Care Credits (%(n)s)", n=overage_count
                         ),
                         "quantity": overage_count,
                         "price_unit": overage_price,
@@ -375,7 +375,7 @@ class FaizySubscription(models.Model):
         )
         self.message_post(
             body=self.env._(
-                "Invoice %(inv)s raised. %(n)s activity overage billed.",
+                "Invoice %(inv)s raised. %(n)s Care Credit overage billed.",
                 inv=invoice.name,
                 n=overage,
             )
@@ -450,14 +450,14 @@ class FaizySubscription(models.Model):
 
 
 class FaizyActivityLog(models.Model):
-    """Append-only record of every care activity consumed.
+    """Append-only record of every Care Credit consumed.
 
     This is the audit trail behind each invoice line. Nothing rewrites these
     rows — if a correction is needed, add another row.
     """
 
     _name = "faizy.activity.log"
-    _description = "Faizy Activity Log"
+    _description = "Faizy Care Credit Log"
     _order = "create_date desc"
 
     subscription_id = fields.Many2one("faizy.subscription", ondelete="set null", index=True)
