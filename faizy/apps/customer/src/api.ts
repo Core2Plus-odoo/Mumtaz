@@ -43,6 +43,8 @@ export type Home = {
   cities?: string[]; cities_soon?: string[];
   household?: { is_owner: boolean; owner_name: string };
   profile?: { progress: number; rewarded: boolean; reward_credits: number };
+  /** False until this person has been shown the app tour. Missing on an older server. */
+  tour_seen?: boolean;
 };
 export type Plan = {
   id: number; code: string; name: string; description: string | null; features: string[];
@@ -182,6 +184,7 @@ export function createApi(config: ApiConfig) {
     saveProfile: (values: { name?: string; phone?: string }) => call<{ ok: true }>("/api/care/profile", values),
     geoSearch: (q: string, near: { lat: number; lng: number }) =>
       call<{ ok: true; places: FoundPlace[] }>("/api/care/geo/search", { q, near_lat: near.lat, near_lng: near.lng }),
+    tourSeen: () => call<{ ok: true }>("/api/care/tour/seen", {}),
     addPhone: (phone: string) => call<{ ok: true }>("/api/care/profile/phones", { phone }),
     deletePhone: (id: number) => call<{ ok: true }>("/api/care/profile/phones/" + id + "/delete", {}),
     wish: (wish: string, city: string | undefined, source: "assistant" | "app") =>

@@ -1883,3 +1883,14 @@ be swapped later without an app release. POST keeps typed addresses out of web
 server logs. Known limit: OpenStreetMap knows Karachi's areas, roads and
 landmarks well, but not house numbers the way Google does; Google Places would
 need a paid key and Umer's approval. faizy_website 19.0.1.41.0. App 1.6.1.
+
+## 58. The app tour plays once per person (4 Dec 2026)
+
+Umer: "this should be one time only when user sign on for first time only". The
+tour was remembered per phone (`AsyncStorage`), so a reinstall or a second phone
+played it again. It is now remembered per person on the server:
+`res.partner.faizy_tour_seen`, returned by `/api/care/home` as `tour_seen` and set
+by `POST /api/care/tour/seen` when the tour ends or is skipped. Each family login
+sees it once. An older server that does not send the flag falls back to the
+phone's own memory. "Play the app tour" on Home still replays it on request.
+faizy_core 19.0.1.39.0.

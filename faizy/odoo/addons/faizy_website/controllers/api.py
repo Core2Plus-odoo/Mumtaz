@@ -689,6 +689,8 @@ class FaizyCareAPI(FaizyCustomerPortal):
                 "is_owner": me == partner,
                 "owner_name": partner.name,
             },
+            # The app tour plays once per person, at their first sign-in (decision §58).
+            "tour_seen": me.sudo().faizy_tour_seen,
             # The optional profile: how much is filled, and what filling it earns.
             "profile": {
                 "progress": me.sudo().faizy_profile_progress,
@@ -1008,6 +1010,14 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "city": (post.get("city") or "").strip()[:60] or False,
             "source": source,
         })
+        return request.make_json_response({"ok": True})
+
+    @http.route(["/api/care/tour/seen"], type="http", auth="user", website=True, methods=["POST"], csrf=False)
+    def api_care_tour_seen(self, **kw):
+        refused = _not_json()
+        if refused:
+            return refused
+        request.env.user.partner_id.sudo().faizy_tour_seen = True
         return request.make_json_response({"ok": True})
 
     # ── Place search for the map pin (decision §57) ─────────────────────

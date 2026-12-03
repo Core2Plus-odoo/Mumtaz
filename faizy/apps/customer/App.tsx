@@ -140,11 +140,16 @@ function Main() {
   const [talkEnglish, setTalkEnglish] = useState(false);
   // The spoken tour plays once, the first time this phone reaches Home.
   const [tour, setTour] = useState(false);
+  // The tour plays once per person, at their first sign-in: the server remembers
+  // it, so a new phone or a reinstall does not play it again (decision §58). A
+  // server that does not say (older version) falls back to this phone's memory.
+  const tourSeen = home?.tour_seen;
   const tourReady = Boolean(home);
   useEffect(() => {
     if (!tourReady) return;
-    AsyncStorage.getItem(TOUR_KEY).then((seen) => { if (!seen) setTour(true); }).catch(() => {});
-  }, [tourReady]);
+    if (tourSeen === false) setTour(true);
+    else if (tourSeen === undefined) AsyncStorage.getItem(TOUR_KEY).then((seen) => { if (!seen) setTour(true); }).catch(() => {});
+  }, [tourReady]); // eslint-disable-line react-hooks/exhaustive-deps
   // The tour opens the real screens as it goes (decision §56).
   const tourGo = (next: TourScreen) => {
     scroller.current?.scrollTo({ y: 0, animated: false });
@@ -155,7 +160,11 @@ function Main() {
     else if (next === "family") openFamily();
     else openProfile();
   };
-  const endTour = () => { setTour(false); AsyncStorage.setItem(TOUR_KEY, "1").catch(() => {}); };
+  const endTour = () => {
+    setTour(false);
+    AsyncStorage.setItem(TOUR_KEY, "1").catch(() => {});
+    api.tourSeen().catch(() => {});
+  };
   // The optional profile. `picks` is what the customer has tapped and not yet saved.
   const [about, setAbout] = useState<About | null>(null);
   const [picks, setPicks] = useState<{ country: string; city: string; work: string; property: "" | "yes" | "no"; cares: number[]; interests: number[] }>(
