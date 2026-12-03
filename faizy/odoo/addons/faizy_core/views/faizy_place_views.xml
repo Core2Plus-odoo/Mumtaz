@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_faizy_place_list" model="ir.ui.view">
+        <field name="name">faizy.place.list</field>
+        <field name="model">faizy.place</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="service_id"/>
+                <field name="area"/>
+                <field name="city"/>
+                <field name="speciality"/>
+                <field name="collection_ids" widget="many2many_tags"/>
+                <field name="phone"/>
+                <field name="contact_name" optional="show"/>
+                <field name="vendor_id" optional="hide"/>
+                <field name="latitude" optional="show"/>
+                <field name="longitude" optional="show"/>
+                <field name="map_url" widget="url" text="Map" optional="show"/>
+                <field name="order_count" string="Orders"/>
+                <field name="published" widget="boolean_toggle"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_faizy_place_search" model="ir.ui.view">
+        <field name="name">faizy.place.search</field>
+        <field name="model">faizy.place</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="area"/>
+                <field name="service_id"/>
+                <field name="collection_ids"/>
+                <filter name="no_pin" string="No map pin" domain="[('latitude', '=', 0), ('longitude', '=', 0)]"/>
+                <filter name="hidden" string="Hidden from the app" domain="[('published', '=', False)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="by_service" string="Shown under" context="{'group_by': 'service_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_faizy_place" model="ir.actions.act_window">
+        <field name="name">Places to Order From</field>
+        <field name="res_model">faizy.place</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_by_service': 1}</field>
+    </record>
+
+    <record id="view_faizy_vendor_contact_list" model="ir.ui.view">
+        <field name="name">faizy.vendor.contact.list</field>
+        <field name="model">faizy.vendor.contact</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" decoration-danger="priority == '1' and state in ('to_contact', 'no_answer')"
+                  decoration-muted="state in ('confirmed', 'unavailable')">
+                <field name="priority" column_invisible="True"/>
+                <field name="create_date" string="Queued" widget="datetime" readonly="1"/>
+                <field name="order_id"/>
+                <field name="place_id"/>
+                <field name="partner_id" optional="show"/>
+                <field name="vendor_type" optional="hide"/>
+                <field name="service_id"/>
+                <field name="kind"/>
+                <field name="phone" widget="phone"/>
+                <field name="contact_name" optional="show"/>
+                <field name="wants_video_call" string="Video call" optional="show"/>
+                <field name="note"/>
+                <field name="attempts"/>
+                <field name="last_attempt" optional="hide"/>
+                <field name="user_id" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'confirmed'"
+                       decoration-warning="state == 'no_answer'" decoration-danger="state == 'unavailable'"/>
+                <button name="action_confirmed" type="object" string="Confirmed" class="btn-link"
+                        invisible="state in ('confirmed', 'unavailable')"/>
+                <button name="action_no_answer" type="object" string="No answer" class="btn-link"
+                        invisible="state in ('confirmed', 'unavailable')"/>
+                <button name="action_unavailable" type="object" string="Not available" class="btn-link"
+                        invisible="state in ('confirmed', 'unavailable')"/>
+                <button name="action_reopen" type="object" string="Reopen" class="btn-link"
+                        invisible="state not in ('confirmed', 'unavailable')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_faizy_vendor_contact_search" model="ir.ui.view">
+        <field name="name">faizy.vendor.contact.search</field>
+        <field name="model">faizy.vendor.contact</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="order_id"/>
+                <field name="place_id"/>
+                <field name="partner_id"/>
+                <filter name="open" string="To do" domain="[('state', 'in', ('to_contact', 'no_answer'))]"/>
+                <filter name="urgent" string="Urgent" domain="[('priority', '=', '1')]"/>
+                <filter name="mine" string="Mine" domain="[('user_id', '=', uid)]"/>
+                <filter name="video" string="Video call wanted" domain="[('order_id.wants_video_call', '=', True)]"/>
+                <group>
+                    <filter name="by_service" string="Service" context="{'group_by': 'service_id'}"/>
+                    <filter name="by_type" string="Vendor type" context="{'group_by': 'vendor_type'}"/>
+                    <filter name="by_kind" string="Why" context="{'group_by': 'kind'}"/>
+                    <filter name="by_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_faizy_vendor_contact" model="ir.actions.act_window">
+        <field name="name">Vendor Contact Queue</field>
+        <field name="res_model">faizy.vendor.contact</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No calls waiting</p>
+            <p>An order from a named shop lands here automatically. Add a line for any other vendor you need to call.</p>
+        </field>
+    </record>
+</odoo>

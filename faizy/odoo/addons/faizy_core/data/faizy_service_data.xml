@@ -272,6 +272,16 @@
         <field name="sequence">49</field>
     </record>
 
+    <record id="service_shopping" model="faizy.service">
+        <field name="name">Brands &amp; Shopping</field>
+        <field name="code">shopping</field>
+        <field name="category_id" ref="cat_favourites"/>
+        <field name="icon">🛍️</field>
+        <field name="price_unit">+ items</field>
+        <field name="description">Clothes, shoes and gifts from the brand, mall or market you name. Choose on a video call from the shop if you like; you get the receipt.</field>
+        <field name="sequence">50</field>
+    </record>
+
     <record id="service_flowers" model="faizy.service">
         <field name="name">Flowers &amp; Bouquets</field>
         <field name="code">flowers</field>

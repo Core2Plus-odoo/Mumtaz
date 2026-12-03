@@ -32,6 +32,7 @@ const byName: Record<string, IconName> = {
   "Mithai & Sweets": "ice-cream-outline",
   "Bakery & Cakes": "cafe-outline",
   "Nimco & Dry Fruits": "nutrition-outline",
+  "Brands & Shopping": "bag-handle-outline",
   "Property & Errands": "business-outline",
   "Property Visits": "home-outline",
   "Court & Legal Visits": "briefcase-outline",

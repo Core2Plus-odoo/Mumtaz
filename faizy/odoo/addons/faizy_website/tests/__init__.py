@@ -8,3 +8,4 @@ from . import test_app_signup
 from . import test_app_assistant
 from . import test_location_pin
 from . import test_app_family
+from . import test_app_places

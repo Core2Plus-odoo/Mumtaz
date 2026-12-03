@@ -1498,3 +1498,39 @@ Service needs a paid map token), so this is a small add-on in `faizy_core`.
   `faizy.route_stop_minutes`. Orders without a pin are listed, not guessed.
 - faizy_core 19.0.1.30.0. Tests: `TestRoutePlanner` (5). Upgrade from the live
   release branch: 108 tests, 0 failed.
+
+## 38. Places to order from, occasions, video call, vendor contact queue (3 Dec 2026)
+
+Umer: FAIZY is to be a super app. The customer can be anywhere in the world;
+the family is in Karachi, with Lahore and Islamabad coming soon. Customers
+should browse the shops and brands FAIZY can buy from (Eid, winter and other
+occasions), be taken on a video call from the shop, and get proof of purchase.
+Operations need vendors categorised and a queue of vendors to contact.
+
+- **`faizy.place`**: a directory of shops, brands, malls and markets, each under
+  a service, with area, what it is known for, and occasions
+  (`faizy.place.collection`: Eid, Winter, Weddings, Birthdays & Gifts). Seeded
+  with 46 well-known Karachi names. **A directory, not partners**: no logos,
+  prices, hours or pins in the seed; the app says so. Staff-only fields: phone,
+  who to ask for, linked vendor record. Configuration → Places to Order From.
+- New service **Brands & Shopping** under Karachi Favourites (no charge set).
+- **App**: "Karachi Favourites" screen with search, occasion chips and kind
+  chips; "Order from here" opens the request with the shop attached. Cities:
+  served ones selectable, **coming-soon ones shown but not bookable**
+  (`faizy.coming_soon_cities`, default "Lahore, Islamabad"; a city drops off
+  the list once it is in `faizy.service_cities`). App 1.1.0, versionCode 2.
+- **Video call from the shop**: a switch on a request from a place
+  (`faizy.order.wants_video_call`). It records the wish; a person makes the
+  call on WhatsApp, 10:00–21:00 Karachi. Nothing is automated.
+- **Proof of purchase**: unchanged, the existing evidence gate (receipt photo
+  when money is spent, reviewed before the customer sees it).
+- **Vendor Contact Queue** (`faizy.vendor.contact`, Operations menu): an order
+  from a named place queues a call automatically (check availability and
+  price). Urgent first, then oldest. Outcomes: confirmed, not available, no
+  answer (stays queued, attempt counted). Lines can be added by hand for any
+  vendor. Vendor types extended: food, sweets/bakery, clothing, market/mall,
+  flowers/gifts, household help, documents agent.
+- API: `GET /api/care/places`; `place_id` and `video_call` on a request;
+  `cities_soon` on home and request options. A place's phone never reaches
+  the app; a hidden or archived place cannot be ordered from.
+- faizy_core 19.0.1.31.0, faizy_website 19.0.1.33.0.
