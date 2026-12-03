@@ -1,6 +1,6 @@
 """Where work enters and leaves, and the activity it creates or closes.
 
-Routing table: FAIZY HQ05 §4.1 (R1–R8, R10) and, since 19.0.1.4.0, leads
+Routing table: Faizy HQ05 §4.1 (R1–R8, R10) and, since 19.0.1.4.0, leads
 (R13, §25): a CRM lead is a work item for its salesperson. Every hook is a
 side effect: a routing failure is logged and never blocks the business action
 itself.
@@ -25,7 +25,7 @@ def _safe(fn, what, record):
     try:
         fn()
     except Exception:  # noqa: BLE001 - routing must never block the real action
-        _logger.exception('FAIZY routing failed (%s) for %s', what, record)
+        _logger.exception('Faizy routing failed (%s) for %s', what, record)
 
 
 class FaizyAIDraftRouting(models.Model):
@@ -219,7 +219,7 @@ class CrmLeadRouting(models.Model):
 
     Assignment is the standard Salesperson field, nothing else. A lead that
     arrives with no salesperson, or one owned by an AI agent or a portal user,
-    goes to the customer-care role holder. The open FAIZY activities follow
+    goes to the customer-care role holder. The open Faizy activities follow
     the salesperson when the lead is reassigned, so "my leads" and "my work
     today" always agree.
     """

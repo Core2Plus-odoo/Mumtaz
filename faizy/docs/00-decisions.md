@@ -1633,3 +1633,23 @@ drop out of the top bar by themselves. Daily screens: Orders, Vendor Contact
 Queue, Route Planner. Any menu can be switched back on under Settings >
 Technical > Menu Items. Left alone pending Umer's word: Document Vault and
 Applications. faizy_core 19.0.1.34.0.
+
+## 43. Morning summary email sender (4 Dec 2026)
+
+Found on production while checking a forgotten-password report: 32 "FAIZY:
+your work today" emails had failed, because the cron runs as OdooBot and the
+mail provider refuses odoobot@example.com as a sender. The summary is now sent
+from the company address. Users set to "Handle in Odoo" still get it in the
+Inbox only. faizy_ai 19.0.1.5.1 on main; the same two-line fix is on the
+release branch as 19.0.1.3.1, because production runs faizy_ai 1.3.
+
+## 44. The brand is written "Faizy" (4 Dec 2026)
+
+Umer: always write Faizy, not FAIZY. Every display text in the app, website,
+emails and ERP labels now says Faizy; the app's name on the phone too. The
+logo image is untouched. Identifiers (FAIZY_SERVICES, FAIZY_ROLES) and the
+FAIZY_SPEC.md references stay. Migrations fix the stored names an upgrade
+leaves alone (activity types, scheduled jobs, one service description).
+faizy_core 19.0.1.35.0, faizy_website 19.0.1.37.0, faizy_ai 19.0.1.5.2 on main
+and 19.0.1.3.2 on the release branch, app 1.3.1 (versionCode 5). Older
+entries in this log keep the spelling they were written with.

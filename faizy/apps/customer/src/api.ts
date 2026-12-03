@@ -1,4 +1,4 @@
-// Client for the FAIZY ERP (Odoo). The app has no backend of its own:
+// Client for the Faizy ERP (Odoo). The app has no backend of its own:
 // every call goes to the same JSON routes the web portal uses
 // (faizy_website/controllers/api.py). Auth is Odoo's session cookie.
 

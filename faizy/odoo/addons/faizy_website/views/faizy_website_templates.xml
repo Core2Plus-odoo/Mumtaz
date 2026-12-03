@@ -70,7 +70,7 @@
 
             <div id="wrap" class="faizy-page">
 
-                <!-- ── Hero (FAIZY 2.0) ───────────────────────────────── -->
+                <!-- ── Hero (Faizy 2.0) ───────────────────────────────── -->
                 <section class="fz2-hero">
                     <div class="container position-relative">
                         <div class="row align-items-center g-5">
@@ -78,7 +78,7 @@
                                 <span class="fz2-kick"><i/>Karachi · WhatsApp-first</span>
                                 <h1 class="fz2-h1 mt-3 mb-3">You are far away.<br/>Worry does not have to be alone.</h1>
                                 <p class="fz2-lead mb-4">
-                                    FAIZY is the on-the-ground support for your family and everyday
+                                    Faizy is the on-the-ground support for your family and everyday
                                     needs in Karachi. Ask on WhatsApp, a person does it, and you see
                                     the proof.
                                 </p>
@@ -95,10 +95,10 @@
                                 <div class="fz2-arch">
                                     <div class="fz2-frame">
                                         <img src="/faizy_website/static/src/img/agent-hero.jpg"
-                                             alt="FAIZY Agent in a navy polo with the gold F emblem"
+                                             alt="Faizy Agent in a navy polo with the gold F emblem"
                                              width="360" height="540" fetchpriority="high"/>
                                     </div>
-                                    <span class="fz2-tag">FAIZY Agent · illustrative character</span>
+                                    <span class="fz2-tag">Faizy Agent · illustrative character</span>
                                 </div>
                             </div>
                         </div>
@@ -763,7 +763,7 @@
                                     <li><a href="#whatsapp">WhatsApp and Meta</a></li>
                                     <li><a href="#payments">Payments</a></li>
                                     <li><a href="#keep">How long we keep it</a></li>
-                                    <li><a href="#app">The FAIZY app</a></li>
+                                    <li><a href="#app">The Faizy app</a></li>
                                     <li><a href="#rights">Your choices</a></li>
                                     <li><a href="#changes">Changes</a></li>
                                     <li><a href="#contact">Contacting us</a></li>
@@ -922,7 +922,7 @@
                                 </table>
                             </div>
 
-                            <h2 id="app">The FAIZY app</h2>
+                            <h2 id="app">The Faizy app</h2>
                             <p class="fz-legal-plain">
                                 The app uses the same account and the same records as
                                 WhatsApp and this website. It adds three things.
@@ -932,7 +932,7 @@
                                     "Use my current location", the app reads your phone's location
                                     once to place the map pin. Otherwise you place the pin yourself.
                                     We store only the pin you send, on that request or family member.</li>
-                                <li><strong>Microphone, only while you talk to FAIZY.</strong> The
+                                <li><strong>Microphone, only while you talk to Faizy.</strong> The
                                     speaking assistant hears you only after you tap Start talking,
                                     and stops when you tap End. Speech is processed by our voice
                                     provider, ElevenLabs, to understand and answer you. The assistant
@@ -1662,18 +1662,18 @@
     <template id="delete_account" name="Faizy — Delete your account">
         <t t-call="website.layout">
             <t t-set="additional_title">Delete your account</t>
-            <t t-set="website_meta_description">How to delete your FAIZY account and what happens to your information.</t>
+            <t t-set="website_meta_description">How to delete your Faizy account and what happens to your information.</t>
             <div id="wrap" class="faizy-page">
                 <section class="fz-hero" style="padding-bottom: clamp(1.25rem, 3vw, 2rem);">
                     <div class="container text-center position-relative">
-                        <p class="fz-eyebrow mb-2">FAIZY account</p>
-                        <h1 class="mb-3">Delete your FAIZY account</h1>
+                        <p class="fz-eyebrow mb-2">Faizy account</p>
+                        <h1 class="mb-3">Delete your Faizy account</h1>
                     </div>
                 </section>
                 <section class="fz-section fz-section--tight">
                     <div class="container">
                         <div class="fz-legal">
-                            <h2>In the FAIZY app</h2>
+                            <h2>In the Faizy app</h2>
                             <ol>
                                 <li>Open the app and sign in.</li>
                                 <li>Go to <strong>Profile</strong>.</li>

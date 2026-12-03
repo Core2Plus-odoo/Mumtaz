@@ -191,7 +191,7 @@ class TestAppAccountDelete(HttpCase):
         page = self.url_open("/delete-account")
         self.assertEqual(page.status_code, 200)
         self.assertIn("Delete my account", page.text)
-        self.assertIn("The FAIZY app", self.url_open("/privacy").text)
+        self.assertIn("The Faizy app", self.url_open("/privacy").text)
 
 
 @tagged("post_install", "-at_install", "faizy")

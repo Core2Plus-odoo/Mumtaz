@@ -463,7 +463,7 @@ function Main() {
     return (
       <View style={[s.root, s.lockScreen]}>
         <StatusBar style="light" />
-        <View style={s.logoRing}><Image source={logo} style={s.logoBig} accessibilityLabel="FAIZY logo" /></View>
+        <View style={s.logoRing}><Image source={logo} style={s.logoBig} accessibilityLabel="Faizy logo" /></View>
         <Text style={s.lockTitle}>{t.lockedTitle}</Text>
         <Pressable accessibilityRole="button" onPress={unlock} style={({ pressed }) => [s.lockBtn, pressed && s.pressed]}>
           <Ionicons name="finger-print" size={22} color={color.navy} />
@@ -487,7 +487,7 @@ function Main() {
         {(screen === "signin" || screen === "signup") && (
           <>
             <View style={[s.hero, { paddingTop: top + 28 }]}>
-              <View style={s.logoRing}><Image source={logo} style={s.logoBig} accessibilityLabel="FAIZY logo" /></View>
+              <View style={s.logoRing}><Image source={logo} style={s.logoBig} accessibilityLabel="Faizy logo" /></View>
               <Text style={[s.heroTitle, s.centerText]}>{screen === "signin" ? t.welcome : t.createAccount}</Text>
               <Text style={[s.heroSub, s.centerText]}>{t.tagline}</Text>
               <LangSwitch lang={lang} onChange={setLang} dark />
@@ -546,7 +546,7 @@ function Main() {
               <View style={s.blobA} pointerEvents="none" />
               <View style={s.blobB} pointerEvents="none" />
               <View style={row}>
-                <View style={s.logoRingSmall}><Image source={logo} style={s.logoSmall} accessibilityLabel="FAIZY logo" /></View>
+                <View style={s.logoRingSmall}><Image source={logo} style={s.logoSmall} accessibilityLabel="Faizy logo" /></View>
                 <View style={s.flex}>
                   <Text style={[s.heroHello, align]}>{greeting}</Text>
                   <Text style={[s.heroName, align]} numberOfLines={1}>{home.partner.first_name}</Text>
@@ -654,8 +654,8 @@ function Main() {
                 <Text style={s.aiPillText}>{t.aiLabel}</Text>
               </View>
               <View style={s.agentHalo}>
-                <Image source={agentPhoto} style={s.agent} accessibilityLabel="FAIZY assistant" />
-                <View style={s.agentBadge}><Image source={logo} style={s.agentBadgeImg} accessibilityLabel="FAIZY logo" /></View>
+                <Image source={agentPhoto} style={s.agent} accessibilityLabel="Faizy assistant" />
+                <View style={s.agentBadge}><Image source={logo} style={s.agentBadgeImg} accessibilityLabel="Faizy logo" /></View>
               </View>
               <Notice text={error} rtl={rtl} />
               <View style={[s.card, { alignSelf: "stretch" }]}>

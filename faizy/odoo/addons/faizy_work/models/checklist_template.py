@@ -5,7 +5,7 @@ from odoo.exceptions import UserError
 # (daily start/end, weekly review, campaign preparation, service readiness).
 ATTACHABLE = [
     ('crm.lead', 'CRM lead'),
-    ('faizy.order', 'FAIZY order'),
+    ('faizy.order', 'Faizy order'),
     ('res.partner', 'Vendor / contact'),
     ('faizy.ai.draft', 'AI draft'),
     ('none', 'Standalone (not tied to a record)'),
@@ -45,7 +45,7 @@ AUTO_KEYS = [
 
 class FaizyChecklistTemplate(models.Model):
     _name = 'faizy.checklist.template'
-    _description = 'FAIZY checklist template'
+    _description = 'Faizy checklist template'
     _order = 'role, code, version desc'
 
     name = fields.Char(required=True)
@@ -112,7 +112,7 @@ class FaizyChecklistTemplate(models.Model):
 
 class FaizyChecklistTemplateItem(models.Model):
     _name = 'faizy.checklist.template.item'
-    _description = 'FAIZY checklist template item'
+    _description = 'Faizy checklist template item'
     _order = 'sequence, id'
 
     template_id = fields.Many2one('faizy.checklist.template', required=True, ondelete='cascade')
