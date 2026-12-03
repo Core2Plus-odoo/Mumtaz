@@ -1472,3 +1472,29 @@ like it to be offered, in proper categories, to attract customers.
 - Data file is `noupdate`, so an upgrade creates the new records and leaves
   every existing service as ops last set it.
 - faizy_core 19.0.1.29.0. Test: `TestServiceCatalogue`.
+
+## 37. Route Planner (3 Dec 2026)
+
+Umer asked for route optimisation. Odoo Community has none (Enterprise Field
+Service needs a paid map token), so this is a small add-on in `faizy_core`.
+
+- **Operations → Route Planner** (`faizy.route`, `faizy.route.stop`): one Faizy,
+  one day. *Load the day's orders* pulls that Faizy's open orders scheduled
+  that day (Karachi time) or assigned with no date; *Optimise route* orders the
+  stops. One route per Faizy per day; at most 60 stops.
+- Rules: urgent orders first; a pick-up always before its delivery; then the
+  shortest path (nearest-neighbour start, then relocate and reverse moves).
+  Tests check the result against the true best order on small sets.
+- **Pick-up point on an order** (`pickup_name`, `pickup_latitude/longitude`),
+  set by staff: the shop for Karachi Favourites, a pharmacy, a relative's home.
+  With it an order becomes two stops.
+- **Start pin on a Faizy** (`faizy.worker` now carries the map-pin mixin).
+- Output: km and minutes per leg, arrival times, km saved, a Google Maps
+  multi-stop link (free, no API key) and a run sheet to copy to the Faizy.
+  **Nothing is sent automatically.**
+- **Honest limits:** distances are straight-line × a road allowance (1.4) at
+  one average speed (20 km/h) with 10 minutes per stop. Not live traffic, no
+  time windows yet. Tunable: `faizy.route_road_factor`, `faizy.route_speed_kmh`,
+  `faizy.route_stop_minutes`. Orders without a pin are listed, not guessed.
+- faizy_core 19.0.1.30.0. Tests: `TestRoutePlanner` (5). Upgrade from the live
+  release branch: 108 tests, 0 failed.
