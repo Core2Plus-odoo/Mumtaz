@@ -1599,3 +1599,25 @@ Emergency Response exempt. A migration renames the plan features and billing
 product on a running database, leaving hand-edited text alone.
 faizy_core 19.0.1.33.0, faizy_website 19.0.1.35.0. Urdu: کیئر کریڈٹس (draft,
 pending Mashood's review).
+
+## 41. Forgotten password and app lock (4 Dec 2026)
+
+Umer: the app needs password recovery, or a code by email, and a PIN or
+biometric.
+
+- **Forgotten password**: `POST /api/care/password/code` emails a six-digit
+  code (15 minutes, five wrong tries burn it, stored only as a keyed hash);
+  `POST /api/care/password/reset` sets the new password with it. **Customers
+  (portal accounts) only**: a staff login is never reset here, even with a
+  valid code. Both routes give the same answer for any email. Limits per hour:
+  3 codes per email, 5 calls per network address, 150 overall. A note is left
+  on the customer's record.
+- **App lock**: a switch in Profile. FAIZY then opens with the phone's
+  fingerprint or face, with the phone's own screen-lock PIN as the fallback,
+  and locks again after a minute in the background. The app stores no PIN and
+  no password: only that the lock is on. A separate in-app PIN was not built;
+  the phone's PIN is the safer equivalent.
+- Not built: signing in with a code alone (no password). The reset signs the
+  customer in straight after, which covers the same need with less exposure.
+- faizy_website 19.0.1.36.0, app 1.3.0 (versionCode 4, adds
+  expo-local-authentication).
