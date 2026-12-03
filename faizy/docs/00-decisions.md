@@ -1739,3 +1739,42 @@ Urdu speech in Devanagari. From app 1.4.1 the session runs in Urdu by default,
 which makes that rare, and any line that still contains Devanagari is simply
 not shown. The assistant still hears and understands it; only the on-screen
 text is dropped. The prompt already tells the assistant never to write it.
+
+## 50. Easy sign-up, optional profile, saved places, Grave Visit (4 Dec 2026)
+
+Umer: keep onboarding very easy, but let customers add interests, city,
+profession and more so Faizy can suggest what fits; later this supports
+property work and visits to a loved one's grave. Credits may be given.
+
+- Sign-up is unchanged (name, WhatsApp number, email, password).
+- **About you** (app 1.5.0, optional, editable): where they live, who they
+  care for, what matters to them, their work, property or paperwork in
+  Pakistan. Answers are records (Configuration > Profile Answers), each linked
+  to the real services it can lead to. Religion, sect and income are never
+  asked.
+- **Reward**: a complete profile adds free Care Credits once. System parameter
+  `faizy.profile_reward_credits`, default 2 (Umer, 4 Dec 2026).
+- **Saved places**: a grave, property or home marked on the map once and kept
+  on the profile. **Dates to remember** (birthday, anniversary, remembrance)
+  are stored and listed for staff; the app screen for adding them is not
+  built yet, and nothing is sent automatically.
+- **Grave Visit** service added (visit, tidy, flowers on request, photos). No
+  charge set. Property site visits use the existing Property Visits service.
+- **For you / Worth suggesting**: services that fit the stated interests and
+  have not been ordered, shown to the customer and to staff on the customer
+  screen. Rules are plain and readable; no automatic offers are sent.
+- faizy_core 19.0.1.37.0, faizy_website 19.0.1.39.0.
+
+## 51. Spoken app tour in the assistant's voice (4 Dec 2026)
+
+Umer: add an app tour in the Faizy voice, pre-recorded, so a customer knows
+the app when they start. Five short screens (welcome, asking for help, Places
+and Schedules, photo and receipt, family and profile), each read aloud. The
+script was approved by Umer. Recorded once with the assistant's own voice in
+Urdu and in English and shipped inside the app (ten clips, about 0.5 MB), so
+playing it costs nothing and works offline. It plays once, the first time a
+phone reaches Home, can be skipped or muted, switches between Urdu and
+English, and can be replayed from Home. The words are always on screen, so
+the tour still works with the sound off. App 1.5.0 adds expo-audio for
+playback. The clips were cut from one take per language at the pauses; they
+have not been listened to by a person yet.
