@@ -872,6 +872,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
                 "id": plan.id,
                 "code": plan.code,
                 "name": plan.name,
+                "credits": plan.activities_included if show_prices else None,
                 "description": plan.description or None,
                 "features": [f.name for f in plan.feature_ids.sorted("sequence")],
                 "prices": [
@@ -892,6 +893,9 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "prices_public": bool(show_prices),
             "wallet": self._wallet(partner),
             "wa_change_plan": whatsapp_url(WA_CHANGE_PLAN),
+            # Paying for a plan by Easypaisa or bank transfer (decision §59).
+            "payment": self._payment_details() if show_prices else {"ready": False, "easypaisa": None, "bank": None},
+            "pending_payment": self._payment_row(self._open_payment(partner)),
         })
 
     @http.route(["/api/care/profile"], type="http", auth="user", website=True, methods=["POST"], csrf=False)
@@ -932,6 +936,117 @@ class FaizyCareAPI(FaizyCustomerPortal):
     _ABOUT_MAX_PICKS = 8
     _PLACES_MAX = 20
     _DATES_MAX = 20
+
+    # ── Choosing and paying for a plan (decision §59) ───────────────────
+    #
+    # No gateway. The customer chooses a plan, pays from their own Easypaisa
+    # or bank app, and sends the transaction ID. A person on the team checks
+    # the statement and confirms in the ERP; nothing starts before that.
+
+    def _payment_details(self):
+        return request.env.company.sudo()._faizy_payment_details()
+
+    @staticmethod
+    def _payment_row(payment):
+        if not payment:
+            return None
+        return {
+            "id": payment.id, "reference": payment.name, "plan": payment.plan_id.name,
+            "amount": payment.amount, "currency": payment.currency_id.name, "state": payment.state,
+            "reject_reason": payment.reject_reason or None,
+        }
+
+    def _open_payment(self, partner):
+        """The payment the app should show: one in progress, else a rejection from the last week."""
+        Payment = request.env["faizy.payment"].sudo()
+        current = Payment.search(
+            [("partner_id", "=", partner.id), ("state", "in", ("awaiting", "submitted"))], limit=1)
+        if current:
+            return current
+        last = Payment.search([("partner_id", "=", partner.id)], limit=1)
+        week_ago = fields.Datetime.subtract(fields.Datetime.now(), days=7)
+        return last if last.state == "rejected" and last.reviewed_on and last.reviewed_on >= week_ago else Payment
+
+    def _own_payment(self, payment_id):
+        return request.env["faizy.payment"].sudo().search(
+            [("id", "=", payment_id), ("partner_id", "=", self._customer().id)], limit=1)
+
+    @http.route(["/api/care/plan/choose"], type="http", auth="user", website=True, methods=["POST"], csrf=False)
+    def api_care_plan_choose(self, **kw):
+        env = request.env
+        refused = _not_json()
+        if refused:
+            return refused
+        if not env["faizy.api.throttle"].sudo().allow("plan_choose", str(env.user.id), 10, 60):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        partner = self._customer()
+        if env.user.partner_id != partner:
+            return request.make_json_response({"ok": False, "error": "plan_owner_only"}, status=403)
+        Plan = env["faizy.plan"].sudo()
+        if not Plan.prices_public() or not self._payment_details()["ready"]:
+            return request.make_json_response({"ok": False, "error": "plans_not_open"}, status=409)
+        post = request.get_json_data() or {}
+        try:
+            plan = Plan.search([("id", "=", int(post.get("plan_id") or 0)), ("active", "=", True)], limit=1)
+        except (TypeError, ValueError):
+            plan = Plan
+        if not plan:
+            return request.make_json_response({"ok": False, "errors": {"plan": "invalid"}}, status=400)
+        # Easypaisa and local transfers are in rupees: only a published rupee price will do.
+        currency = plan.default_currency()
+        price = plan._published(currency)
+        if not price or price.amount <= 0:
+            return request.make_json_response({"ok": False, "error": "price_not_set"}, status=409)
+        Payment = env["faizy.payment"].sudo()
+        open_ones = Payment.search([("partner_id", "=", partner.id), ("state", "in", ("awaiting", "submitted"))])
+        if open_ones.filtered(lambda p: p.state == "submitted"):
+            return request.make_json_response({"ok": False, "error": "payment_being_checked"}, status=409)
+        open_ones.write({"state": "cancelled"})
+        payment = Payment.create({
+            "partner_id": partner.id, "paid_by_id": env.user.partner_id.id, "plan_id": plan.id,
+            "currency_id": currency.id, "amount": price.amount,
+        })
+        return request.make_json_response(
+            {"ok": True, "payment": self._payment_row(payment), "details": self._payment_details()})
+
+    @http.route(["/api/care/payment/<int:payment_id>/paid"], type="http", auth="user", website=True,
+                methods=["POST"], csrf=False)
+    def api_care_payment_paid(self, payment_id, **kw):
+        env = request.env
+        refused = _not_json()
+        if refused:
+            return refused
+        if not env["faizy.api.throttle"].sudo().allow("payment_paid", str(env.user.id), 10, 60):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        payment = self._own_payment(payment_id)
+        if not payment or payment.state != "awaiting":
+            return request.make_json_response({"ok": False, "error": "not_found"}, status=404)
+        post = request.get_json_data() or {}
+        method = post.get("method")
+        reference = " ".join(str(post.get("transaction_ref") or "").split())[:60]
+        details = self._payment_details()
+        errors = {}
+        if method not in ("easypaisa", "bank") or not details[method]:
+            errors["method"] = "invalid"
+        if len(reference) < 4:
+            errors["transaction_ref"] = "required"
+        if errors:
+            return request.make_json_response({"ok": False, "errors": errors}, status=400)
+        payment.write({"method": method, "transaction_ref": reference, "state": "submitted"})
+        payment.message_post(body=env._("The customer says they have paid, from the mobile app."))
+        return request.make_json_response({"ok": True, "payment": self._payment_row(payment)})
+
+    @http.route(["/api/care/payment/<int:payment_id>/cancel"], type="http", auth="user", website=True,
+                methods=["POST"], csrf=False)
+    def api_care_payment_cancel(self, payment_id, **kw):
+        refused = _not_json()
+        if refused:
+            return refused
+        payment = self._own_payment(payment_id)
+        if not payment or payment.state != "awaiting":
+            return request.make_json_response({"ok": False, "error": "not_found"}, status=404)
+        payment.state = "cancelled"
+        return request.make_json_response({"ok": True})
 
     # ── Other numbers and service wishes (decision §53) ─────────────────
 

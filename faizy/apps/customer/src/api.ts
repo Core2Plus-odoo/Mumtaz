@@ -49,6 +49,17 @@ export type Home = {
 export type Plan = {
   id: number; code: string; name: string; description: string | null; features: string[];
   prices: { currency: string; amount: number }[] | null;
+  /** Care Credits in a month; null while prices are not public. */
+  credits?: number | null;
+};
+export type PayDetails = {
+  ready: boolean;
+  easypaisa: { number: string; title: string } | null;
+  bank: { bank: string; title: string; iban: string } | null;
+};
+export type PlanPayment = {
+  id: number; reference: string; plan: string; amount: number; currency: string;
+  state: "awaiting" | "submitted" | "confirmed" | "rejected" | "cancelled"; reject_reason: string | null;
 };
 export type Subscription = {
   id: number; plan: string; state: string; activities_used: number; activities_included: number;
@@ -57,6 +68,7 @@ export type Subscription = {
 export type Profile = {
   name: string; email: string; phone: string | null; country: string | null; subscription: Subscription;
   phones?: { id: number; phone: string; label: string | null }[];
+  payment?: PayDetails; pending_payment?: PlanPayment | null;
   household?: { is_owner: boolean; owner_name: string };
   free_activities: number; plans: Plan[]; prices_public: boolean; wa_change_plan: string | null;
   wallet: Wallet;
@@ -184,6 +196,10 @@ export function createApi(config: ApiConfig) {
     saveProfile: (values: { name?: string; phone?: string }) => call<{ ok: true }>("/api/care/profile", values),
     geoSearch: (q: string, near: { lat: number; lng: number }) =>
       call<{ ok: true; places: FoundPlace[] }>("/api/care/geo/search", { q, near_lat: near.lat, near_lng: near.lng }),
+    choosePlan: (plan_id: number) => call<{ ok: true; payment: PlanPayment; details: PayDetails }>("/api/care/plan/choose", { plan_id }),
+    paymentPaid: (id: number, method: "easypaisa" | "bank", transaction_ref: string) =>
+      call<{ ok: true; payment: PlanPayment }>("/api/care/payment/" + id + "/paid", { method, transaction_ref }),
+    paymentCancel: (id: number) => call<{ ok: true }>("/api/care/payment/" + id + "/cancel", {}),
     tourSeen: () => call<{ ok: true }>("/api/care/tour/seen", {}),
     addPhone: (phone: string) => call<{ ok: true }>("/api/care/profile/phones", { phone }),
     deletePhone: (id: number) => call<{ ok: true }>("/api/care/profile/phones/" + id + "/delete", {}),

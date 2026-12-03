@@ -183,6 +183,8 @@
                 <field name="name"/>
                 <field name="code"/>
                 <field name="consumes_activity"/>
+                <field name="needs_delivery" invisible="not consumes_activity"/>
+                <field name="credits_used"/>
                 <field name="active"/>
             </list>
         </field>
