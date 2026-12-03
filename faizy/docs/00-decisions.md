@@ -1820,3 +1820,26 @@ Asked for by Umer on 4 Dec 2026.
   the app lock stays the protection on a shared phone.
 
 faizy_core 19.0.1.38.0, faizy_website 19.0.1.40.0. Not deployed; not in a phone build.
+
+## 54. Faizy Insights: management dashboard as its own module (4 Dec 2026)
+
+Umer asked for a comprehensive dashboard, as a separate module, showing customer
+data, their country and the services being used. `faizy_core` already has an
+operations dashboard (`faizy.dashboard`: plans, money, open work); it is left as it
+is. The new module `faizy_insights` (19.0.1.0.0, depends on `faizy_core` only) adds
+Faizy → Insights for Faizy / Manager:
+
+- twelve figures (customers, new customers, family members, family sign-ins, active
+  plans, requests, completed, open now, completion rate, average rating, profiles
+  completed, open wishes), each opening the records behind it;
+- customers by country, profession and plan, sign-ups per week, who they care for and
+  what matters to them (from the app profile);
+- requests by service, status and city and per week; most active customers with
+  country, city, plan and family size; open service wishes; services nobody used;
+- a period switch (7, 30, 90 days, 12 months).
+
+Read-only: one `get_data` method on an abstract model, no new stored data, no access
+rows. Sample records are left out. Charts use the Chart.js that Odoo ships. Weeks are
+gathered in Python from a per-day grouping, because the database's week grouping
+starts on the language's first day. Rendered locally with made-up figures only; not
+installed on production (a new module install needs its own approval).
