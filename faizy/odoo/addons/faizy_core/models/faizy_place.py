@@ -1,4 +1,7 @@
+from dateutil.relativedelta import relativedelta
+
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
 
 class FaizyPlaceCollection(models.Model):
@@ -15,6 +18,19 @@ class FaizyPlaceCollection(models.Model):
     sequence = fields.Integer(default=10)
     active = fields.Boolean(default=True)
     place_ids = fields.Many2many("faizy.place", string="Places")
+    # Seasonal occasions (Eid, winter) are switched on when the season comes,
+    # or given dates so they appear and disappear on their own.
+    published = fields.Boolean(string="Show in the app", default=True)
+    show_from = fields.Date(help="Optional. First day the app shows this occasion.")
+    show_until = fields.Date(help="Optional. Last day the app shows this occasion.")
+
+    def _shown_today(self):
+        today = fields.Date.context_today(self)
+        return self.filtered(
+            lambda c: c.active and c.published
+            and (not c.show_from or c.show_from <= today)
+            and (not c.show_until or c.show_until >= today)
+        )
 
     _code_unique = models.Constraint("unique(code)", "Occasion codes must be unique.")
 
@@ -116,6 +132,22 @@ class FaizyOrder(models.Model):
     # for the team to confirm: it does not create repeat orders by itself.
     repeat_wish = fields.Selection(
         [("weekly", "Every week"), ("monthly", "Every month")], string="Customer asked to repeat", tracking=True)
+
+    def action_confirm_repeat(self):
+        """Operations agree to the repeat the customer asked for: from here the
+        standard recurrence makes the next order on its date."""
+        for order in self:
+            if not order.repeat_wish:
+                raise UserError(self.env._("The customer did not ask for this to repeat."))
+            first = order.scheduled_date.date() if order.scheduled_date else fields.Date.context_today(order)
+            delta = relativedelta(weeks=1) if order.repeat_wish == "weekly" else relativedelta(months=1)
+            order.write({
+                "is_recurring": True,
+                "recurrence_type": order.repeat_wish,
+                "recurrence_interval": 1,
+                "recurrence_next_date": first + delta,
+            })
+        return True
 
     @api.onchange("place_id")
     def _onchange_place_id(self):

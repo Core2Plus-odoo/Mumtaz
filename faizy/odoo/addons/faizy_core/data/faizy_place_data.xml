@@ -9,6 +9,7 @@
     <record id="collection_eid" model="faizy.place.collection">
         <field name="name">Eid</field>
         <field name="code">eid</field>
+        <field name="published" eval="False"/>
         <field name="icon">moon-outline</field>
         <field name="sequence">10</field>
     </record>

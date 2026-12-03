@@ -6,7 +6,7 @@ import { assistantContext, FILLED_REPLY, resolveFill } from "../src/assistantLog
 import { nameLabel, stateLabel } from "../src/catalog.ts";
 import { mapsLink, PAKISTAN, startFor, validPin } from "../src/geo.ts";
 import { errorText, strings } from "../src/i18n.ts";
-import { countPlaces, filterPlaces, nextDays, noFilter, placeMapsLink } from "../src/places.ts";
+import { countPlaces, filterPlaces, nextDays, noFilter, placeMapsLink, smartSearch } from "../src/places.ts";
 
 const services = [
   { id: 1, name: "Medicines & Pharmacy", description: null },
@@ -146,4 +146,19 @@ test("the When chips start tomorrow and cross a month end", () => {
   const days = nextDays(new Date(2026, 11, 30), 3);
   assert.deepEqual(days.map((d) => d.iso), ["2026-12-31", "2027-01-01", "2027-01-02"]);
   assert.equal(days[0].label, "Thu 31 Dec");
+});
+
+test("one search box finds services and shops", () => {
+  const categories = [{ name: "Daily Life", services: [
+    { id: 1, name: "Medicines & Pharmacy", description: "Monthly refill" }, { id: 2, name: "Bills & Utilities", description: null }] }];
+  const groups = [{ service: { id: 9, name: "Famous Karachi Food", description: null }, places: [
+    { id: 5, name: "Javed Nihari", area: "Federal B Area", city: "Karachi", speciality: "Nihari", occasions: [] },
+    { id: 6, name: "Mama Soup", area: "Saddar", city: "Karachi", speciality: "Chicken corn soup", occasions: [] }] }];
+  assert.deepEqual(smartSearch("", categories, groups), []);
+  assert.deepEqual(smartSearch("med", categories, groups).map((h) => h.kind), ["service"]);
+  assert.deepEqual(smartSearch("soup saddar", categories, groups).map((h) => (h.kind === "place" ? h.place.id : 0)), [6]);
+  assert.equal(smartSearch("refill", categories, groups).length, 1, "descriptions match");
+  assert.equal(smartSearch("dawai", categories, groups, (n) => (n.startsWith("Med") ? "Dawaiyan aur pharmacy" : n)).length, 1);
+  const mixed = smartSearch("m", categories, groups);
+  assert.equal(mixed[0].kind === "service" ? mixed[0].service.name : mixed[0].place.name, "Medicines & Pharmacy");
 });

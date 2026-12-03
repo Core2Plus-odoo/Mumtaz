@@ -76,6 +76,10 @@ export type NewRequest = {
   latitude?: number; longitude?: number; save_location?: boolean;
   place_id?: number; video_call?: boolean; repeat?: "weekly" | "monthly";
 };
+export type Schedule = {
+  id: number; title: string; service: string | null; family_member: string | null; place: string | null;
+  repeat: "weekly" | "monthly" | null; status: "active" | "pending"; next_date: string | null;
+};
 export type SignUp = { name: string; phone: string; email: string; password: string; code: string; country_code?: string };
 
 export function createApi(config: ApiConfig) {
@@ -127,6 +131,7 @@ export function createApi(config: ApiConfig) {
     orders: (page = 1) => call<{ orders: OrderSummary[] }>("/api/care/orders?page=" + page),
     order: (id: number) => call<OrderDetail>("/api/care/orders/" + id),
     places: () => call<Places>("/api/care/places"),
+    schedules: () => call<{ schedules: Schedule[] }>("/api/care/schedules"),
     requestOptions: () => call<RequestOptions>("/api/care/request/options"),
     assistantToken: () => call<{ ok: true; token: string; customer: { first_name: string } }>("/api/care/assistant/token", {}),
     addFamily: (values: NewMember) => call<{ ok: true; member: FamilyMember }>("/api/care/family", values),

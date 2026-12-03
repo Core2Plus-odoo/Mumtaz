@@ -860,6 +860,33 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "wa_new_task": whatsapp_url(WA_NEW_TASK),
         })
 
+    @http.route(["/api/care/schedules"], type="http", auth="user", website=True, methods=["GET"], csrf=False)
+    def api_care_schedules(self, **kw):
+        """The customer's repeating care: what they asked to repeat and what
+        operations have confirmed. A repeat only runs once confirmed."""
+        partner = request.env.user.partner_id
+        orders = request.env["faizy.order"].search([
+            ("partner_id", "=", partner.id), ("state", "!=", "cancelled"),
+            ("parent_order_id", "=", False),
+            "|", ("repeat_wish", "!=", False), ("is_recurring", "=", True),
+        ], limit=100)
+        return request.make_json_response({"schedules": [
+            {
+                "id": order.id,
+                "title": order.title,
+                "service": order.service_id.name or None,
+                "family_member": order.family_member_id.name or None,
+                "place": order.pickup_name or None,
+                "repeat": (order.recurrence_type if order.is_recurring else order.repeat_wish) or None,
+                "status": "active" if order.is_recurring and order.recurrence_next_date else "pending",
+                "next_date": (
+                    order.recurrence_next_date.isoformat()
+                    if order.is_recurring and order.recurrence_next_date else None
+                ),
+            }
+            for order in orders
+        ]})
+
     @http.route(
         ["/api/care/places"],
         type="http", auth="user", website=True, methods=["GET"], csrf=False,
@@ -890,7 +917,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
                         "area": place.area or None,
                         "city": place.city,
                         "speciality": place.speciality or None,
-                        "occasions": place.collection_ids.filtered("active").mapped("code"),
+                        "occasions": place.collection_ids._shown_today().mapped("code"),
                         "opening_hours": place.opening_hours or None,
                         "image_url": "/api/care/places/%s/image" % place.id if place.image else None,
                         "latitude": place.latitude if place._has_pin() else None,
@@ -899,7 +926,8 @@ class FaizyCareAPI(FaizyCustomerPortal):
                     for place in places.filtered(lambda p: p.service_id == service)
                 ],
             })
-        occasions = request.env["faizy.place.collection"].sudo().search([("place_ids", "in", places.ids)])
+        occasions = request.env["faizy.place.collection"].sudo().search(
+            [("place_ids", "in", places.ids)])._shown_today()
         return request.make_json_response({
             "groups": groups,
             "occasions": [
