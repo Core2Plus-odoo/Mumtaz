@@ -1633,3 +1633,12 @@ drop out of the top bar by themselves. Daily screens: Orders, Vendor Contact
 Queue, Route Planner. Any menu can be switched back on under Settings >
 Technical > Menu Items. Left alone pending Umer's word: Document Vault and
 Applications. faizy_core 19.0.1.34.0.
+
+## 43. Morning summary email sender (4 Dec 2026)
+
+Found on production while checking a forgotten-password report: 32 "FAIZY:
+your work today" emails had failed, because the cron runs as OdooBot and the
+mail provider refuses odoobot@example.com as a sender. The summary is now sent
+from the company address. Users set to "Handle in Odoo" still get it in the
+Inbox only. faizy_ai 19.0.1.5.1 on main; the same two-line fix is on the
+release branch as 19.0.1.3.1, because production runs faizy_ai 1.3.
