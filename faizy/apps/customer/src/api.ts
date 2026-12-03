@@ -2,6 +2,8 @@
 // every call goes to the same JSON routes the web portal uses
 // (faizy_website/controllers/api.py). Auth is Odoo's session cookie.
 
+import type { Places } from "./places";
+
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
 export type ApiConfig = { baseUrl: string; db: string; fetchImpl?: FetchLike };
@@ -25,6 +27,7 @@ export type FamilyMember = {
 export type OrderSummary = {
   id: number; name: string; title: string; state: string; state_label: string | null;
   is_urgent: boolean; family_member: string | null; created_at: string | null; service?: string | null;
+  place?: string | null; video_call?: boolean;
 };
 export type OrderDetail = OrderSummary & {
   service: string; city: string | null; worker_name: string | null; description: string | null;
@@ -37,7 +40,7 @@ export type Home = {
   free_activities?: number; subscription?: Subscription;
   recent_orders: OrderSummary[];
   wa_new_task: string | null; wa_add_member: string | null; wa_change_plan: string | null;
-  cities?: string[];
+  cities?: string[]; cities_soon?: string[];
 };
 export type Plan = {
   id: number; code: string; name: string; description: string | null; features: string[];
@@ -66,11 +69,12 @@ export type NewMember = {
 };
 export type Service = { id: number; name: string; description: string | null };
 export type Category = { id: number; name: string; services: Service[] };
-export type RequestOptions = { needs_plan: boolean; categories: Category[]; family: FamilyMember[]; cities?: string[] };
+export type RequestOptions = { needs_plan: boolean; categories: Category[]; family: FamilyMember[]; cities?: string[]; cities_soon?: string[] };
 export type NewRequest = {
   service_id: number; family_member_id?: number; city: string; description: string;
   scheduled_date?: string; urgent?: boolean; privacy_mode?: boolean; client_request_id: string;
   latitude?: number; longitude?: number; save_location?: boolean;
+  place_id?: number; video_call?: boolean;
 };
 export type SignUp = { name: string; phone: string; email: string; password: string; code: string; country_code?: string };
 
@@ -122,6 +126,7 @@ export function createApi(config: ApiConfig) {
     home: () => call<Home>("/api/care/home"),
     orders: (page = 1) => call<{ orders: OrderSummary[] }>("/api/care/orders?page=" + page),
     order: (id: number) => call<OrderDetail>("/api/care/orders/" + id),
+    places: () => call<Places>("/api/care/places"),
     requestOptions: () => call<RequestOptions>("/api/care/request/options"),
     assistantToken: () => call<{ ok: true; token: string; customer: { first_name: string } }>("/api/care/assistant/token", {}),
     addFamily: (values: NewMember) => call<{ ok: true; member: FamilyMember }>("/api/care/family", values),

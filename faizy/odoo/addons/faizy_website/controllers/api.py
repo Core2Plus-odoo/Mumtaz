@@ -110,6 +110,8 @@ def _order_summary(order):
         "is_urgent": order.priority == "1",
         "family_member": order.family_member_id.name or None,
         "service": order.service_id.name or None,
+        "place": order.pickup_name or None,
+        "video_call": bool(order.wants_video_call),
         "fmb_id": order.fmb_id or None,
         "created_at": order.create_date.isoformat() if order.create_date else None,
         "amount_total": order.amount_total,
@@ -444,6 +446,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "subscription": _subscription(partner.faizy_subscription_id),
             "family": [_family_row(r) for r in self._member_rows(family)],
             "cities": self._service_cities(),
+            "cities_soon": self._cities_soon(),
             "family_count": len(family),
             "order_count": orders.search_count([("partner_id", "=", partner.id)]),
             "open_count": orders.search_count([
@@ -720,6 +723,14 @@ class FaizyCareAPI(FaizyCustomerPortal):
         value = request.env["ir.config_parameter"].sudo().get_param(self._CITIES_PARAM) or "Karachi"
         return [c.strip() for c in value.split(",") if c.strip()] or ["Karachi"]
 
+    def _cities_soon(self):
+        """Cities announced but not served yet. Shown, never bookable."""
+        value = request.env["ir.config_parameter"].sudo().get_param("faizy.coming_soon_cities")
+        if value is None or value is False:
+            value = "Lahore, Islamabad"
+        served = {c.lower() for c in self._service_cities()}
+        return [c.strip() for c in value.split(",") if c.strip() and c.strip().lower() not in served]
+
     def _service_city(self, city):
         """The canonical spelling of `city` if FAIZY serves it, else None."""
         wanted = (city or "").strip().lower()
@@ -844,8 +855,69 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "categories": _catalog(),
             "family": [_family_member(m) for m in family],
             "cities": self._service_cities(),
+            "cities_soon": self._cities_soon(),
             "wa_new_task": whatsapp_url(WA_NEW_TASK),
         })
+
+    @http.route(
+        ["/api/care/places"],
+        type="http", auth="user", website=True, methods=["GET"], csrf=False,
+    )
+    def api_care_places(self, **kw):
+        """Places a customer can ask FAIZY to buy from, grouped by service.
+
+        Name, area and what the place is known for; a pin only where staff
+        have set one. Nothing here is a price or a promise.
+        """
+        places = request.env["faizy.place"].sudo().search(
+            [("published", "=", True), ("service_id.active", "=", True),
+             ("city", "in", self._service_cities())],
+            order="sequence, name", limit=300,
+        )
+        groups = []
+        for service in places.mapped("service_id").sorted(lambda s: (s.sequence, s.id)):
+            groups.append({
+                "service": {
+                    "id": service.id,
+                    "name": service.name,
+                    "description": service.description or None,
+                },
+                "places": [
+                    {
+                        "id": place.id,
+                        "name": place.name,
+                        "area": place.area or None,
+                        "city": place.city,
+                        "speciality": place.speciality or None,
+                        "occasions": place.collection_ids.filtered("active").mapped("code"),
+                        "opening_hours": place.opening_hours or None,
+                        "image_url": "/api/care/places/%s/image" % place.id if place.image else None,
+                        "latitude": place.latitude if place._has_pin() else None,
+                        "longitude": place.longitude if place._has_pin() else None,
+                    }
+                    for place in places.filtered(lambda p: p.service_id == service)
+                ],
+            })
+        occasions = request.env["faizy.place.collection"].sudo().search([("place_ids", "in", places.ids)])
+        return request.make_json_response({
+            "groups": groups,
+            "occasions": [
+                {"code": o.code, "name": o.name, "icon": o.icon or None} for o in occasions
+            ],
+            "cities": self._service_cities(),
+            "cities_soon": self._cities_soon(),
+        })
+
+    @http.route(
+        ["/api/care/places/<int:place_id>/image"],
+        type="http", auth="user", website=True, methods=["GET"],
+    )
+    def api_care_place_image(self, place_id, **kw):
+        place = request.env["faizy.place"].sudo().search(
+            [("id", "=", place_id), ("published", "=", True)], limit=1)
+        if not place or not place.image:
+            return request.not_found()
+        return request.env["ir.binary"]._get_image_stream_from(place, "image").get_response()
 
     @http.route(
         ["/api/care/request"],

@@ -19,3 +19,4 @@ from . import faizy_vendor_billing
 from . import crm_lead
 from . import faizy_customer_billing
 from . import faizy_route
+from . import faizy_place

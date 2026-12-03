@@ -22,11 +22,12 @@ import { LatLng, mapsLink, validPin } from "./src/geo";
 import MapPicker from "./src/MapPicker";
 import { errorText, fieldErrors, isRtl, Lang, strings } from "./src/i18n";
 import { IconName, iconFor, STEPS, tintFor, toneFor } from "./src/icons";
+import { countPlaces, filterPlaces, noFilter, Place, placeMapsLink, PlaceFilter, Places, PlaceService } from "./src/places";
 import { color } from "./src/theme";
 
 type Screen =
   | "signin" | "signup" | "home" | "talk" | "new" | "review" | "sent" | "plan"
-  | "requests" | "detail" | "family" | "addFamily" | "profile" | "deleteAccount";
+  | "requests" | "detail" | "family" | "addFamily" | "profile" | "deleteAccount" | "places";
 
 type MemberForm = {
   name: string; relationship: string; city: string; phone: string; pin: LatLng | null;
@@ -48,10 +49,11 @@ function fmtDate(iso: string | null | undefined): string {
 type Draft = {
   service: Service | null; member: FamilyMember | null; city: string; description: string;
   urgent: boolean; requestId: string; pin: LatLng | null; savePin: boolean;
+  place: Place | null; videoCall: boolean;
 };
 
 const emptyDraft = (): Draft => ({
-  service: null, member: null, city: "", description: "", urgent: false, pin: null, savePin: true,
+  service: null, member: null, city: "", description: "", urgent: false, pin: null, savePin: true, place: null, videoCall: false,
   requestId: Date.now().toString(36) + Math.random().toString(36).slice(2, 10),
 });
 
@@ -101,6 +103,9 @@ function Main() {
   const [profileForm, setProfileForm] = useState({ name: "", phone: "" });
   const [info, setInfo] = useState("");
   const [deletePassword, setDeletePassword] = useState("");
+  const [citiesSoon, setCitiesSoon] = useState<string[]>([]);
+  const [places, setPlaces] = useState<Places | null>(null);
+  const [placeFilter, setPlaceFilter] = useState<PlaceFilter>(noFilter);
 
   const go = useCallback((next: Screen) => { setError(""); setInfo(""); setScreen(next); }, []);
 
@@ -124,6 +129,7 @@ function Main() {
   const keepHome = useCallback((h: Home) => {
     setHome(h);
     if (h.cities && h.cities.length) setCities(h.cities);
+    if (h.cities_soon) setCitiesSoon(h.cities_soon);
   }, []);
 
   const loadHome = useCallback(() => run(async () => {
@@ -184,14 +190,28 @@ function Main() {
     setScreen("detail");
   });
 
-  const openNew = () => run(async () => {
+  // `from`: the customer tapped "Order from here" on a place in the directory.
+  const openNew = (from?: { place: Place; service: PlaceService }) => run(async () => {
     const options = await api.requestOptions();
     if (options.needs_plan) { setScreen("plan"); return; }
     setCategories(options.categories);
     const served = options.cities && options.cities.length ? options.cities : cities;
     setCities(served);
-    setDraft({ ...emptyDraft(), city: served.length === 1 ? served[0] : "" });
+    if (options.cities_soon) setCitiesSoon(options.cities_soon);
+    const listed = from ? options.categories.flatMap((c) => c.services).find((x) => x.id === from.service.id) : undefined;
+    setDraft({
+      ...emptyDraft(), city: served.length === 1 ? served[0] : "",
+      service: from ? (listed ?? from.service) : null, place: from ? from.place : null,
+    });
     setScreen("new");
+  });
+
+  const openPlaces = () => run(async () => {
+    const data = await api.places();
+    setPlaces(data);
+    if (data.cities_soon) setCitiesSoon(data.cities_soon);
+    setPlaceFilter(noFilter);
+    setScreen("places");
   });
 
   const openFamily = () => run(async () => { keepHome(await api.home()); setScreen("family"); });
@@ -294,6 +314,7 @@ function Main() {
         latitude: draft.pin.lat, longitude: draft.pin.lng,
         save_location: Boolean(draft.member && draft.savePin),
       } : {}),
+      ...(draft.place ? { place_id: draft.place.id, video_call: draft.videoCall } : {}),
     });
     setScreen("sent");
   });
@@ -399,10 +420,19 @@ function Main() {
                 </View>
                 <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={20} color={color.white} />
               </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={t.places} onPress={openPlaces}
+                style={({ pressed }) => [s.card, s.placesCard, row, pressed && s.pressed]}>
+                <IconCircle icon="fast-food-outline" tint="#fde8d7" size={48} />
+                <View style={s.flex}>
+                  <Text style={[s.cardTitle, align]}>{t.places}</Text>
+                  <Text style={[s.muted, align]} numberOfLines={2}>{t.placesSub}</Text>
+                </View>
+                <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={20} color={color.orange} />
+              </Pressable>
               <Notice text={error} rtl={rtl} />
               <Text style={[s.sectionLabel, align]}>{t.quickActions}</Text>
               <View style={[s.grid, rtl && s.rowRtl]}>
-                <Tile icon="add-circle-outline" tint={tintFor(0)} label={t.newRequest} onPress={openNew} align={align} />
+                <Tile icon="add-circle-outline" tint={tintFor(0)} label={t.newRequest} onPress={() => openNew()} align={align} />
                 <Tile icon="list-outline" tint={tintFor(1)} label={t.myRequests}
                   note={home.open_count ? `${home.open_count} ${t.openNow}` : undefined} onPress={openRequests} align={align} />
                 <Tile icon="person-add-outline" tint={tintFor(2)} label={t.addFamily} onPress={openAddFamily} align={align} />
@@ -440,15 +470,93 @@ function Main() {
                 <Assistant api={api} t={t} lang={lang} context={context} onOpenScreen={assistantOpen}
                   onFillRequest={assistantFill} onError={(code) => setError(errorText(t, code))} />
               </View>
-              <LinkBtn label={t.newRequest} onPress={openNew} />
+              <LinkBtn label={t.newRequest} onPress={() => openNew()} />
             </View>
           </>
         )}
 
+        {screen === "places" && places && (() => {
+          const shown = filterPlaces(places.groups, placeFilter);
+          return (
+            <>
+              <Header title={t.places} top={top} onBack={() => go("home")} rtl={rtl} align={align} />
+              <View style={s.pad}>
+                <Text style={[s.muted, align]}>{t.placesSub}</Text>
+                <Field icon="search-outline" label={t.placesSearch} value={placeFilter.q}
+                  onChange={(q) => setPlaceFilter({ ...placeFilter, q })} align={align} rtl={rtl} />
+                {places.occasions.length > 0 && (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chipRow, rtl && s.rowRtl]}>
+                    <Chip label={t.allOccasions} on={placeFilter.occasion === null} onPress={() => setPlaceFilter({ ...placeFilter, occasion: null })} />
+                    {places.occasions.map((o) => (
+                      <Chip key={o.code} label={nameLabel(lang, o.name)} icon={(o.icon as IconName) ?? "sparkles-outline"}
+                        on={placeFilter.occasion === o.code}
+                        onPress={() => setPlaceFilter({ ...placeFilter, occasion: placeFilter.occasion === o.code ? null : o.code })} />
+                    ))}
+                  </ScrollView>
+                )}
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chipRow, rtl && s.rowRtl]}>
+                  <Chip label={t.allKinds} on={placeFilter.service === null} onPress={() => setPlaceFilter({ ...placeFilter, service: null })} />
+                  {places.groups.map((g) => (
+                    <Chip key={g.service.id} label={nameLabel(lang, g.service.name)} icon={iconFor(g.service.name)}
+                      on={placeFilter.service === g.service.id}
+                      onPress={() => setPlaceFilter({ ...placeFilter, service: placeFilter.service === g.service.id ? null : g.service.id })} />
+                  ))}
+                </ScrollView>
+                <View style={[s.wrap, rtl && s.rowRtl]}>
+                  {(places.cities ?? cities).map((city) => <Tag key={city} icon="location" text={city} />)}
+                  {citiesSoon.map((city) => <Tag key={city} icon="time-outline" text={`${city} · ${t.comingSoon}`} soft />)}
+                </View>
+                {countPlaces(shown) === 0 && <Empty icon="search-outline" text={t.placesNone} />}
+                {shown.map((group, gi) => (
+                  <View key={group.service.id} style={s.gapSmall}>
+                    <View style={row}>
+                      <Ionicons name={iconFor(group.service.name)} size={16} color={color.muted} />
+                      <Text style={[s.catTitle, align]}>{nameLabel(lang, group.service.name)}</Text>
+                    </View>
+                    {group.places.map((place) => (
+                      <Pressable key={place.id} accessibilityRole="button"
+                        accessibilityLabel={`${t.orderFromHere}: ${place.name}`}
+                        onPress={() => openNew({ place, service: group.service })}
+                        style={({ pressed }) => [s.card, s.placeRow, row, pressed && s.pressed]}>
+                        {place.image_url
+                          ? <Image source={{ uri: API_BASE + place.image_url }} style={s.placeImage} accessibilityLabel={place.name} />
+                          : <IconCircle icon={iconFor(group.service.name)} tint={tintFor(gi)} size={44} />}
+                        <View style={s.flex}>
+                          <Text style={[s.cardTitle, align]} numberOfLines={2}>{place.name}</Text>
+                          <Text style={[s.muted, align]} numberOfLines={2}>{[place.speciality, place.area].filter(Boolean).join(" · ")}</Text>
+                          {place.opening_hours ? <Text style={[s.muted, align]} numberOfLines={1}>{place.opening_hours}</Text> : null}
+                          <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL(placeMapsLink(place)).catch(() => {})}>
+                            <Text style={[s.mapLink, align]}>{t.seeOnMap}</Text>
+                          </Pressable>
+                        </View>
+                        <View style={s.orderPill}><Text style={s.orderPillText}>{t.orderFromHere}</Text></View>
+                      </Pressable>
+                    ))}
+                  </View>
+                ))}
+                <Notice text={t.placesNote} icon="information-circle-outline" rtl={rtl} soft />
+                <LinkBtn label={t.anyOtherShop} onPress={() => openNew()} />
+                <Notice text={error} rtl={rtl} />
+              </View>
+            </>
+          );
+        })()}
+
         {screen === "new" && (
           <>
-            <Header title={t.newRequest} top={top} onBack={() => go("home")} rtl={rtl} align={align} />
+            <Header title={t.newRequest} top={top} onBack={() => go(draft.place ? "places" : "home")} rtl={rtl} align={align} />
             <View style={s.pad}>
+              {draft.place && (
+                <View style={[s.card, s.placesCard, row]}>
+                  <IconCircle icon="storefront-outline" tint="#fde8d7" size={44} />
+                  <View style={s.flex}>
+                    <Text style={[s.muted, align]}>{t.orderingFrom}</Text>
+                    <Text style={[s.cardTitle, align]} numberOfLines={2}>{draft.place.name}</Text>
+                    <Text style={[s.muted, align]} numberOfLines={1}>{[draft.place.speciality, draft.place.area].filter(Boolean).join(" · ")}</Text>
+                  </View>
+                  <IconBtn icon="close-circle-outline" label={t.removePlace} onPress={() => setDraft({ ...draft, place: null, videoCall: false })} />
+                </View>
+              )}
               <StepTitle n={1} text={t.chooseService} rtl={rtl} align={align} />
               {categories.map((category, ci) => (
                 <View key={category.id} style={s.gapSmall}>
@@ -478,9 +586,23 @@ function Main() {
                 {cities.map((city) => (
                   <Chip key={city} label={city} icon="location-outline" on={draft.city === city} onPress={() => setDraft({ ...draft, city })} />
                 ))}
+                {citiesSoon.map((city) => <Tag key={city} icon="time-outline" text={`${city} · ${t.comingSoon}`} soft />)}
               </View>
               <Text style={[s.muted, align]}>{t.serviceArea}</Text>
-              <Field icon="create-outline" label={t.details} value={draft.description} onChange={(description) => setDraft({ ...draft, description })} multiline align={align} rtl={rtl} />
+              <Field icon="create-outline" label={draft.place ? t.whatFromHere : t.details} value={draft.description} onChange={(description) => setDraft({ ...draft, description })} multiline align={align} rtl={rtl} />
+              {draft.place && (
+                <View style={[s.card, { gap: 8 }]}>
+                  <View style={[row, s.between]}>
+                    <View style={[row, s.flex]}>
+                      <Ionicons name="videocam-outline" size={20} color={color.navy} />
+                      <Text style={[s.label, align, s.flex]}>{t.videoCall}</Text>
+                    </View>
+                    <Switch value={draft.videoCall} onValueChange={(videoCall) => setDraft({ ...draft, videoCall })}
+                      trackColor={{ true: color.orange, false: color.line }} thumbColor={color.white} />
+                  </View>
+                  <Text style={[s.muted, align]}>{t.videoCallHint}</Text>
+                </View>
+              )}
               <View style={[s.card, { gap: 10 }]}>
                 <View style={row}>
                   <Ionicons name="map-outline" size={20} color={color.navy} />
@@ -524,6 +646,8 @@ function Main() {
                 </View>
               </View>
               <View style={s.card}>
+                {draft.place && <Line icon="storefront-outline" label={t.from} value={[draft.place.name, draft.place.area].filter(Boolean).join(", ")} rtl={rtl} align={align} />}
+                {draft.place && draft.videoCall && <Line icon="videocam-outline" label={t.videoCall} value={t.videoCallYes} rtl={rtl} align={align} />}
                 <Line icon="person-outline" label={t.forWhom} value={draft.member ? draft.member.name : t.me} rtl={rtl} align={align} />
                 <Line icon="location-outline" label={t.city} value={draft.city} rtl={rtl} align={align} />
                 {validPin(draft.pin) && <Line icon="map-outline" label={t.pinTitle} value={t.pinSet} rtl={rtl} align={align} />}
@@ -569,7 +693,7 @@ function Main() {
               {orders.map((order) => (
                 <OrderCard key={order.id} order={order} lang={lang} rtl={rtl} align={align} onPress={() => openDetail(order.id)} />
               ))}
-              <Btn label={t.newRequest} icon="add" onPress={openNew} busy={busy} rtl={rtl} />
+              <Btn label={t.newRequest} icon="add" onPress={() => openNew()} busy={busy} rtl={rtl} />
             </View>
           </>
         )}
@@ -587,6 +711,8 @@ function Main() {
               </View>
               <View style={s.card}>
                 <Line icon="pricetag-outline" label={t.reference} value={detail.name} rtl={rtl} align={align} />
+                {detail.place ? <Line icon="storefront-outline" label={t.from} value={detail.place} rtl={rtl} align={align} /> : null}
+                {detail.video_call ? <Line icon="videocam-outline" label={t.videoCall} value={t.videoCallYes} rtl={rtl} align={align} /> : null}
                 {detail.created_at && <Line icon="calendar-outline" label={t.requested} value={fmtDate(detail.created_at)} rtl={rtl} align={align} last={!detail.scheduled_date} />}
                 {detail.scheduled_date && <Line icon="time-outline" label={t.scheduled} value={fmtDate(detail.scheduled_date)} rtl={rtl} align={align} last />}
               </View>
@@ -896,6 +1022,15 @@ function Person({ name, on, onPress }: { name: string; on: boolean; onPress: () 
       <View style={[s.avatarSmall, on && s.avatarSmallOn]}><Text style={[s.avatarSmallText, on && { color: color.navy }]}>{name.slice(0, 1).toUpperCase()}</Text></View>
       <Text style={[s.personText, on && { color: color.white }]}>{name}</Text>
     </Pressable>
+  );
+}
+
+function Tag({ icon, text, soft }: { icon: IconName; text: string; soft?: boolean }) {
+  return (
+    <View style={[s.tag, soft && s.tagSoft]}>
+      <Ionicons name={icon} size={14} color={soft ? color.muted : color.navy} />
+      <Text style={[s.tagText, soft && { color: color.muted }]}>{text}</Text>
+    </View>
   );
 }
 
@@ -1214,6 +1349,16 @@ const s = StyleSheet.create({
   actionBar: { paddingHorizontal: 20, paddingTop: 12, backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line },
   homeBar: { backgroundColor: color.navy, paddingHorizontal: 20, paddingBottom: 18, gap: 14 },
   kpis: { flexDirection: "row", gap: 10 },
+  placesCard: { borderColor: "#f6c9a4", backgroundColor: "#fffaf5" },
+  placeRow: { padding: 12 },
+  placeImage: { width: 44, height: 44, borderRadius: 10, backgroundColor: color.white },
+  mapLink: { fontSize: 13, lineHeight: 20, fontFamily: "Poppins_500Medium", color: color.orange },
+  chipRow: { flexDirection: "row", gap: 8, paddingRight: 20 },
+  orderPill: { backgroundColor: color.navy, borderRadius: 999, paddingHorizontal: 12, minHeight: 36, justifyContent: "center", maxWidth: 120 },
+  orderPillText: { color: color.white, fontSize: 12, lineHeight: 16, fontFamily: "Poppins_600SemiBold", textAlign: "center" },
+  tag: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, minHeight: 30, borderRadius: 999, backgroundColor: "#e3e8f4" },
+  tagSoft: { backgroundColor: "#f1f1f1" },
+  tagText: { fontSize: 12, fontFamily: "Poppins_500Medium", color: color.navy },
   kpi: { flex: 1, backgroundColor: color.white, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: color.line, gap: 2, ...shadow },
   kpiValue: { fontSize: 24, lineHeight: 30, fontFamily: "Poppins_700Bold", color: color.navy },
   kpiLabel: { fontSize: 12, lineHeight: 16, fontFamily: "Poppins_500Medium", color: color.muted },

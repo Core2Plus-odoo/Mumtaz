@@ -25,7 +25,7 @@ Runs the whole operation inside Odoo Community:
 Revenue model: subscriptions, a 5% platform fee on purchase value charged to the
 customer, and 10% vendor commission retained from vendor-fulfilled orders.
 """,
-    "version": "19.0.1.30.0",
+    "version": "19.0.1.31.0",
     "category": "Services",
     "author": "C2P Consultants FZC LLC",
     "website": "https://faizy.pk",
@@ -50,6 +50,7 @@ customer, and 10% vendor commission retained from vendor-fulfilled orders.
         "data/faizy_product_data.xml",
         "data/faizy_plan_data.xml",
         "data/faizy_service_data.xml",
+        "data/faizy_place_data.xml",
         "data/faizy_cron.xml",
         "views/faizy_plan_views.xml",
         "views/faizy_subscription_views.xml",
@@ -59,6 +60,7 @@ customer, and 10% vendor commission retained from vendor-fulfilled orders.
         "views/faizy_order_views.xml",
         "views/faizy_request_views.xml",
         "views/faizy_route_views.xml",
+        "views/faizy_place_views.xml",
         "views/faizy_document_views.xml",
         "views/faizy_wallet_views.xml",
         "views/faizy_whatsapp_views.xml",

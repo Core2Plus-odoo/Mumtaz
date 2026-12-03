@@ -354,6 +354,18 @@ class FaizyCustomerPortal(CustomerPortal):
         if not city:
             errors["city"] = "Tell us which city, so we send someone close by."
 
+        # "Order from this shop": only a place the app is allowed to show.
+        place = request.env["faizy.place"]
+        if post.get("place_id"):
+            try:
+                place_id = int(post["place_id"])
+            except (TypeError, ValueError):
+                place_id = 0
+            place = place.sudo().search(
+                [("id", "=", place_id), ("published", "=", True)], limit=1)
+            if not place:
+                errors["place_id"] = "That place is not available."
+
         # An optional map pin. Both numbers or neither; anything else is a
         # client bug, reported rather than silently dropped.
         pin = None
@@ -421,6 +433,10 @@ class FaizyCustomerPortal(CustomerPortal):
             "state": "pending",
             "client_request_id": request_id or False,
         }
+        if place:
+            values.update(place._pickup_values())
+        if post.get("video_call"):
+            values["wants_video_call"] = True
         try:
             # A savepoint, so losing a race to the unique constraint rolls back
             # only this insert and the request can return the winner.

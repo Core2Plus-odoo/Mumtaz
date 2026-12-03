@@ -152,7 +152,9 @@
                             <field name="latitude" string="Pin latitude"/>
                             <field name="longitude" string="Pin longitude"/>
                             <field name="map_url" widget="url" text="Open in Google Maps" invisible="not map_url"/>
+                            <field name="place_id" options="{'no_create': True}"/>
                             <field name="pickup_name" placeholder="Shop or place to collect from"/>
+                            <field name="wants_video_call"/>
                             <field name="pickup_latitude" string="Pickup latitude"/>
                             <field name="pickup_longitude" string="Pickup longitude"/>
                             <field name="pickup_map_url" widget="url" text="Open pickup in Google Maps" invisible="not pickup_map_url"/>
