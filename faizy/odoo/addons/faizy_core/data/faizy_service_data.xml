@@ -220,8 +220,8 @@
     </record>
 
     <!-- Karachi Favourites (added 3 Dec 2026, Umer): a taste of home for the
-         family. FAIZY buys from a shop the customer names and takes it home.
-         No shop is a FAIZY partner and none is named here; no service charge
+         family. Faizy buys from a shop the customer names and takes it home.
+         No shop is a Faizy partner and none is named here; no service charge
          is set, the team confirms it on WhatsApp. -->
     <record id="cat_favourites" model="faizy.service.category">
         <field name="name">Karachi Favourites</field>
@@ -346,9 +346,9 @@
     </record>
 
     <!-- Business & Money (added 3 Dec 2026, Umer): what an expat usually needs
-         done in Pakistan beyond the household. FAIZY collects, submits and
+         done in Pakistan beyond the household. Faizy collects, submits and
          follows up papers; licensed work is done by verified professionals.
-         FAIZY gives no legal, tax or investment advice. No charge set here. -->
+         Faizy gives no legal, tax or investment advice. No charge set here. -->
     <record id="cat_business" model="faizy.service.category">
         <field name="name">Business &amp; Money</field>
         <field name="code">business</field>
@@ -417,7 +417,7 @@
         <field name="code">invest_papers</field>
         <field name="category_id" ref="cat_business"/>
         <field name="icon">📈</field>
-        <field name="description">Forms and account-opening papers for the bank, fund or scheme you have chosen. FAIZY handles the paperwork only and does not give investment advice.</field>
+        <field name="description">Forms and account-opening papers for the bank, fund or scheme you have chosen. Faizy handles the paperwork only and does not give investment advice.</field>
         <field name="sequence">62</field>
     </record>
 

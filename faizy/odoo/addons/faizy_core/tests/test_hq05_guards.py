@@ -15,7 +15,7 @@ PNG = base64.b64encode(
 
 @tagged("post_install", "-at_install", "faizy")
 class TestHQ05Guards(TransactionCase):
-    """FAIZY HQ05 PR (a): the guards that must hold before Mashood and Raza
+    """Faizy HQ05 PR (a): the guards that must hold before Mashood and Raza
     get logins. Each test names the HQ05 acceptance test it covers."""
 
     @classmethod

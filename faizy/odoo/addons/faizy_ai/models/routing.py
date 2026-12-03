@@ -1,10 +1,10 @@
-"""Internal work routing for FAIZY staff (HQ05 §4, PR (b)).
+"""Internal work routing for Faizy staff (HQ05 §4, PR (b)).
 
 Every piece of incoming work becomes a standard mail.activity on the real
 record: the owner, deadline, what to do and a link to the record, all in the
 person's Activities counter and their desk. No second task system.
 
-Who gets what is read from three role holders (Settings → FAIZY → Work
+Who gets what is read from three role holders (Settings → Faizy → Work
 routing), never hard-coded. If a role holder is empty or archived, routing
 falls back to the role's group, then to the escalation owner, then to the
 administrator, so work is never left without an owner.
@@ -43,8 +43,8 @@ class MailActivityType(models.Model):
     _inherit = 'mail.activity.type'
 
     faizy_route = fields.Boolean(
-        string='FAIZY work item',
-        help='Shown on the FAIZY desks and watched by the escalation job.')
+        string='Faizy work item',
+        help='Shown on the Faizy desks and watched by the escalation job.')
     faizy_escalation_hours = fields.Float(
         string='Escalate after (hours)',
         help='Open this long without being done, the item escalates to the '
@@ -81,7 +81,7 @@ class ResConfigSettings(models.TransientModel):
 
 class FaizyRouting(models.AbstractModel):
     _name = 'faizy.routing'
-    _description = 'FAIZY internal work routing'
+    _description = 'Faizy internal work routing'
 
     # ------------------------------------------------------------------ owners
     @api.model
@@ -132,14 +132,14 @@ class FaizyRouting(models.AbstractModel):
         types = [self.env.ref(x) for x in act_xmlids]
         todo = record.sudo().activity_ids.filtered(lambda a: a.activity_type_id in types)
         if todo:
-            todo.action_feedback(feedback=feedback or self.env._('Done in FAIZY.'))
+            todo.action_feedback(feedback=feedback or self.env._('Done in Faizy.'))
 
     # ------------------------------------------------------------------ crons
     @api.model
     def _cron_escalate(self):
-        """Escalate overdue FAIZY work to the escalation owner, once per item.
+        """Escalate overdue Faizy work to the escalation owner, once per item.
 
-        Runs every 30 minutes but acts only inside FAIZY working hours, so
+        Runs every 30 minutes but acts only inside Faizy working hours, so
         nothing pages Umer at night; items that went overdue overnight escalate
         when the hours open. The window is measured from when the activity was
         created, in clock hours.
@@ -242,11 +242,11 @@ class FaizyRouting(models.AbstractModel):
         for user in users:
             lines = self._summary_for(user)
             body = Markup('<p>%s</p><ul>%s</ul>') % (
-                self.env._('Good morning, %s. Today in FAIZY:', user.name),
+                self.env._('Good morning, %s. Today in Faizy:', user.name),
                 Markup('').join(Markup('<li>%s</li>') % escape(line) for line in lines))
             self.env['mail.thread'].sudo().message_notify(
                 partner_ids=user.partner_id.ids,
-                subject=self.env._('FAIZY: your work today'),
+                subject=self.env._('Faizy: your work today'),
                 email_from=sender,
                 body=body,
                 email_layout_xmlid='mail.mail_notification_light',

@@ -7,7 +7,7 @@
         <field name="inherit_id" ref="base.res_config_settings_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//form" position="inside">
-                <app data-string="FAIZY" string="FAIZY" name="faizy_ai"
+                <app data-string="Faizy" string="Faizy" name="faizy_ai"
                      logo="/faizy_core/static/description/icon.png"
                      groups="faizy_core.group_faizy_manager">
                     <block title="Work routing" name="faizy_routing">
@@ -36,7 +36,7 @@
         <field name="inherit_id" ref="mail.mail_activity_type_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//sheet" position="inside">
-                <group string="FAIZY routing" groups="faizy_core.group_faizy_manager">
+                <group string="Faizy routing" groups="faizy_core.group_faizy_manager">
                     <field name="faizy_route"/>
                     <field name="faizy_escalation_hours" invisible="not faizy_route"/>
                     <field name="faizy_urgent_escalation_hours" invisible="not faizy_route"/>
@@ -45,7 +45,7 @@
         </field>
     </record>
 
-    <!-- ── Shared: FAIZY work items ──────────────────────────────────────
+    <!-- ── Shared: Faizy work items ──────────────────────────────────────
          Standard activity list and kanban; clicking a row opens the record
          itself (open_target views), where the approve/assign button is.    -->
     <record id="mail_activity_view_search_faizy" model="ir.ui.view">

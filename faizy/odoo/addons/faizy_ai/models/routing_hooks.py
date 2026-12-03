@@ -1,6 +1,6 @@
 """Where work enters and leaves, and the activity it creates or closes.
 
-Routing table: FAIZY HQ05 §4.1 (R1–R8, R10). Every hook is a side effect:
+Routing table: Faizy HQ05 §4.1 (R1–R8, R10). Every hook is a side effect:
 a routing failure is logged and never blocks the business action itself.
 """
 import logging
@@ -21,7 +21,7 @@ def _safe(fn, what, record):
     try:
         fn()
     except Exception:  # noqa: BLE001 - routing must never block the real action
-        _logger.exception('FAIZY routing failed (%s) for %s', what, record)
+        _logger.exception('Faizy routing failed (%s) for %s', what, record)
 
 
 class FaizyAIDraftRouting(models.Model):

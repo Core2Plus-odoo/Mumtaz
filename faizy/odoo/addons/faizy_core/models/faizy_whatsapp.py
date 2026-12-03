@@ -31,7 +31,7 @@ SEND_HOURS_END = 21.0
 SEND_TIMEZONE = "Asia/Karachi"
 
 # Customer WhatsApp sending is switched off until the gateway project is
-# approved (FAIZY HQ05 §2, ERP D-08). Anything other than "on" — including the
+# approved (Faizy HQ05 §2, ERP D-08). Anything other than "on" — including the
 # parameter not existing at all — means off, so a fresh or neutralised
 # database can never start messaging customers by accident.
 SEND_MODE_PARAM = "faizy.whatsapp_send_mode"
