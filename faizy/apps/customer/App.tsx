@@ -12,7 +12,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-cont
 import {
   ApiError, CARE_NEEDS, CareNeed, createApi, Category, FamilyMember, Home, OrderDetail, OrderSummary, Profile,
   RELATIONSHIPS, Service,
-  Schedule,
+  Schedule, About, SavedPlace,
 } from "./src/api";
 import Assistant from "./src/Assistant";
 import { assistantContext, resolveFill } from "./src/assistantLogic";
@@ -29,7 +29,13 @@ import { color, motion, radius, space, touch, type } from "./src/theme";
 
 type Screen =
   | "signin" | "signup" | "home" | "talk" | "new" | "review" | "sent" | "plan"
-  | "requests" | "detail" | "family" | "addFamily" | "profile" | "deleteAccount" | "places" | "schedules" | "forgot";
+  | "requests" | "detail" | "family" | "addFamily" | "profile" | "deleteAccount" | "places" | "schedules" | "forgot" | "about";
+
+// Where most Faizy customers live. Shown as chips; the server knows every country.
+const LIVE_COUNTRIES: [string, string][] = [
+  ["AE", "UAE"], ["SA", "Saudi Arabia"], ["QA", "Qatar"], ["KW", "Kuwait"], ["OM", "Oman"], ["BH", "Bahrain"],
+  ["GB", "UK"], ["US", "USA"], ["CA", "Canada"], ["AU", "Australia"], ["DE", "Germany"], ["PK", "Pakistan"],
+];
 
 type MemberForm = {
   name: string; relationship: string; city: string; phone: string; email: string; pin: LatLng | null;
@@ -125,6 +131,12 @@ function Main() {
   // English, whatever language the app's screens are in: most customers read
   // English and speak Urdu.
   const [talkEnglish, setTalkEnglish] = useState(false);
+  // The optional profile. `picks` is what the customer has tapped and not yet saved.
+  const [about, setAbout] = useState<About | null>(null);
+  const [picks, setPicks] = useState<{ country: string; city: string; work: string; property: "" | "yes" | "no"; cares: number[]; interests: number[] }>(
+    { country: "", city: "", work: "", property: "", cares: [], interests: [] });
+  const emptyPlace = { kind: "grave" as SavedPlace["kind"], name: "", locality: "", notes: "", pin: null as LatLng | null, open: false };
+  const [place, setPlace] = useState(emptyPlace);
   const [deletePassword, setDeletePassword] = useState("");
   const [citiesSoon, setCitiesSoon] = useState<string[]>([]);
   const [places, setPlaces] = useState<Places | null>(null);
@@ -344,6 +356,43 @@ function Main() {
     setInfo(t.accessRemoved);
   });
 
+  const takeAbout = (next: About) => {
+    setAbout(next);
+    setPicks({
+      country: next.country_code ?? "", city: next.city ?? "", work: next.profession ?? "",
+      property: next.has_property ?? "",
+      cares: next.cares_for.filter((o) => o.picked).map((o) => o.id),
+      interests: next.interests.filter((o) => o.picked).map((o) => o.id),
+    });
+  };
+  const openAbout = () => run(async () => { takeAbout(await api.about()); setPlace(emptyPlace); setScreen("about"); });
+  const saveAbout = () => run(async () => {
+    const saved = await api.saveAbout({
+      ...(picks.country ? { country_code: picks.country } : {}),
+      city: picks.city.trim(),
+      ...(picks.work ? { profession: picks.work } : {}),
+      ...(picks.property ? { has_property: picks.property } : {}),
+      cares_for: picks.cares, interests: picks.interests,
+    });
+    takeAbout(saved.about);
+    keepHome(await api.home());
+    setInfo(saved.earned_credits > 0 ? t.aboutEarned + " " + saved.earned_credits : t.aboutSaved);
+  });
+  const savePlace = () => run(async () => {
+    if (!place.name.trim()) throw new ApiError(400, "fields", { name: "required" });
+    await api.addPlace({
+      kind: place.kind, name: place.name.trim(), city: "Karachi",
+      ...(place.locality.trim() ? { locality: place.locality.trim() } : {}),
+      ...(place.notes.trim() ? { notes: place.notes.trim() } : {}),
+      ...(validPin(place.pin) ? { latitude: place.pin.lat, longitude: place.pin.lng } : {}),
+    });
+    takeAbout(await api.about());
+    setPlace(emptyPlace);
+    setInfo(t.placeSaved);
+  });
+  const removePlace = (id: number) => run(async () => { await api.deletePlace(id); takeAbout(await api.about()); });
+  const toggle = (list: number[], id: number) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+
   const openProfile = () => run(async () => {
     const p = await api.profile();
     setProfile(p);
@@ -495,7 +544,8 @@ function Main() {
       draft.service ? <Btn label={t.next} icon="arrow-forward" onPress={nextStep} rtl={rtl} /> : null
     ) :
     screen === "review" ? <Btn label={t.send} icon="paper-plane" onPress={send} busy={busy} rtl={rtl} /> :
-    screen === "addFamily" ? <Btn label={t.saveMember} icon="checkmark" onPress={saveMember} busy={busy} rtl={rtl} /> : null;
+    screen === "addFamily" ? <Btn label={t.saveMember} icon="checkmark" onPress={saveMember} busy={busy} rtl={rtl} /> :
+    screen === "about" ? <Btn label={t.aboutSave} icon="checkmark" onPress={saveAbout} busy={busy} rtl={rtl} /> : null;
 
   if (locked && home) {
     return (
@@ -668,8 +718,21 @@ function Main() {
                   ))}
                 </>
               )}
+              {home.profile && home.profile.progress < 100 && (
+                <Pressable accessibilityRole="button" onPress={openAbout} style={[s.card, { gap: space.sm }]}>
+                  <View style={row}>
+                    <Ionicons name="sparkles-outline" size={20} color={color.orange} />
+                    <Text style={[s.cardTitle, align, s.flex]}>{t.aboutCard}</Text>
+                    <Text style={s.muted}>{home.profile.progress}%</Text>
+                  </View>
+                  {!home.profile.rewarded && home.profile.reward_credits > 0 && (
+                    <Text style={[s.muted, align]}>{t.aboutEarn + " " + home.profile.reward_credits}</Text>
+                  )}
+                </Pressable>
+              )}
               <View style={s.listCard}>
                 <Row first icon="calendar-outline" title={t.schedules} onPress={openSchedules} rtl={rtl} align={align} />
+                <Row icon="person-circle-outline" title={t.aboutTitle} onPress={openAbout} rtl={rtl} align={align} />
                 <Row icon="person-add-outline" title={t.addFamily} onPress={openAddFamily} rtl={rtl} align={align} />
                 <Row icon="logo-whatsapp" title={t.help} onPress={() => whatsapp(home.wa_new_task)} rtl={rtl} align={align} />
               </View>
@@ -1261,6 +1324,103 @@ function Main() {
               </View>
               <Btn label={t.signOut} icon="log-out-outline" onPress={signOut} rtl={rtl} outline />
               <LinkBtn label={t.deleteAccount} onPress={() => { setDeletePassword(""); go("deleteAccount"); }} small />
+            </View>
+          </>
+        )}
+
+        {screen === "about" && about && (
+          <>
+            <Header title={t.aboutTitle} top={top} onBack={loadHome} rtl={rtl} align={align} />
+            <View style={s.pad}>
+              <Progress step={Math.round(about.progress / 20)} of={5} label={about.progress + "%"} rtl={rtl} />
+              <Text style={[s.muted, align]}>{t.aboutWhy}</Text>
+              {!about.rewarded && about.reward_credits > 0 && (
+                <Notice text={t.aboutEarn + " " + about.reward_credits} icon="gift-outline" rtl={rtl} soft />
+              )}
+              <View style={[s.card, { gap: space.md }]}>
+                <Text style={[s.label, align]}>{t.aboutLives}</Text>
+                <View style={[s.wrap, rtl && s.rowRtl]}>
+                  {LIVE_COUNTRIES.map(([code, name]) => (
+                    <Chip key={code} label={name} on={picks.country === code} onPress={() => setPicks({ ...picks, country: code })} />
+                  ))}
+                </View>
+                <Field icon="location-outline" label={t.aboutCity} value={picks.city} onChange={(city) => setPicks({ ...picks, city })} align={align} rtl={rtl} />
+              </View>
+              <View style={[s.card, { gap: space.md }]}>
+                <Text style={[s.label, align]}>{t.aboutCares}</Text>
+                <View style={[s.wrap, rtl && s.rowRtl]}>
+                  {about.cares_for.map((o) => (
+                    <Chip key={o.id} label={o.name} on={picks.cares.includes(o.id)} onPress={() => setPicks({ ...picks, cares: toggle(picks.cares, o.id) })} />
+                  ))}
+                </View>
+              </View>
+              <View style={[s.card, { gap: space.md }]}>
+                <Text style={[s.label, align]}>{t.aboutMatters}</Text>
+                <View style={[s.wrap, rtl && s.rowRtl]}>
+                  {about.interests.map((o) => (
+                    <Chip key={o.id} label={o.name} on={picks.interests.includes(o.id)} onPress={() => setPicks({ ...picks, interests: toggle(picks.interests, o.id) })} />
+                  ))}
+                </View>
+              </View>
+              <View style={[s.card, { gap: space.md }]}>
+                <Text style={[s.label, align]}>{t.aboutWork}</Text>
+                <View style={[s.wrap, rtl && s.rowRtl]}>
+                  {about.professions.map((p) => (
+                    <Chip key={p.code} label={p.name} on={picks.work === p.code} onPress={() => setPicks({ ...picks, work: p.code })} />
+                  ))}
+                </View>
+              </View>
+              <View style={[s.card, { gap: space.md }]}>
+                <Text style={[s.label, align]}>{t.aboutProperty}</Text>
+                <View style={[s.wrap, rtl && s.rowRtl]}>
+                  <Chip label={t.yes} on={picks.property === "yes"} onPress={() => setPicks({ ...picks, property: "yes" })} />
+                  <Chip label={t.no} on={picks.property === "no"} onPress={() => setPicks({ ...picks, property: "no" })} />
+                </View>
+              </View>
+              {about.for_you.length > 0 && (
+                <View style={[s.card, { gap: space.sm }]}>
+                  <Text style={[s.section, align]}>{t.forYou}</Text>
+                  {about.for_you.map((item) => (
+                    <Pressable key={item.id} accessibilityRole="button" onPress={() => openNew()}>
+                      <Text style={[s.cardTitle, align]}>{item.name}</Text>
+                      {item.description ? <Text style={[s.muted, align]}>{item.description}</Text> : null}
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+              <View style={[s.card, { gap: space.md }]}>
+                <Text style={[s.section, align]}>{t.myPlaces}</Text>
+                <Text style={[s.muted, align]}>{t.myPlacesHint}</Text>
+                {about.places.map((saved) => (
+                  <View key={saved.id} style={row}>
+                    <Ionicons name={saved.latitude != null ? "location" : "location-outline"} size={20} color={color.navy} />
+                    <View style={s.flex}>
+                      <Text style={[s.cardTitle, align]}>{saved.name}</Text>
+                      <Text style={[s.muted, align]}>{[t[("kind_" + saved.kind) as keyof typeof t] as string, saved.locality, saved.city].filter(Boolean).join(" · ")}</Text>
+                    </View>
+                    <LinkBtn small label={t.removeSaved} onPress={() => removePlace(saved.id)} />
+                  </View>
+                ))}
+                {!place.open && <Btn outline label={t.addPlace} icon="add" onPress={() => setPlace({ ...emptyPlace, open: true })} rtl={rtl} />}
+                {place.open && (
+                  <View style={{ gap: space.md }}>
+                    <View style={[s.wrap, rtl && s.rowRtl]}>
+                      {(["grave", "property", "home", "other"] as const).map((kind) => (
+                        <Chip key={kind} label={t[("kind_" + kind) as keyof typeof t] as string} on={place.kind === kind} onPress={() => setPlace({ ...place, kind })} />
+                      ))}
+                    </View>
+                    <Field icon="bookmark-outline" label={t.placeName} value={place.name} onChange={(name) => setPlace({ ...place, name })} align={align} rtl={rtl} />
+                    <Field icon="navigate-outline" label={t.placeLocality} value={place.locality} onChange={(locality) => setPlace({ ...place, locality })} align={align} rtl={rtl} />
+                    <Field icon="create-outline" label={t.placeNotes} value={place.notes} onChange={(notes) => setPlace({ ...place, notes })} multiline align={align} rtl={rtl} />
+                    <Text style={[s.label, align]}>{t.pinTitle}</Text>
+                    <MapPicker key="saved-place" pin={place.pin} city="Karachi" moveKey={0}
+                      onChange={(pin) => setPlace((current) => ({ ...current, pin }))} />
+                    <Btn label={t.savePlace} icon="checkmark" onPress={savePlace} busy={busy} rtl={rtl} />
+                  </View>
+                )}
+              </View>
+              <Notice text={error} rtl={rtl} />
+              <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />
             </View>
           </>
         )}

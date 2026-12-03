@@ -42,6 +42,7 @@ export type Home = {
   wa_new_task: string | null; wa_add_member: string | null; wa_change_plan: string | null;
   cities?: string[]; cities_soon?: string[];
   household?: { is_owner: boolean; owner_name: string };
+  profile?: { progress: number; rewarded: boolean; reward_credits: number };
 };
 export type Plan = {
   id: number; code: string; name: string; description: string | null; features: string[];
@@ -80,6 +81,27 @@ export type NewRequest = {
 export type Schedule = {
   id: number; title: string; service: string | null; family_member: string | null; place: string | null;
   repeat: "weekly" | "monthly" | null; status: "active" | "pending"; next_date: string | null;
+};
+export type AboutOption = { id: number; name: string; icon: string | null; picked: boolean };
+export type SavedPlace = {
+  id: number; kind: "grave" | "property" | "home" | "other"; name: string; locality: string | null;
+  city: string; notes: string | null; latitude: number | null; longitude: number | null;
+};
+export type About = {
+  progress: number; reward_credits: number; rewarded: boolean;
+  country_code: string | null; country: string | null; city: string | null;
+  profession: string | null; professions: { code: string; name: string }[];
+  has_property: "yes" | "no" | null; cares_for: AboutOption[]; interests: AboutOption[];
+  for_you: { id: number; name: string; description: string | null }[];
+  places: SavedPlace[];
+};
+export type AboutAnswers = {
+  country_code?: string; city?: string; profession?: string; has_property?: "yes" | "no";
+  cares_for?: number[]; interests?: number[];
+};
+export type NewPlace = {
+  kind: SavedPlace["kind"]; name: string; locality?: string; notes?: string; city: string;
+  latitude?: number; longitude?: number;
 };
 export type SignUp = { name: string; phone: string; email: string; password: string; code: string; country_code?: string };
 
@@ -147,6 +169,12 @@ export function createApi(config: ApiConfig) {
       call<{ ok: true; member: FamilyMember }>("/api/care/family/" + id + "/invite", { email }),
     revokeFamily: (id: number) => call<{ ok: true; member: FamilyMember }>("/api/care/family/" + id + "/revoke", {}),
     profile: () => call<Profile>("/api/care/profile"),
+    /** The optional "about you" answers; a complete set earns free Care Credits once. */
+    about: () => call<About>("/api/care/about"),
+    saveAbout: (values: AboutAnswers) =>
+      call<{ ok: true; earned_credits: number; about: About }>("/api/care/about", values),
+    addPlace: (values: NewPlace) => call<{ ok: true; place: SavedPlace }>("/api/care/about/places", values),
+    deletePlace: (id: number) => call<{ ok: true }>("/api/care/about/places/" + id + "/delete", {}),
     deleteAccount: (password: string) => call<{ ok: true }>("/api/care/account/delete", { password }),
     saveProfile: (values: { name?: string; phone?: string }) => call<{ ok: true }>("/api/care/profile", values),
     createRequest: (values: NewRequest) => call<{ ok: true; order: OrderSummary }>("/api/care/request", values),
