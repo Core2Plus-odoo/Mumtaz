@@ -895,12 +895,12 @@ modules:
     disposition: relocate-candidate
     path: faizy/odoo/addons/faizy_ai
     title: "Faizy AI Team"
-    version: "19.0.1.5.1"
+    version: "19.0.1.5.3"
     license: "LGPL-3"
     application: true
     depends_local: ["faizy_core"]
     depends_standard: ["mail", "crm", "project"]
-    python_lines: 2619
+    python_lines: 2661
     test_files: 5
     access_csv: true
     note: "Faizy is a separate venture. AI team addon on top of faizy_core; brought to main from the production branch 22 Nov 2026."
@@ -909,13 +909,13 @@ modules:
     disposition: relocate-candidate
     path: faizy/odoo/addons/faizy_core
     title: "Faizy Core"
-    version: "19.0.1.33.0"
+    version: "19.0.1.36.0"
     license: "LGPL-3"
     application: true
     depends_local: []
     depends_standard: ["base", "mail", "contacts", "product", "account", "l10n_pk", "crm"]
-    python_lines: 6647
-    test_files: 5
+    python_lines: 6817
+    test_files: 6
     access_csv: true
     note: "Faizy is a separate venture."
   faizy_pilot:
@@ -937,13 +937,13 @@ modules:
     disposition: relocate-candidate
     path: faizy/odoo/addons/faizy_website
     title: "Faizy Website & Portal"
-    version: "19.0.1.36.0"
+    version: "19.0.1.38.0"
     license: "LGPL-3"
     application: false
     depends_local: ["faizy_core", "faizy_pilot"]
     depends_standard: ["website", "portal"]
-    python_lines: 4098
-    test_files: 12
+    python_lines: 4461
+    test_files: 13
     access_csv: true
     note: "Faizy is a separate venture."
   faizy_work:

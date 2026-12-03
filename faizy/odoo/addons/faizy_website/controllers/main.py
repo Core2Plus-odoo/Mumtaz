@@ -605,7 +605,7 @@ class FaizyWebsite(http.Controller):
             "display": "standalone",
             "orientation": "portrait",
             "background_color": "#f2f0f1",   # $fz-sand, so the splash matches
-            "theme_color": "#1e2842",        # FAIZY navy, so the status bar matches
+            "theme_color": "#1e2842",        # Faizy navy, so the status bar matches
             "lang": "en",
             "dir": "ltr",
             "icons": icons,

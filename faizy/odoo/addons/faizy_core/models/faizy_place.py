@@ -36,9 +36,9 @@ class FaizyPlaceCollection(models.Model):
 
 
 class FaizyPlace(models.Model):
-    """A shop or market the customer can ask FAIZY to buy from.
+    """A shop or market the customer can ask Faizy to buy from.
 
-    A directory entry, not a partnership: FAIZY buys there on the customer's
+    A directory entry, not a partnership: Faizy buys there on the customer's
     behalf like any walk-in buyer. Only the name, the area and what the place
     is known for are kept. The pin is optional and set by staff; with it the
     route planner knows where the pick-up is.
@@ -58,7 +58,7 @@ class FaizyPlace(models.Model):
     city = fields.Char(required=True, default="Karachi", index=True)
     speciality = fields.Char(string="Known for")
     collection_ids = fields.Many2many("faizy.place.collection", string="Good for")
-    # Shown in the app. Staff fill these in: an image FAIZY has the right to
+    # Shown in the app. Staff fill these in: an image Faizy has the right to
     # use (the shop's own logo or photo, with its agreement) and the hours the
     # shop confirmed. Empty means the app shows neither.
     image = fields.Image(max_width=512, max_height=512)
@@ -68,7 +68,7 @@ class FaizyPlace(models.Model):
     contact_name = fields.Char(string="Ask for")
     vendor_id = fields.Many2one(
         "res.partner", string="Vendor record", domain=[("is_faizy_vendor", "=", True)],
-        help="Set once this place is an approved FAIZY vendor with agreed terms.",
+        help="Set once this place is an approved Faizy vendor with agreed terms.",
     )
     sequence = fields.Integer(default=10)
     published = fields.Boolean(

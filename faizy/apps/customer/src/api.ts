@@ -1,4 +1,4 @@
-// Client for the FAIZY ERP (Odoo). The app has no backend of its own:
+// Client for the Faizy ERP (Odoo). The app has no backend of its own:
 // every call goes to the same JSON routes the web portal uses
 // (faizy_website/controllers/api.py). Auth is Odoo's session cookie.
 
@@ -22,7 +22,7 @@ export class ApiError extends Error {
 
 export type FamilyMember = {
   id: number; name: string; relationship: string; relationship_label: string | null;
-  city: string | null; fmb_id: string; latitude?: number | null; longitude?: number | null;
+  city: string | null; fmb_id: string; app_access?: "none" | "invited" | "active"; latitude?: number | null; longitude?: number | null;
 };
 export type OrderSummary = {
   id: number; name: string; title: string; state: string; state_label: string | null;
@@ -41,6 +41,7 @@ export type Home = {
   recent_orders: OrderSummary[];
   wa_new_task: string | null; wa_add_member: string | null; wa_change_plan: string | null;
   cities?: string[]; cities_soon?: string[];
+  household?: { is_owner: boolean; owner_name: string };
 };
 export type Plan = {
   id: number; code: string; name: string; description: string | null; features: string[];
@@ -63,7 +64,7 @@ export type CareNeed = "lives_alone" | "mobility" | "medicines" | "hospital_visi
 export const CARE_NEEDS: CareNeed[] = ["lives_alone", "mobility", "medicines", "hospital_visits", "memory", "companionship"];
 export const RELATIONSHIPS = ["mother", "father", "grandparent", "spouse", "sibling", "child", "self", "other"] as const;
 export type NewMember = {
-  name: string; relationship: string; city: string; phone?: string;
+  name: string; relationship: string; city: string; phone?: string; email?: string;
   latitude?: number; longitude?: number;
   care_needs?: CareNeed[]; care_notes?: string; care_consent?: boolean;
 };
@@ -117,7 +118,8 @@ export function createApi(config: ApiConfig) {
     passwordCode: (email: string) => call<{ ok: true }>("/api/care/password/code", { email }),
     passwordReset: (values: { email: string; code: string; password: string }) =>
       call<{ ok: true }>("/api/care/password/reset", values),
-    signUp: (values: SignUp) => call<{ ok: true }>("/api/care/signup", values),
+    signUp: (values: SignUp) =>
+      call<{ ok: true; joined_family?: boolean; family_of?: string | null }>("/api/care/signup", values),
 
     async signIn(email: string, password: string): Promise<void> {
       const data = await call<any>("/web/session/authenticate", {
@@ -138,7 +140,12 @@ export function createApi(config: ApiConfig) {
     schedules: () => call<{ schedules: Schedule[] }>("/api/care/schedules"),
     requestOptions: () => call<RequestOptions>("/api/care/request/options"),
     assistantToken: () => call<{ ok: true; token: string; customer: { first_name: string } }>("/api/care/assistant/token", {}),
-    addFamily: (values: NewMember) => call<{ ok: true; member: FamilyMember }>("/api/care/family", values),
+    addFamily: (values: NewMember) =>
+      call<{ ok: true; member: FamilyMember; invited?: boolean | null }>("/api/care/family", values),
+    /** Owner only: saves the email on the member and emails them how to join this family. */
+    inviteFamily: (id: number, email: string) =>
+      call<{ ok: true; member: FamilyMember }>("/api/care/family/" + id + "/invite", { email }),
+    revokeFamily: (id: number) => call<{ ok: true; member: FamilyMember }>("/api/care/family/" + id + "/revoke", {}),
     profile: () => call<Profile>("/api/care/profile"),
     deleteAccount: (password: string) => call<{ ok: true }>("/api/care/account/delete", { password }),
     saveProfile: (values: { name?: string; phone?: string }) => call<{ ok: true }>("/api/care/profile", values),

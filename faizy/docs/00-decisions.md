@@ -1280,7 +1280,7 @@ lead routing, planned work). Nothing a person needs is lost; what was built twic
 - **Runbook.** `faizy/docs/plans/STAFF_WORK_DEPLOY_RUNBOOK.md`: backup, pull, upgrade, provision, checks,
   rollback, in the order and with the chaining `faizy/CLAUDE.md` requires. `docs/work/README.md` updated.
 
-- **Look (faizy_ai 19.0.1.5.1).** Umer, 28 Nov: "more attractive and professional, enterprise SAP look and feel".
+- **Look (faizy_ai 19.0.1.5.1 on this branch; shipped as 19.0.1.5.3 after merging main, whose own 19.0.1.5.1 and 19.0.1.5.2 were §43 and §44).** Umer, 28 Nov: "more attractive and professional, enterprise SAP look and feel".
   `faizy_ai/static/src/scss/desk.scss`, scoped to `.o_faizy_desk` (My desk only; the shared Odoo chrome and
   `faizy.dashboard` are untouched): Fiori idiom, shell grey behind white tiles of one size, a white header band
   with the brand line, sentence-case section titles with an accent bar, title on top of each tile and the
@@ -1646,3 +1646,74 @@ biometric.
   customer in straight after, which covers the same need with less exposure.
 - faizy_website 19.0.1.36.0, app 1.3.0 (versionCode 4, adds
   expo-local-authentication).
+
+## 42. ERP menu tidy (4 Dec 2026)
+
+Umer could not follow the flow in the ERP and approved hiding redundant
+options. Six menus are hidden (`active=False`), none deleted, no data touched:
+Needs Assignment (a filter of Orders), Bridge Requests and Product Requests
+(both go through Orders), Wallet Ledger (wallet is "coming soon"), WhatsApp
+Queue (nothing sends yet) and Sample Data. Billing and Messaging, now empty,
+drop out of the top bar by themselves. Daily screens: Orders, Vendor Contact
+Queue, Route Planner. Any menu can be switched back on under Settings >
+Technical > Menu Items. Left alone pending Umer's word: Document Vault and
+Applications. faizy_core 19.0.1.34.0.
+
+## 43. Morning summary email sender (4 Dec 2026)
+
+Found on production while checking a forgotten-password report: 32 "FAIZY:
+your work today" emails had failed, because the cron runs as OdooBot and the
+mail provider refuses odoobot@example.com as a sender. The summary is now sent
+from the company address. Users set to "Handle in Odoo" still get it in the
+Inbox only. faizy_ai 19.0.1.5.1 on main; the same two-line fix is on the
+release branch as 19.0.1.3.1, because production runs faizy_ai 1.3.
+
+## 44. The brand is written "Faizy" (4 Dec 2026)
+
+Umer: always write Faizy, not FAIZY. Every display text in the app, website,
+emails and ERP labels now says Faizy; the app's name on the phone too. The
+logo image is untouched. Identifiers (FAIZY_SERVICES, FAIZY_ROLES) and the
+FAIZY_SPEC.md references stay. Migrations fix the stored names an upgrade
+leaves alone (activity types, scheduled jobs, one service description).
+faizy_core 19.0.1.35.0, faizy_website 19.0.1.37.0, faizy_ai 19.0.1.5.2 on main
+and 19.0.1.3.2 on the release branch, app 1.3.1 (versionCode 5). Older
+entries in this log keep the spelling they were written with.
+
+## 45. One family, several logins (4 Dec 2026)
+
+Umer: he made the account and added his wife as family; if she then signs up
+with her own details there are two accounts. Approved fix: a shared family
+account.
+
+- The customer who signed up owns the account. Another adult gets a login of
+  their own whose partner points at the owner (`faizy_household_id`).
+  Everything they read and file goes against the owner's partner: one family,
+  one plan, one pool of Care Credits. Each request records who asked.
+- **Invite**: the owner saves a family member's email in the app ("Give app
+  access", or the optional email when adding a member). We email them how to
+  join. Owner only; a family login cannot invite or remove others.
+- **Join at sign-up**: when that email signs up, the emailed code proves the
+  address and the sign-up joins the family instead of making a customer. The
+  app sees the same answers either way, so the route still does not reveal
+  who is a customer. A join always needs the code, even if email
+  verification is switched off.
+- **Only email is matched, never the phone**: the phone is not proven, and
+  matching on it would hand a stranger who knows the number somebody's family.
+  Same phone or email on a second customer shows instead in the ERP under
+  Customers > Possible Duplicate Sign-ups, for staff to sort out. No automatic
+  merge was built.
+- The owner can take access back (login closed). A family login that deletes
+  its account closes only itself; the family and plan stay.
+- The document vault stays owner-only.
+- Not built: per-person Care Credit limits (full sharing for now), merge of
+  two existing accounts, joining by phone.
+- faizy_core 19.0.1.36.0, faizy_website 19.0.1.38.0, app 1.4.0 (versionCode 6).
+
+## 46. Speaking assistant switched on; daily cap 20 (4 Dec 2026)
+
+Umer created a restricted ElevenLabs key (ElevenAgents only) and saved it on
+production himself; the agent id was set alongside. The server's token call
+succeeded. Conversations draw on the plan's shared credit pool (about $0.08 a
+minute of allowance). The all-customers cap drops from 200 to 20 conversations
+a day while there is one customer account, so one bad day cannot use more than
+about an hour of credit. Per customer stays 3 a day, 3 minutes each.

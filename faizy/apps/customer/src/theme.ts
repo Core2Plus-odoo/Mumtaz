@@ -1,4 +1,4 @@
-// FAIZY design tokens. One place for colour, type, shape, space and motion.
+// Faizy design tokens. One place for colour, type, shape, space and motion.
 // Orange is for fills with navy text, never text on white; use orangeDeep for
 // orange marks on white and orangeInk for orange text on a peach tint.
 export const color = {

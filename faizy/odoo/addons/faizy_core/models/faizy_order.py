@@ -7,7 +7,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 # an order: the description, the notes, and the proof / receipt photos (care
 # often receives them on WhatsApp; faizy_pilot sends any new photo back to
 # Operations for review, so uploading one cannot complete or bill anything).
-# Everything that moves the job or its money is Operations' call (FAIZY HQ05
+# Everything that moves the job or its money is Operations' call (Faizy HQ05
 # S1). The mail.thread bookkeeping field is included because posting an
 # attachment in the chatter writes it.
 AGENT_WRITABLE_ORDER_FIELDS = {
@@ -315,7 +315,7 @@ class FaizyOrder(models.Model):
         "res.company", default=lambda self: self.env.company, required=True
     )
 
-    # ── Access guards (FAIZY HQ05 S1/S2) ─────────────────────────────────
+    # ── Access guards (Faizy HQ05 S1/S2) ─────────────────────────────────
 
     def _faizy_is_ops(self):
         """Operations (and Manager, which implies it), or a superuser call.

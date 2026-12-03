@@ -22,7 +22,7 @@ def run_menu_migration(env):
 
 @tagged("post_install", "-at_install", "faizy")
 class TestHome20(HttpCase):
-    """The public pages carry the FAIZY 2.0 look and none of the unapproved claims."""
+    """The public pages carry the Faizy 2.0 look and none of the unapproved claims."""
 
     def setUp(self):
         super().setUp()
