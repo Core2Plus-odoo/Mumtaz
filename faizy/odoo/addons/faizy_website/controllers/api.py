@@ -1013,7 +1013,8 @@ class FaizyCareAPI(FaizyCustomerPortal):
             if key not in post:
                 continue
             ids = post.get(key)
-            if not isinstance(ids, list) or len(ids) > self._ABOUT_MAX_PICKS or any(not isinstance(i, int) for i in ids):
+            bad = not isinstance(ids, list) or len(ids) > self._ABOUT_MAX_PICKS
+            if bad or any(not isinstance(i, int) for i in ids):
                 errors[key] = "invalid"
                 continue
             # Only real, active answers to that question; anything else is dropped.
