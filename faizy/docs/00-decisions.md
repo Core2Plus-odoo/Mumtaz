@@ -1621,3 +1621,15 @@ biometric.
   customer in straight after, which covers the same need with less exposure.
 - faizy_website 19.0.1.36.0, app 1.3.0 (versionCode 4, adds
   expo-local-authentication).
+
+## 42. ERP menu tidy (4 Dec 2026)
+
+Umer could not follow the flow in the ERP and approved hiding redundant
+options. Six menus are hidden (`active=False`), none deleted, no data touched:
+Needs Assignment (a filter of Orders), Bridge Requests and Product Requests
+(both go through Orders), Wallet Ledger (wallet is "coming soon"), WhatsApp
+Queue (nothing sends yet) and Sample Data. Billing and Messaging, now empty,
+drop out of the top bar by themselves. Daily screens: Orders, Vendor Contact
+Queue, Route Planner. Any menu can be switched back on under Settings >
+Technical > Menu Items. Left alone pending Umer's word: Document Vault and
+Applications. faizy_core 19.0.1.34.0.
