@@ -25,6 +25,7 @@ import MapPicker from "./src/MapPicker";
 import { errorText, fieldErrors, isRtl, Lang, strings } from "./src/i18n";
 import { IconName, iconFor, inkFor, STEPS, tintFor, toneFor } from "./src/icons";
 import { countPlaces, filterPlaces, nextDays, noFilter, Place, placeMapsLink, smartSearch, PlaceFilter, Places, PlaceService } from "./src/places";
+import { DEFAULT_DIAL, DIALS, fullPhone, OTHER } from "./src/phone";
 import { askPhone, lockEnabled, phoneCanLock, RELOCK_AFTER_MS, setLockEnabled } from "./src/lock";
 import { color, motion, radius, space, touch, type } from "./src/theme";
 
@@ -106,6 +107,7 @@ function Main() {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const emptyForm = { name: "", phone: "", email: "", password: "", code: "" };
   const [form, setForm] = useState(emptyForm);
+  const [dial, setDial] = useState(DEFAULT_DIAL);
   const [codeSent, setCodeSent] = useState(false);
   const [lockOn, setLockOn] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -224,7 +226,7 @@ function Main() {
   const localSignupErrors = (): Record<string, string> => {
     const fields: Record<string, string> = {};
     if (!form.name.trim()) fields.name = "required";
-    const phone = form.phone.replace(/[\s\-().]/g, "");
+    const phone = fullPhone(dial, form.phone);
     if (!phone) fields.phone = "required";
     else if (!/^(\+|00)\d{8,15}$/.test(phone)) fields.phone = "needs_country_code";
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) fields.email = "invalid";
@@ -243,7 +245,7 @@ function Main() {
     const fields = localSignupErrors();
     if (!form.code.trim()) fields.code = "invalid";
     if (Object.keys(fields).length) throw new ApiError(400, "fields", fields);
-    const made = await api.signUp(form);
+    const made = await api.signUp({ ...form, phone: fullPhone(dial, form.phone), ...(dial ? { country_code: dial } : {}) });
     await api.signIn(form.email, form.password);
     keepHome(await api.home());
     setForm(emptyForm);
@@ -595,7 +597,18 @@ function Main() {
               {screen === "signup" && (
                 <>
                   <Field icon="person-outline" label={t.fullName} value={form.name} onChange={(name) => setForm({ ...form, name })} align={align} rtl={rtl} />
-                  <Field icon="logo-whatsapp" label={t.whatsapp} value={form.phone} onChange={(phone) => setForm({ ...form, phone })} keyboard="phone-pad" align={align} rtl={rtl} hint={t.phoneHint} placeholder="+971 50 123 4567" />
+                  <View style={s.gapSmall}>
+                    <Text style={[s.label, align]}>{t.dialCountry}</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.chipRow, rtl && s.rowRtl]}>
+                      {DIALS.map((d) => (
+                        <Chip key={d.iso} label={d.name + " +" + d.code} on={dial === d.iso} onPress={() => setDial(d.iso)} />
+                      ))}
+                      <Chip label={t.dialOther} on={dial === OTHER} onPress={() => setDial(OTHER)} />
+                    </ScrollView>
+                  </View>
+                  <Field icon="logo-whatsapp" label={t.whatsapp} value={form.phone} onChange={(phone) => setForm({ ...form, phone })} keyboard="phone-pad" align={align} rtl={rtl}
+                    hint={dial ? t.dialHint + " " + (fullPhone(dial, form.phone) || "+" + (DIALS.find((d) => d.iso === dial)?.code ?? "")) : t.phoneHint}
+                    placeholder={dial ? "50 123 4567" : "+971 50 123 4567"} />
                 </>
               )}
               <Field icon="mail-outline" label={t.email} value={form.email} onChange={(email) => setForm({ ...form, email })} keyboard="email-address" align={align} rtl={rtl} />

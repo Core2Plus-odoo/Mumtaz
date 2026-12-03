@@ -1778,3 +1778,14 @@ English, and can be replayed from Home. The words are always on screen, so
 the tour still works with the sound off. App 1.5.0 adds expo-audio for
 playback. The clips were cut from one take per language at the pauses; they
 have not been listened to by a person yet.
+
+## 52. Country code picker on app sign-up (4 Dec 2026)
+
+Sign-up asked for the WhatsApp number "with your country code" and refused numbers
+typed without one. The app now shows a row of countries with their dial codes above
+the number field (UAE picked first; "Other" keeps the old type-it-all behaviour). The
+customer types the local number, a line under the field shows the full number that
+will be saved, and a leading 0 is dropped. A number typed with + or 00 is kept as
+typed. The picked country is also sent as `country_code`, which the sign-up API
+already accepted. App only (`src/phone.ts`, `App.tsx`, three strings per language,
+one logic test); no server change. Not yet in a phone build.
