@@ -68,6 +68,14 @@
                         <field name="faizy_next_offer"/>
                     </group>
                 </group>
+                <group string="Other numbers">
+                    <field name="faizy_phone_ids" nolabel="1" colspan="2">
+                        <list editable="bottom">
+                            <field name="phone"/>
+                            <field name="label"/>
+                        </list>
+                    </field>
+                </group>
                 <field name="faizy_place_ids" invisible="not faizy_place_ids">
                     <list editable="bottom">
                         <field name="kind"/>

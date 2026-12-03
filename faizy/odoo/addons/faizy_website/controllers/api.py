@@ -619,6 +619,10 @@ class FaizyCareAPI(FaizyCustomerPortal):
             Users.search_count([("login", "=ilike", email)], limit=1)
             or Partner.search_count([("email", "=ilike", email)], limit=1)
             or Partner.search_count([("phone", "in", [phone, raw_phone])], limit=1)
+            # A number belongs to one family: one saved as another customer's
+            # extra number or on another family's member is taken too. The
+            # family being joined may already hold it (decision §53).
+            or not Partner._faizy_phone_free(phone, invite.partner_id if invite else None)
         ):
             # One answer for all three, so the route does not say which of
             # the email or the number is already a customer.
@@ -877,6 +881,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "name": me.name,
             "email": request.env.user.login,
             "phone": me.phone or None,
+            "phones": [self._phone_row(row) for row in partner.sudo().faizy_phone_ids],
             "country": me.country_id.name or None,
             "household": {"is_owner": me == partner, "owner_name": partner.name},
             "subscription": _subscription(partner.faizy_subscription_id),
@@ -906,6 +911,8 @@ class FaizyCareAPI(FaizyCustomerPortal):
             phone = normalize_phone(post.get("phone"))
             if not phone:
                 errors["phone"] = "needs_country_code"
+            elif not self._phone_free_for_me(phone):
+                errors["phone"] = "taken"
             values["phone"] = phone
         if errors:
             return request.make_json_response({"ok": False, "errors": errors}, status=400)
@@ -923,6 +930,85 @@ class FaizyCareAPI(FaizyCustomerPortal):
     _ABOUT_MAX_PICKS = 8
     _PLACES_MAX = 20
     _DATES_MAX = 20
+
+    # ── Other numbers and service wishes (decision §53) ─────────────────
+
+    _PHONES_MAX = 4
+    _WISH_PER_DAY = 5
+    _WISH_MAX_CHARS = 300
+
+    @staticmethod
+    def _phone_row(row):
+        return {"id": row.id, "phone": row.phone, "label": row.label or None}
+
+    def _phone_free_for_me(self, phone):
+        """No other family holds `phone`; the caller's own family may."""
+        return request.env["res.partner"]._faizy_phone_free(phone, self._customer())
+
+    @http.route(["/api/care/profile/phones"], type="http", auth="user", website=True, methods=["POST"], csrf=False)
+    def api_care_phone_add(self, **kw):
+        env = request.env
+        if not env["faizy.api.throttle"].sudo().allow("profile", str(env.user.id), 20, 60):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        refused = _not_json()
+        if refused:
+            return refused
+        post = request.get_json_data() or {}
+        partner = self._customer().sudo()
+        phone = normalize_phone(post.get("phone"))
+        errors = {}
+        if not phone:
+            errors["phone"] = "needs_country_code"
+        elif phone == partner.phone or phone in partner.faizy_phone_ids.mapped("phone"):
+            errors["phone"] = "already_saved"
+        elif not self._phone_free_for_me(phone):
+            errors["phone"] = "taken"
+        if errors:
+            return request.make_json_response({"ok": False, "errors": errors}, status=400)
+        if len(partner.faizy_phone_ids) >= self._PHONES_MAX:
+            return request.make_json_response({"ok": False, "error": "phones_full"}, status=400)
+        row = env["faizy.customer.phone"].sudo().create({
+            "partner_id": partner.id, "phone": phone, "label": (post.get("label") or "").strip()[:30] or False,
+        })
+        return request.make_json_response({"ok": True, "phone": self._phone_row(row)})
+
+    @http.route(["/api/care/profile/phones/<int:phone_id>/delete"], type="http", auth="user", website=True,
+                methods=["POST"], csrf=False)
+    def api_care_phone_delete(self, phone_id, **kw):
+        refused = _not_json()
+        if refused:
+            return refused
+        row = request.env["faizy.customer.phone"].sudo().search(
+            [("id", "=", phone_id), ("partner_id", "=", self._customer().id)], limit=1)
+        if not row:
+            return request.make_json_response({"ok": False, "error": "not_found"}, status=404)
+        row.unlink()
+        return request.make_json_response({"ok": True})
+
+    @http.route(["/api/care/wish"], type="http", auth="user", website=True, methods=["POST"], csrf=False)
+    def api_care_wish(self, **kw):
+        """Note something Faizy does not offer yet. A note for the team, never a request."""
+        env = request.env
+        refused = _not_json()
+        if refused:
+            return refused
+        post = request.get_json_data() or {}
+        text = " ".join((post.get("wish") or "").split())[:self._WISH_MAX_CHARS]
+        if len(text) < 3:
+            return request.make_json_response({"ok": False, "errors": {"wish": "required"}}, status=400)
+        if not env["faizy.api.throttle"].sudo().allow(
+            "wish_day", str(env.user.partner_id.id), self._WISH_PER_DAY, 24 * 60
+        ):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        source = post.get("source") if post.get("source") in ("assistant", "app") else "app"
+        env["faizy.service.wish"].sudo().create({
+            "name": text,
+            "partner_id": self._customer().id,
+            "asked_by_id": env.user.partner_id.id,
+            "city": (post.get("city") or "").strip()[:60] or False,
+            "source": source,
+        })
+        return request.make_json_response({"ok": True})
 
     def _about_payload(self, me):
         Option = request.env["faizy.profile.option"].sudo()
@@ -1283,6 +1369,8 @@ class FaizyCareAPI(FaizyCustomerPortal):
             phone = normalize_phone(phone_raw, default_dial="92")
             if not phone:
                 errors["phone"] = "invalid"
+            elif not env["res.partner"]._faizy_phone_free(phone, partner):
+                errors["phone"] = "taken"
         values = {}
         needs = post.get("care_needs") or []
         notes = (post.get("care_notes") or "").strip()[:500]

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="faizy_insights.Chart">
+        <div class="fi-card">
+            <div class="fi-card-title"><t t-esc="props.chart.title"/></div>
+            <div t-if="empty" class="fi-empty">Nothing to show for this period yet.</div>
+            <div t-else="" class="fi-canvas"><canvas t-ref="canvas"/></div>
+            <div t-if="props.chart.more" class="fi-note">and <t t-esc="props.chart.more"/> more</div>
+        </div>
+    </t>
+
+    <t t-name="faizy_insights.Dashboard">
+        <div class="o_action fi-root">
+            <div class="fi-head">
+                <div>
+                    <div class="fi-title">Faizy Insights</div>
+                    <div class="fi-sub">Customers, where they are, and what they use. Sample records are left out.</div>
+                </div>
+                <div class="fi-periods" t-if="state.data">
+                    <button t-foreach="state.data.periods" t-as="days" t-key="days" type="button"
+                            class="fi-period" t-att-class="{ 'fi-period-on': state.days === days }"
+                            t-on-click="() => this.setDays(days)">
+                        Last <t t-esc="periodLabel(days)"/>
+                    </button>
+                </div>
+            </div>
+
+            <div t-if="state.error" class="alert alert-danger m-3"><t t-esc="state.error"/></div>
+            <div t-if="state.loading and !state.data" class="fi-empty m-3">Loading…</div>
+
+            <t t-if="state.data">
+                <div class="fi-kpis">
+                    <button t-foreach="state.data.kpis" t-as="kpi" t-key="kpi.key" type="button" class="fi-kpi"
+                            t-on-click="() => this.open(kpi.label, kpi.model, kpi.domain)">
+                        <div class="fi-kpi-label"><t t-esc="kpi.label"/></div>
+                        <div class="fi-kpi-value">
+                            <t t-if="kpi.value === null">–</t>
+                            <t t-else=""><t t-esc="kpi.value"/><span class="fi-kpi-unit" t-if="kpi.unit"> <t t-esc="kpi.unit"/></span></t>
+                        </div>
+                        <t t-set="delta" t-value="change(kpi)"/>
+                        <div t-if="delta" class="fi-kpi-delta" t-att-class="{ 'fi-up': delta.up, 'fi-down': delta.down }">
+                            <t t-esc="delta.text"/>
+                        </div>
+                    </button>
+                </div>
+
+                <div class="fi-section">Customers</div>
+                <div class="fi-grid" t-key="state.data.generated + 'c'">
+                    <InsightsChart chart="state.data.charts.customers_by_country" kind="'bar'" onOpen="open"/>
+                    <InsightsChart chart="state.data.charts.signups" kind="'line'"/>
+                    <InsightsChart chart="state.data.charts.customers_by_plan" kind="'doughnut'" onOpen="open"/>
+                    <InsightsChart chart="state.data.charts.customers_by_profession" kind="'bar'" onOpen="open"/>
+                    <InsightsChart chart="state.data.charts.cares_for" kind="'bar'" onOpen="open"/>
+                    <InsightsChart chart="state.data.charts.interests" kind="'bar'" onOpen="open"/>
+                </div>
+
+                <div class="fi-section">Requests in the last <t t-esc="periodLabel(state.data.days)"/></div>
+                <div class="fi-grid" t-key="state.data.generated + 'r'">
+                    <InsightsChart chart="state.data.charts.requests_by_service" kind="'bar'" onOpen="open"/>
+                    <InsightsChart chart="state.data.charts.requests_weekly" kind="'line'"/>
+                    <InsightsChart chart="state.data.charts.requests_by_state" kind="'doughnut'" onOpen="open"/>
+                    <InsightsChart chart="state.data.charts.requests_by_city" kind="'bar'" onOpen="open"/>
+                </div>
+
+                <div class="fi-grid fi-grid-wide">
+                    <div class="fi-card">
+                        <div class="fi-card-title">Most active customers</div>
+                        <div t-if="!state.data.top_customers.length" class="fi-empty">No requests in this period yet.</div>
+                        <table t-else="" class="fi-table">
+                            <thead><tr>
+                                <th>Customer</th><th>Country</th><th>City</th><th>Plan</th>
+                                <th class="fi-num">Family</th><th class="fi-num">Requests</th><th>Last request</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="state.data.top_customers" t-as="row" t-key="row.id"
+                                    t-on-click="() => this.openCustomer(row.id)">
+                                    <td><t t-esc="row.name"/></td><td><t t-esc="row.country"/></td>
+                                    <td><t t-esc="row.city"/></td><td><t t-esc="row.plan"/></td>
+                                    <td class="fi-num"><t t-esc="row.members"/></td>
+                                    <td class="fi-num"><t t-esc="row.requests"/></td><td><t t-esc="row.last"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="fi-card">
+                        <div class="fi-card-title">Open service wishes</div>
+                        <div t-if="!state.data.wishes.length" class="fi-empty">No open wishes.</div>
+                        <table t-else="" class="fi-table">
+                            <thead><tr><th>Asked for</th><th>Customer</th><th>City</th><th>Date</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="state.data.wishes" t-as="wish" t-key="wish.id">
+                                    <td><t t-esc="wish.name"/></td><td><t t-esc="wish.customer"/></td>
+                                    <td><t t-esc="wish.city"/></td><td><t t-esc="wish.date"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="fi-card-title mt-4">Services with no requests in this period</div>
+                        <div t-if="!state.data.unused_services.length" class="fi-empty">Every service was used.</div>
+                        <div t-else="" class="fi-tags">
+                            <span t-foreach="state.data.unused_services" t-as="name" t-key="name" class="fi-tag"><t t-esc="name"/></span>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>
