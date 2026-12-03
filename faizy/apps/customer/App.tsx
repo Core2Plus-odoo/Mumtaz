@@ -24,7 +24,7 @@ import MapPicker from "./src/MapPicker";
 import { errorText, fieldErrors, isRtl, Lang, strings } from "./src/i18n";
 import { IconName, iconFor, inkFor, STEPS, tintFor, toneFor } from "./src/icons";
 import { countPlaces, filterPlaces, nextDays, noFilter, Place, placeMapsLink, smartSearch, PlaceFilter, Places, PlaceService } from "./src/places";
-import { color } from "./src/theme";
+import { color, motion, radius, touch, type } from "./src/theme";
 
 type Screen =
   | "signin" | "signup" | "home" | "talk" | "new" | "review" | "sent" | "plan"
@@ -121,7 +121,7 @@ function Main() {
     scroller.current?.scrollTo({ y: 0, animated: false });
     if (calm.current) { enter.setValue(1); return; }
     enter.setValue(0);
-    Animated.timing(enter, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.timing(enter, { toValue: 1, duration: motion.enter, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [screen, step, enter]);
   const days = useMemo(() => nextDays(new Date(), 14), []);
 
@@ -489,18 +489,12 @@ function Main() {
               {hits.length > 0 && (
                 <View style={s.listCard}>
                   {hits.map((hit, i) => (
-                    <Pressable key={hit.kind + (hit.kind === "service" ? hit.service.id : hit.place.id)} accessibilityRole="button"
+                    <Row key={hit.kind + (hit.kind === "service" ? hit.service.id : hit.place.id)} first={i === 0} accent
+                      left={<IconCircle icon={hit.kind === "service" ? iconFor(hit.service.name) : "storefront-outline"} tint={tintFor(i)} size={36} />}
+                      title={hit.kind === "service" ? nameLabel(lang, hit.service.name) : hit.place.name}
+                      sub={hit.kind === "service" ? nameLabel(lang, hit.category) : [t.shop, hit.place.speciality, hit.place.area].filter(Boolean).join(" · ")}
                       onPress={() => openNew(hit.kind === "service" ? { service: hit.service } : { place: hit.place, service: hit.service })}
-                      style={({ pressed }) => [s.listRow, i === 0 && s.listRowFirst, row, pressed && s.pressed]}>
-                      <IconCircle icon={hit.kind === "service" ? iconFor(hit.service.name) : "storefront-outline"} tint={tintFor(i)} size={36} />
-                      <View style={s.flex}>
-                        <Text style={[s.rowTitle, align]} numberOfLines={1}>{hit.kind === "service" ? nameLabel(lang, hit.service.name) : hit.place.name}</Text>
-                        <Text style={[s.rowSub, align]} numberOfLines={1}>
-                          {hit.kind === "service" ? nameLabel(lang, hit.category) : [t.shop, hit.place.speciality, hit.place.area].filter(Boolean).join(" · ")}
-                        </Text>
-                      </View>
-                      <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={color.orange} />
-                    </Pressable>
+                      rtl={rtl} align={align} />
                   ))}
                 </View>
               )}
@@ -525,11 +519,11 @@ function Main() {
                   style={({ pressed }) => [s.duoTile, s.duoNavy, pressed && s.pressed]}>
                   <View style={s.duoIcon}><Ionicons name="mic" size={22} color={color.navy} /></View>
                   <Text style={[s.duoTitle, { color: color.white }, align]} numberOfLines={2}>{t.talk}</Text>
-                  <Text style={[s.duoSub, { color: "#c9cedb" }, align]} numberOfLines={2}>{t.aiLabel}</Text>
+                  <Text style={[s.duoSub, { color: color.onNavyMuted }, align]} numberOfLines={2}>{t.aiLabel}</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={t.places} onPress={() => openPlaces()}
                   style={({ pressed }) => [s.duoTile, s.duoPeach, pressed && s.pressed]}>
-                  <View style={[s.duoIcon, { backgroundColor: color.white }]}><Ionicons name="storefront" size={22} color="#b25e00" /></View>
+                  <View style={[s.duoIcon, { backgroundColor: color.white }]}><Ionicons name="storefront" size={22} color={color.orangeInk} /></View>
                   <Text style={[s.duoTitle, align]} numberOfLines={2}>{t.places}</Text>
                   <Text style={[s.duoSub, align]} numberOfLines={2}>{t.placesSub}</Text>
                 </Pressable>
@@ -556,21 +550,9 @@ function Main() {
                 </>
               )}
               <View style={s.listCard}>
-                <Pressable accessibilityRole="button" onPress={openSchedules} style={({ pressed }) => [s.listRow, s.listRowFirst, row, pressed && s.pressed]}>
-                  <Ionicons name="calendar-outline" size={20} color={color.navy} />
-                  <Text style={[s.rowTitle, align, s.flex]}>{t.schedules}</Text>
-                  <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={color.muted} />
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={openAddFamily} style={({ pressed }) => [s.listRow, row, pressed && s.pressed]}>
-                  <Ionicons name="person-add-outline" size={20} color={color.navy} />
-                  <Text style={[s.rowTitle, align, s.flex]}>{t.addFamily}</Text>
-                  <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={color.muted} />
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => whatsapp(home.wa_new_task)} style={({ pressed }) => [s.listRow, row, pressed && s.pressed]}>
-                  <Ionicons name="logo-whatsapp" size={20} color={color.navy} />
-                  <Text style={[s.rowTitle, align, s.flex]}>{t.help}</Text>
-                  <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={color.muted} />
-                </Pressable>
+                <Row first icon="calendar-outline" title={t.schedules} onPress={openSchedules} rtl={rtl} align={align} />
+                <Row icon="person-add-outline" title={t.addFamily} onPress={openAddFamily} rtl={rtl} align={align} />
+                <Row icon="logo-whatsapp" title={t.help} onPress={() => whatsapp(home.wa_new_task)} rtl={rtl} align={align} />
               </View>
               <View style={[s.soonRow, rtl && s.rowRtl]}>
                 <Text style={s.soonLabel}>{t.soonTitle}</Text>
@@ -688,7 +670,7 @@ function Main() {
                             onPress={() => Linking.openURL(placeMapsLink(place)).catch(() => {})} style={s.rowIcon}>
                             <Ionicons name="map-outline" size={18} color={color.muted} />
                           </Pressable>
-                          <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={color.orange} />
+                          <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={color.orangeDeep} />
                         </Pressable>
                       ))}
                     </View>
@@ -710,7 +692,7 @@ function Main() {
               <Progress step={step} of={4} label={`${t.stepWord} ${step} ${t.stepOfWord} 4`} rtl={rtl} />
               {draft.place && (
                 <View style={[s.card, s.placesCard, row]}>
-                  <IconCircle icon="storefront-outline" tint="#fde8d7" size={44} />
+                  <IconCircle icon="storefront-outline" tint={color.peachTint} size={44} />
                   <View style={s.flex}>
                     <Text style={[s.muted, align]}>{t.orderingFrom}</Text>
                     <Text style={[s.cardTitle, align]} numberOfLines={2}>{draft.place.name}</Text>
@@ -742,13 +724,11 @@ function Main() {
                   </View>
                   {categories.filter((category) => category.id === openCat).map((category) => (
                     <View key={category.id} style={s.listCard}>
-                      {category.services.map((service) => (
-                        <Pressable key={service.id} accessibilityRole="button" onPress={() => { setDraft({ ...draft, service }); setStep(2); }}
-                          style={({ pressed }) => [s.listRow, row, pressed && s.pressed]}>
-                          <IconCircle icon={iconFor(service.name)} tint={tintFor(categories.indexOf(category))} size={34} />
-                          <Text style={[s.rowTitle, align, s.flex]} numberOfLines={2}>{nameLabel(lang, service.name)}</Text>
-                          <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={color.orange} />
-                        </Pressable>
+                      {category.services.map((service, si) => (
+                        <Row key={service.id} first={si === 0} accent
+                          left={<IconCircle icon={iconFor(service.name)} tint={tintFor(categories.indexOf(category))} size={36} />}
+                          title={nameLabel(lang, service.name)} onPress={() => { setDraft({ ...draft, service }); setStep(2); }}
+                          rtl={rtl} align={align} />
                       ))}
                     </View>
                   ))}
@@ -803,7 +783,7 @@ function Main() {
               {step === 4 && (
                 <>
                   <Text style={[s.stepHead, align]}>{t.stepDetails}</Text>
-              <Field icon="create-outline" label={draft.place ? t.whatFromHere : t.details} value={draft.description} onChange={(description) => setDraft({ ...draft, description })} multiline align={align} rtl={rtl} />
+              <Field icon="create-outline" label={draft.place ? t.whatFromHere : t.details} value={draft.description} onChange={(description) => setDraft({ ...draft, description })} multiline error={error && !draft.description.trim() ? t.err_required : undefined} align={align} rtl={rtl} />
               <View style={[s.card, { gap: 10 }]}>
                 <View style={row}>
                   <Ionicons name="calendar-outline" size={20} color={color.navy} />
@@ -1219,32 +1199,6 @@ function LinkBtn({ label, onPress, small }: { label: string; onPress: () => void
   );
 }
 
-function Tile({ icon, tint, label, note, onPress, align }: {
-  icon: IconName; tint: string; label: string; note?: string; onPress: () => void; align: Align;
-}) {
-  const end = align.textAlign === "right";
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.tile, pressed && s.pressed]}>
-      <View style={end ? { alignSelf: "flex-end" } : undefined}><IconCircle icon={icon} tint={tint} size={44} /></View>
-      <Text style={[s.tileText, align]}>{label}</Text>
-      {note ? <Text style={[s.tileNote, align]}>{note}</Text> : null}
-    </Pressable>
-  );
-}
-
-function ServiceCard({ name, icon, tint, on, onPress, align, rtl }: {
-  name: string; icon: IconName; tint: string; on: boolean; onPress: () => void; align: Align; rtl: boolean;
-}) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
-      style={({ pressed }) => [s.service, on && s.serviceOn, rtl && s.rowRtl, pressed && s.pressed]}>
-      <IconCircle icon={icon} tint={on ? color.white : tint} size={38} />
-      <Text style={[s.serviceText, on && s.serviceTextOn, align, s.flex]} numberOfLines={3}>{name}</Text>
-      {on && <Ionicons name="checkmark-circle" size={20} color={color.orange} />}
-    </Pressable>
-  );
-}
-
 function Person({ name, on, onPress }: { name: string; on: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={[s.person, on && s.personOn]}>
@@ -1254,14 +1208,21 @@ function Person({ name, on, onPress }: { name: string; on: boolean; onPress: () 
   );
 }
 
-function Quick({ icon, tint, label, onPress, badge }: { icon: IconName; tint: string; label: string; onPress: () => void; badge?: number }) {
+/** The app's list row: something on the left, a title, an optional second
+ *  line, and an arrow. Used inside a `listCard`. */
+function Row({ icon, left, title, sub, onPress, first, accent, rtl, align }: {
+  icon?: IconName; left?: ReactNode; title: string; sub?: string; onPress: () => void;
+  first?: boolean; accent?: boolean; rtl: boolean; align: Align;
+}) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.quick, pressed && s.pressed]}>
-      <View>
-        <IconCircle icon={icon} tint={tint} size={48} />
-        {badge ? <View style={s.quickBadge}><Text style={s.quickBadgeText}>{badge}</Text></View> : null}
+    <Pressable accessibilityRole="button" accessibilityLabel={sub ? `${title}, ${sub}` : title} onPress={onPress}
+      style={({ pressed }) => [s.listRow, first && s.listRowFirst, s.row, rtl && s.rowRtl, pressed && s.pressed]}>
+      {left ?? (icon ? <Ionicons name={icon} size={20} color={color.navy} /> : null)}
+      <View style={s.flex}>
+        <Text style={[s.rowTitle, align]} numberOfLines={sub ? 1 : 2}>{title}</Text>
+        {sub ? <Text style={[s.rowSub, align]} numberOfLines={1}>{sub}</Text> : null}
       </View>
-      <Text style={s.quickText} numberOfLines={2}>{label}</Text>
+      <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={accent ? color.orangeDeep : color.muted} />
     </Pressable>
   );
 }
@@ -1272,16 +1233,6 @@ function Stat({ value, label, onPress }: { value: string; label: string; onPress
       style={({ pressed }) => [s.stat, pressed && s.pressed]}>
       <Text style={s.statValue}>{value}</Text>
       <Text style={s.statLabel} numberOfLines={2}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function Pill({ icon, text, onPress }: { icon: IconName; text: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={text} onPress={onPress} hitSlop={6}
-      style={({ pressed }) => [s.statPill, pressed && s.pressed]}>
-      <Ionicons name={icon} size={14} color={color.navy} />
-      <Text style={s.statPillText} numberOfLines={1}>{text}</Text>
     </Pressable>
   );
 }
@@ -1306,16 +1257,6 @@ function Tag({ icon, text, soft }: { icon: IconName; text: string; soft?: boolea
   );
 }
 
-function Kpi({ value, label, onPress }: { value: string; label: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={onPress}
-      style={({ pressed }) => [s.kpi, pressed && s.pressed]}>
-      <Text style={s.kpiValue}>{value}</Text>
-      <Text style={s.kpiLabel} numberOfLines={2}>{label}</Text>
-    </Pressable>
-  );
-}
-
 function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPress: () => void; icon?: IconName }) {
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={onPress}
@@ -1323,15 +1264,6 @@ function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPres
       {on ? <Ionicons name="checkmark" size={16} color={color.white} /> : icon ? <Ionicons name={icon} size={16} color={color.navy} /> : null}
       <Text style={[s.chipText, on && s.chipTextOn]}>{label}</Text>
     </Pressable>
-  );
-}
-
-function StepTitle({ n, text, rtl, align }: { n: number; text: string; rtl: boolean; align: Align }) {
-  return (
-    <View style={[s.row, rtl && s.rowRtl, { marginTop: 10 }]}>
-      <View style={s.stepNum}><Text style={s.stepNumText}>{n}</Text></View>
-      <Text style={[s.section, align, s.flex]}>{text}</Text>
-    </View>
   );
 }
 
@@ -1442,13 +1374,14 @@ function Notice({ text, icon, rtl, soft }: { text: string; icon?: IconName; rtl?
 function Field(props: {
   icon: IconName; label: string; value: string; onChange: (value: string) => void; align: Align; rtl: boolean;
   secure?: boolean; multiline?: boolean; keyboard?: "email-address" | "phone-pad" | "number-pad";
-  hint?: string; placeholder?: string;
+  hint?: string; placeholder?: string; error?: string;
 }) {
   const plain = props.keyboard || props.secure;
+  const [focused, setFocused] = useState(false);
   return (
     <View style={s.gapSmall}>
       {props.label ? <Text style={[s.label, props.align]}>{props.label}</Text> : null}
-      <View style={[s.inputWrap, props.multiline && s.inputWrapTall, props.rtl && !plain && s.rowRtl]}>
+      <View style={[s.inputWrap, props.multiline && s.inputWrapTall, props.rtl && !plain && s.rowRtl, focused && s.inputFocus, props.error ? s.inputError : null]}>
         <Ionicons name={props.icon} size={20} color={color.muted} style={props.multiline ? { marginTop: 14 } : undefined} />
         <TextInput
           accessibilityLabel={props.label || props.placeholder}
@@ -1460,9 +1393,12 @@ function Field(props: {
           autoCapitalize={plain ? "none" : "sentences"}
           placeholder={props.placeholder}
           placeholderTextColor={color.muted}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           style={[s.input, props.multiline && s.inputTall, plain ? null : props.align]}
         />
       </View>
+      {props.error ? <Text style={[s.fieldError, props.align]} accessibilityLiveRegion="polite">{props.error}</Text> : null}
       {props.hint ? <Text style={[s.muted, props.align]}>{props.hint}</Text> : null}
     </View>
   );
@@ -1476,7 +1412,7 @@ function LangSwitch({ lang, onChange, dark, mini }: { lang: Lang; onChange: (lan
         const on = lang === code;
         return (
           <Pressable key={code} accessibilityRole="tab" accessibilityState={{ selected: on }}
-            onPress={() => onChange(code)} hitSlop={mini ? 6 : 0}
+            onPress={() => onChange(code)} hitSlop={mini ? { top: (touch - 36) / 2 + 2, bottom: (touch - 36) / 2 + 2 } : undefined}
             accessibilityLabel={code === "en" ? "English" : code === "ur" ? "اردو" : "Roman Urdu"}
             style={[s.segItem, mini && s.segItemMini, on && (dark ? s.segOnDark : s.segOn)]}>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
@@ -1489,213 +1425,183 @@ function LangSwitch({ lang, onChange, dark, mini }: { lang: Lang; onChange: (lan
 }
 
 const shadow = {
-  shadowColor: "#101828", shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2,
+  shadowColor: color.shadow, shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2,
 };
 
 const s = StyleSheet.create({
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 10, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
   chipOn: { backgroundColor: color.navy, borderColor: color.navy },
-  chipText: { fontSize: 14, fontFamily: "Poppins_500Medium", color: color.navy },
+  chipText: { fontSize: type.body, fontFamily: "Poppins_500Medium", color: color.navy },
   chipTextOn: { color: color.white },
   root: { flex: 1, backgroundColor: color.page },
-  scroll: { paddingBottom: 28 },
-  pad: { paddingHorizontal: 20, paddingTop: 20, gap: 18 },
+  scroll: { paddingBottom: 24 },
+  pad: { paddingHorizontal: 20, paddingTop: 20, gap: 20 },
   gapSmall: { gap: 8 },
   flex: { flex: 1 },
-  center: { alignItems: "center", gap: 14 },
+  center: { alignItems: "center", gap: 12 },
   centerText: { textAlign: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   rowRtl: { flexDirection: "row-reverse" },
   between: { justifyContent: "space-between" },
-  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
 
-  hero: { backgroundColor: color.navy, paddingHorizontal: 20, paddingBottom: 36, gap: 14, alignItems: "stretch" },
-  heroHome: { paddingBottom: 96 },
-  heroTitle: { fontSize: 26, lineHeight: 36, fontFamily: "Poppins_700Bold", color: color.white },
-  heroSub: { fontSize: 14, lineHeight: 22, fontFamily: "Poppins_400Regular", color: "#c9cedb", marginTop: -8 },
-  heroHello: { fontSize: 13, fontFamily: "Poppins_400Regular", color: "#c9cedb" },
-  heroName: { fontSize: 22, lineHeight: 30, fontFamily: "Poppins_600SemiBold", color: color.white },
+  hero: { backgroundColor: color.navy, paddingHorizontal: 20, paddingBottom: 32, gap: 12, alignItems: "stretch" },
+  heroTitle: { fontSize: type.display, lineHeight: 36, fontFamily: "Poppins_700Bold", color: color.white },
+  heroSub: { fontSize: type.body, lineHeight: 22, fontFamily: "Poppins_400Regular", color: color.onNavyMuted, marginTop: -8 },
+  heroHello: { fontSize: type.small, fontFamily: "Poppins_400Regular", color: color.onNavyMuted },
+  heroName: { fontSize: type.heading, lineHeight: 30, fontFamily: "Poppins_600SemiBold", color: color.white },
   logoRing: { alignSelf: "center", width: 112, height: 112, borderRadius: 56, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
   logoBig: { width: 96, height: 96 },
   logoRingSmall: { width: 52, height: 52, borderRadius: 26, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
   logoSmall: { width: 44, height: 44 },
-  sheet: { marginTop: -20, marginHorizontal: 16, backgroundColor: color.white, borderRadius: 16, padding: 20, gap: 14, borderWidth: 1, borderColor: color.line, ...shadow },
+  sheet: { marginTop: -20, marginHorizontal: 16, backgroundColor: color.white, borderRadius: radius.lg, padding: 20, gap: 12, borderWidth: 1, borderColor: color.line, ...shadow },
 
   header: { backgroundColor: color.navy, paddingHorizontal: 12, paddingBottom: 12 },
-  headerTitle: { fontSize: 18, lineHeight: 26, fontFamily: "Poppins_600SemiBold", color: color.white, paddingHorizontal: 8 },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  headerTitle: { fontSize: type.title, lineHeight: 26, fontFamily: "Poppins_600SemiBold", color: color.white, paddingHorizontal: 8 },
+  iconBtn: { width: 44, height: 44, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
   iconBtnLight: { backgroundColor: "rgba(255,255,255,0.12)" },
 
-  talkHalo: { alignSelf: "center", marginTop: -84, width: 176, height: 176, borderRadius: 88, backgroundColor: "rgba(246,158,34,0.25)", alignItems: "center", justifyContent: "center" },
-  talk: { width: 150, height: 150, borderRadius: 75, backgroundColor: color.orange, alignItems: "center", justifyContent: "center", gap: 4, borderWidth: 4, borderColor: color.white, ...shadow },
-  talkText: { fontSize: 14, fontFamily: "Poppins_700Bold", color: color.navy, textAlign: "center", paddingHorizontal: 10 },
 
-  h1: { fontSize: 24, lineHeight: 34, fontFamily: "Poppins_700Bold", color: color.navy },
-  section: { fontSize: 16, lineHeight: 24, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  sectionLabel: { fontSize: 12, letterSpacing: 0.6, textTransform: "uppercase", fontFamily: "Poppins_600SemiBold", color: color.muted },
-  catTitle: { fontSize: 13, fontFamily: "Poppins_600SemiBold", color: color.muted },
-  body16: { fontFamily: "Poppins_400Regular", fontSize: 16, lineHeight: 25, color: color.navy },
-  label: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  muted: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: color.muted },
+  h1: { fontSize: type.display, lineHeight: 34, fontFamily: "Poppins_700Bold", color: color.navy },
+  section: { fontSize: type.input, lineHeight: 24, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  sectionLabel: { fontSize: type.caption, letterSpacing: 0.6, textTransform: "uppercase", fontFamily: "Poppins_600SemiBold", color: color.muted },
+  body16: { fontFamily: "Poppins_400Regular", fontSize: type.input, lineHeight: 25, color: color.navy },
+  label: { fontSize: type.body, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  muted: { fontFamily: "Poppins_400Regular", fontSize: type.small, lineHeight: 20, color: color.muted },
 
-  card: { backgroundColor: color.white, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: color.line, ...shadow },
-  cardTitle: { fontSize: 15, lineHeight: 22, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  card: { backgroundColor: color.white, borderRadius: radius.lg, padding: 16, borderWidth: 1, borderColor: color.line, ...shadow },
+  cardTitle: { fontSize: type.bodyLg, lineHeight: 22, fontFamily: "Poppins_600SemiBold", color: color.navy },
 
-  tile: { flexBasis: "46%", flexGrow: 1, minHeight: 96, borderRadius: 14, backgroundColor: color.white, padding: 14, gap: 8, borderWidth: 1, borderColor: color.line, ...shadow },
-  tileText: { fontSize: 14, lineHeight: 20, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  tileNote: { fontSize: 12, fontFamily: "Poppins_500Medium", color: color.muted, marginTop: -6 },
 
-  service: { flexBasis: "46%", flexGrow: 1, minHeight: 64, borderRadius: 12, backgroundColor: color.white, paddingHorizontal: 10, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderColor: color.line },
-  serviceOn: { backgroundColor: color.navy, borderColor: color.navy },
-  serviceText: { fontSize: 13, lineHeight: 18, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  serviceTextOn: { color: color.white },
 
-  person: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingLeft: 6, paddingRight: 16, borderRadius: 12, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
+  person: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingLeft: 6, paddingRight: 16, borderRadius: radius.md, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
   personOn: { backgroundColor: color.navy },
-  personText: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  avatarSmall: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.orangeSoft, alignItems: "center", justifyContent: "center" },
+  personText: { fontSize: type.body, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  avatarSmall: { width: 36, height: 36, borderRadius: radius.xl, backgroundColor: color.orangeSoft, alignItems: "center", justifyContent: "center" },
   avatarSmallOn: { backgroundColor: color.orange },
-  avatarSmallText: { fontSize: 15, fontFamily: "Poppins_700Bold", color: color.navy },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: color.orangeSoft, alignItems: "center", justifyContent: "center" },
-  avatarText: { fontSize: 19, fontFamily: "Poppins_700Bold", color: color.navy },
+  avatarSmallText: { fontSize: type.bodyLg, fontFamily: "Poppins_700Bold", color: color.navy },
+  avatar: { width: 48, height: 48, borderRadius: radius.xl, backgroundColor: color.orangeSoft, alignItems: "center", justifyContent: "center" },
+  avatarText: { fontSize: type.title, fontFamily: "Poppins_700Bold", color: color.navy },
 
-  stepNum: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.navy, alignItems: "center", justifyContent: "center" },
-  stepNumText: { fontSize: 13, fontFamily: "Poppins_700Bold", color: color.white },
 
-  inputWrap: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderRadius: 12, backgroundColor: color.white, paddingHorizontal: 14, borderWidth: 1, borderColor: "#d0d5dd" },
+  inputWrap: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, borderRadius: radius.md, backgroundColor: color.white, paddingHorizontal: 16, borderWidth: 1, borderColor: color.inputLine },
   inputWrapTall: { alignItems: "flex-start" },
-  input: { flex: 1, fontFamily: "Poppins_400Regular", minHeight: 52, fontSize: 16, color: color.navy },
-  inputTall: { minHeight: 104, paddingTop: 14, textAlignVertical: "top" },
+  inputFocus: { borderColor: color.navy, borderWidth: 1.5 },
+  inputError: { borderColor: color.danger, borderWidth: 1.5 },
+  fieldError: { fontSize: type.small, lineHeight: 19, fontFamily: "Poppins_500Medium", color: color.danger },
+  input: { flex: 1, fontFamily: "Poppins_400Regular", minHeight: 52, fontSize: type.input, color: color.navy },
+  inputTall: { minHeight: 104, paddingTop: 16, textAlignVertical: "top" },
 
-  btn: { minHeight: 52, borderRadius: 12, backgroundColor: color.orange, alignItems: "center", justifyContent: "center", paddingHorizontal: 22, flexDirection: "row", gap: 8, alignSelf: "stretch" },
-  btnOutline: { backgroundColor: color.white, borderWidth: 1.5, borderColor: "#c4cad4" },
-  btnText: { fontSize: 15, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  btn: { minHeight: 52, borderRadius: radius.md, backgroundColor: color.orange, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, flexDirection: "row", gap: 8, alignSelf: "stretch" },
+  btnOutline: { backgroundColor: color.white, borderWidth: 1.5, borderColor: color.outline },
+  btnText: { fontSize: type.bodyLg, fontFamily: "Poppins_600SemiBold", color: color.navy },
   dim: { opacity: 0.7 },
   link: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   linkSmall: { minHeight: 36 },
-  linkText: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy, textDecorationLine: "underline" },
-  linkTextSmall: { fontSize: 13, textDecorationLine: "none", color: color.muted },
+  linkText: { fontSize: type.body, fontFamily: "Poppins_600SemiBold", color: color.navy, textDecorationLine: "underline" },
+  linkTextSmall: { fontSize: type.small, textDecorationLine: "none", color: color.muted },
 
-  aiPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: color.orangeSoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  aiPillText: { fontSize: 12, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  aiPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: color.orangeSoft, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
+  aiPillText: { fontSize: type.caption, fontFamily: "Poppins_600SemiBold", color: color.navy },
   agentHalo: { width: 196, height: 196, borderRadius: 98, backgroundColor: "rgba(246,158,34,0.18)", alignItems: "center", justifyContent: "center" },
   agent: { width: 168, height: 168, borderRadius: 84, borderWidth: 4, borderColor: color.orange },
   agentBadge: { position: "absolute", right: 10, bottom: 10, width: 50, height: 50, borderRadius: 25, backgroundColor: color.white, alignItems: "center", justifyContent: "center", ...shadow },
   agentBadgeImg: { width: 42, height: 42 },
 
-  pill: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
-  pillText: { fontSize: 12, fontFamily: "Poppins_600SemiBold" },
+  pill: { borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 2 },
+  pillText: { fontSize: type.caption, fontFamily: "Poppins_600SemiBold" },
 
-  line: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: color.line },
+  line: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.line },
   lineLast: { borderBottomWidth: 0 },
 
   stepRow: { alignItems: "stretch", gap: 12 },
   stepRail: { width: 24, alignItems: "center" },
-  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: color.line, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
+  dot: { width: 24, height: 24, borderRadius: radius.md, borderWidth: 2, borderColor: color.line, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
   dotDone: { backgroundColor: color.navy, borderColor: color.navy },
   dotNow: { borderColor: color.orange, borderWidth: 6 },
   rail: { flex: 1, width: 2, minHeight: 16, backgroundColor: color.line },
   railDone: { backgroundColor: color.navy },
-  stepDone: { fontSize: 14, lineHeight: 24, fontFamily: "Poppins_500Medium", color: color.navy, paddingBottom: 14 },
-  stepNow: { fontSize: 15, lineHeight: 24, fontFamily: "Poppins_700Bold", color: color.navy, paddingBottom: 14 },
-  stepTodo: { fontSize: 14, lineHeight: 24, fontFamily: "Poppins_400Regular", color: color.muted, paddingBottom: 14 },
+  stepDone: { fontSize: type.body, lineHeight: 24, fontFamily: "Poppins_500Medium", color: color.navy, paddingBottom: 16 },
+  stepNow: { fontSize: type.bodyLg, lineHeight: 24, fontFamily: "Poppins_700Bold", color: color.navy, paddingBottom: 16 },
+  stepTodo: { fontSize: type.body, lineHeight: 24, fontFamily: "Poppins_400Regular", color: color.muted, paddingBottom: 16 },
 
-  evidence: { width: "100%", height: 200, borderRadius: 14, backgroundColor: color.surface },
-  waiting: { backgroundColor: color.surface, borderRadius: 14, padding: 14 },
+  evidence: { width: "100%", height: 200, borderRadius: radius.lg, backgroundColor: color.surface },
+  waiting: { backgroundColor: color.surface, borderRadius: radius.lg, padding: 16 },
   bigCheck: { width: 104, height: 104, borderRadius: 52, backgroundColor: color.ok, alignItems: "center", justifyContent: "center", borderWidth: 8, borderColor: color.okSoft },
 
-  notice: { backgroundColor: "#fef6e7", borderRadius: 12, padding: 12, alignItems: "flex-start", borderWidth: 1, borderColor: "#f8d9a0" },
-  noticeSoft: { backgroundColor: "#eef1f7", borderColor: "#d8deea" },
-  noticeText: { fontFamily: "Poppins_400Regular", color: color.navy, fontSize: 14, lineHeight: 21 },
+  notice: { backgroundColor: color.warnFill, borderRadius: radius.md, padding: 12, alignItems: "flex-start", borderWidth: 1, borderColor: color.warnLine },
+  noticeSoft: { backgroundColor: color.infoFill, borderColor: color.infoLine },
+  noticeText: { fontFamily: "Poppins_400Regular", color: color.navy, fontSize: type.body, lineHeight: 21 },
 
-  seg: { flexDirection: "row", backgroundColor: color.surface, borderRadius: 10, padding: 3 },
+  seg: { flexDirection: "row", backgroundColor: color.surface, borderRadius: radius.md, padding: 3 },
   segDark: { backgroundColor: "rgba(255,255,255,0.10)" },
-  segItem: { flex: 1, minHeight: 36, borderRadius: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  segItem: { flex: 1, minHeight: 36, borderRadius: radius.sm, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   segOn: { backgroundColor: color.navy },
   segOnDark: { backgroundColor: color.white },
-  segText: { fontSize: 13, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  segTextDark: { color: "#dfe3ec" },
+  segText: { fontSize: type.small, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  segTextDark: { color: color.onNavySoft },
   segTextOn: { color: color.white },
   segTextOnDark: { color: color.navy },
 
   actionBar: { paddingHorizontal: 20, paddingTop: 12, backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line },
-  homeBar: { backgroundColor: color.navy, paddingHorizontal: 20, paddingBottom: 22, gap: 14, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, overflow: "hidden" },
-  kpis: { flexDirection: "row", gap: 10 },
-  placesCard: { borderColor: "#f6c9a4", backgroundColor: "#fffaf5" },
-  placeImage: { width: 36, height: 36, borderRadius: 8, backgroundColor: color.white },
-  quickRow: { flexDirection: "row", gap: 6 },
-  blobA: { position: "absolute", width: 230, height: 230, borderRadius: 115, backgroundColor: "#2b3961", top: -100, right: -70 },
-  blobB: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: "#263257", bottom: -80, left: -50 },
-  heroCard: { backgroundColor: color.orange, borderRadius: 20, padding: 20, gap: 14, shadowColor: color.orange, shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  heroCardTitle: { fontSize: 22, lineHeight: 30, fontFamily: "Poppins_700Bold", color: color.navy },
-  heroCta: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 8, marginTop: 12, backgroundColor: color.navy, borderRadius: 999, paddingHorizontal: 16, minHeight: 40 },
-  heroCtaText: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.white },
+  homeBar: { backgroundColor: color.navy, paddingHorizontal: 20, paddingBottom: 24, gap: 12, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, overflow: "hidden" },
+  placesCard: { borderColor: color.peachLine, backgroundColor: color.peachPaper },
+  placeImage: { width: 36, height: 36, borderRadius: radius.sm, backgroundColor: color.white },
+  blobA: { position: "absolute", width: 230, height: 230, borderRadius: 115, backgroundColor: color.navyRaised, top: -100, right: -70 },
+  blobB: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: color.navySunk, bottom: -80, left: -50 },
+  heroCard: { backgroundColor: color.orange, borderRadius: radius.xl, padding: 20, gap: 12, shadowColor: color.orange, shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  heroCardTitle: { fontSize: type.heading, lineHeight: 30, fontFamily: "Poppins_700Bold", color: color.navy },
+  heroCta: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 8, marginTop: 12, backgroundColor: color.navy, borderRadius: radius.pill, paddingHorizontal: 16, minHeight: 40 },
+  heroCtaText: { fontSize: type.body, fontFamily: "Poppins_600SemiBold", color: color.white },
   heroPlus: { width: 64, height: 64, borderRadius: 32, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
   tipRow: { flexDirection: "row", gap: 12, paddingRight: 20 },
-  tip: { width: 168, minHeight: 118, borderRadius: 18, padding: 14, gap: 6 },
-  tipKicker: { fontSize: 11, letterSpacing: 0.4, textTransform: "uppercase", fontFamily: "Poppins_600SemiBold" },
-  tipTitle: { fontSize: 15, lineHeight: 21, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  navRow: { paddingVertical: 14, gap: 14 },
+  tip: { width: 168, minHeight: 118, borderRadius: radius.xl, padding: 16, gap: 6 },
+  tipKicker: { fontSize: type.micro, letterSpacing: 0.4, textTransform: "uppercase", fontFamily: "Poppins_600SemiBold" },
+  tipTitle: { fontSize: type.bodyLg, lineHeight: 21, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  navRow: { paddingVertical: 16, gap: 12 },
   langMini: { width: 148 },
-  segItemMini: { minHeight: 30, paddingHorizontal: 2 },
-  segTextMini: { fontSize: 11 },
+  segItemMini: { minHeight: 36, paddingHorizontal: 2 },
+  segTextMini: { fontSize: type.micro },
   duo: { flexDirection: "row", gap: 12 },
-  duoTile: { flex: 1, minHeight: 156, borderRadius: 20, padding: 16, gap: 6 },
+  duoTile: { flex: 1, minHeight: 156, borderRadius: radius.xl, padding: 16, gap: 6 },
   duoNavy: { backgroundColor: color.navy },
-  duoPeach: { backgroundColor: "#ffe9c7" },
-  duoIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: color.orange, alignItems: "center", justifyContent: "center", marginBottom: 6 },
-  duoTitle: { fontSize: 15, lineHeight: 21, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  duoSub: { fontSize: 12, lineHeight: 17, fontFamily: "Poppins_400Regular", color: "#6b4a1a" },
-  stats: { flexDirection: "row", alignItems: "stretch", paddingVertical: 14, paddingHorizontal: 6 },
+  duoPeach: { backgroundColor: color.peach },
+  duoIcon: { width: 44, height: 44, borderRadius: radius.lg, backgroundColor: color.orange, alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  duoTitle: { fontSize: type.bodyLg, lineHeight: 21, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  duoSub: { fontSize: type.caption, lineHeight: 17, fontFamily: "Poppins_400Regular", color: color.peachInk },
+  stats: { flexDirection: "row", alignItems: "stretch", paddingVertical: 16, paddingHorizontal: 6 },
   stat: { flex: 1, alignItems: "center", gap: 2, paddingHorizontal: 6 },
-  statValue: { fontSize: 22, lineHeight: 28, fontFamily: "Poppins_700Bold", color: color.navy },
-  statLabel: { fontSize: 11, lineHeight: 15, fontFamily: "Poppins_500Medium", color: color.muted, textAlign: "center" },
+  statValue: { fontSize: type.heading, lineHeight: 28, fontFamily: "Poppins_700Bold", color: color.navy },
+  statLabel: { fontSize: type.micro, lineHeight: 15, fontFamily: "Poppins_500Medium", color: color.muted, textAlign: "center" },
   statLine: { width: 1, backgroundColor: color.line },
-  pills: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  statPill: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 999, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
-  statPillText: { fontSize: 12, fontFamily: "Poppins_500Medium", color: color.navy },
   progress: { flexDirection: "row", gap: 6 },
-  progressBit: { flex: 1, height: 5, borderRadius: 3, backgroundColor: color.line },
+  progressBit: { flex: 1, height: 6, borderRadius: 3, backgroundColor: color.track },
   progressOn: { backgroundColor: color.orange },
-  stepHead: { fontSize: 20, lineHeight: 28, fontFamily: "Poppins_600SemiBold", color: color.navy, marginTop: 2 },
+  stepHead: { fontSize: type.title, lineHeight: 28, fontFamily: "Poppins_600SemiBold", color: color.navy, marginTop: 2 },
   listRowFirst: { borderTopWidth: 0 },
   soonRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
-  soonLabel: { fontSize: 11, letterSpacing: 0.5, textTransform: "uppercase", fontFamily: "Poppins_600SemiBold", color: color.muted, marginRight: 2 },
-  quick: { flex: 1, alignItems: "center", gap: 6, minHeight: 84 },
-  quickText: { fontSize: 11, lineHeight: 15, fontFamily: "Poppins_500Medium", color: color.navy, textAlign: "center" },
-  quickBadge: { position: "absolute", top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: color.orange, alignItems: "center", justifyContent: "center" },
-  quickBadgeText: { fontSize: 11, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  listCard: { backgroundColor: color.white, borderRadius: 16, borderWidth: 1, borderColor: color.line, overflow: "hidden" },
-  listHead: { paddingHorizontal: 14, minHeight: 44, backgroundColor: "#f6f7fa" },
-  listTitle: { fontSize: 13, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  listRow: { paddingHorizontal: 14, minHeight: 64, borderTopWidth: 1, borderTopColor: color.line, gap: 10 },
-  rowTitle: { fontSize: 14, lineHeight: 20, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  rowSub: { fontSize: 12, lineHeight: 17, fontFamily: "Poppins_400Regular", color: color.muted },
+  soonLabel: { fontSize: type.micro, letterSpacing: 0.5, textTransform: "uppercase", fontFamily: "Poppins_600SemiBold", color: color.muted, marginRight: 2 },
+  listCard: { backgroundColor: color.white, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, overflow: "hidden" },
+  listHead: { paddingHorizontal: 16, minHeight: 44, backgroundColor: color.headFill },
+  listTitle: { fontSize: type.small, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  listRow: { paddingHorizontal: 16, minHeight: 64, borderTopWidth: 1, borderTopColor: color.line, gap: 12 },
+  rowTitle: { fontSize: type.body, lineHeight: 20, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  rowSub: { fontSize: type.caption, lineHeight: 17, fontFamily: "Poppins_400Regular", color: color.muted },
   rowIcon: { width: 32, height: 44, alignItems: "center", justifyContent: "center" },
-  pickedRow: { padding: 10, borderColor: color.navy },
-  catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  catTile: { flexBasis: "30%", flexGrow: 1, minHeight: 96, borderRadius: 16, alignItems: "center", justifyContent: "center", gap: 8, padding: 10 },
+  pickedRow: { padding: 12, borderColor: color.navy },
+  catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  catTile: { flexBasis: "30%", flexGrow: 1, minHeight: 96, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", gap: 8, padding: 12 },
   catTileOn: { backgroundColor: color.navy },
-  catTileText: { fontSize: 11, lineHeight: 15, fontFamily: "Poppins_600SemiBold", color: color.navy, textAlign: "center" },
+  catTileText: { fontSize: type.micro, lineHeight: 15, fontFamily: "Poppins_600SemiBold", color: color.navy, textAlign: "center" },
   chipRow: { flexDirection: "row", gap: 8, paddingRight: 20 },
-  orderPill: { backgroundColor: color.navy, borderRadius: 999, paddingHorizontal: 12, minHeight: 36, justifyContent: "center", maxWidth: 120 },
-  orderPillText: { color: color.white, fontSize: 12, lineHeight: 16, fontFamily: "Poppins_600SemiBold", textAlign: "center" },
-  tag: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, minHeight: 30, borderRadius: 999, backgroundColor: "#e3e8f4" },
-  tagSoft: { backgroundColor: "#f1f1f1" },
-  tagText: { fontSize: 12, fontFamily: "Poppins_500Medium", color: color.navy },
-  kpi: { flex: 1, backgroundColor: color.white, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: color.line, gap: 2, ...shadow },
-  kpiValue: { fontSize: 24, lineHeight: 30, fontFamily: "Poppins_700Bold", color: color.navy },
-  kpiLabel: { fontSize: 12, lineHeight: 16, fontFamily: "Poppins_500Medium", color: color.muted },
-  talkCard: { backgroundColor: color.navy, borderRadius: 14, padding: 14 },
-  talkIcon: { width: 52, height: 52, borderRadius: 12, backgroundColor: color.orange, alignItems: "center", justifyContent: "center" },
-  talkTitle: { fontSize: 16, lineHeight: 22, fontFamily: "Poppins_600SemiBold", color: color.white },
-  talkSub: { fontSize: 13, lineHeight: 19, fontFamily: "Poppins_400Regular", color: "#c9cedb" },
+  tag: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12, minHeight: 30, borderRadius: radius.pill, backgroundColor: color.tagFill },
+  tagSoft: { backgroundColor: color.tagSoft },
+  tagText: { fontSize: type.caption, fontFamily: "Poppins_500Medium", color: color.navy },
   tabs: { flexDirection: "row", borderTopWidth: 1, borderTopColor: color.line, backgroundColor: color.white },
   tab: { flex: 1, minHeight: 62, alignItems: "center", justifyContent: "center", gap: 2 },
   tabMark: { position: "absolute", top: 0, width: 36, height: 3, borderRadius: 2, backgroundColor: "transparent" },
   tabMarkOn: { backgroundColor: color.navy },
-  tabText: { fontSize: 12, fontFamily: "Poppins_500Medium", color: color.muted },
+  tabText: { fontSize: type.caption, fontFamily: "Poppins_500Medium", color: color.muted },
   tabTextOn: { fontFamily: "Poppins_700Bold", color: color.navy },
 });
