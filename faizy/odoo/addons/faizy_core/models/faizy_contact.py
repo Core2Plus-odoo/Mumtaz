@@ -52,6 +52,9 @@ class ResPartner(models.Model):
 
     faizy_phone_ids = fields.One2many("faizy.customer.phone", "partner_id", string="Other numbers")
     faizy_wish_ids = fields.One2many("faizy.service.wish", "partner_id", string="Service wishes")
+    faizy_tour_seen = fields.Boolean(
+        string="App tour seen", copy=False,
+        help="Set when this person has been shown the app tour, so it plays once per person, not once per phone.")
 
     @api.model
     def _faizy_phone_holders(self, phone):

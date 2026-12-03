@@ -109,3 +109,11 @@ class TestAppContact(HttpCase):
     def test_the_app_stays_signed_in_for_ninety_days(self):
         value = self.env["ir.config_parameter"].sudo().get_param("sessions.max_inactivity_seconds")
         self.assertEqual(int(value), 90 * 24 * 60 * 60)
+
+    def test_the_tour_plays_once_per_person(self):
+        home = json.loads(self.url_open("/api/care/home").text)
+        self.assertFalse(home["tour_seen"])
+        status, data = self._post("/api/care/tour/seen")
+        self.assertEqual((status, data), (200, {"ok": True}))
+        self.assertTrue(json.loads(self.url_open("/api/care/home").text)["tour_seen"])
+        self.assertFalse(self.other.partner_id.faizy_tour_seen)
