@@ -1080,7 +1080,7 @@ function Main() {
                       <LinkBtn small label={t.removeAccess} onPress={() => removeAccess(member.id)} />
                     )}
                     {owner && invite?.id === member.id && (
-                      <View>
+                      <View style={{ marginTop: space.md, gap: space.md }}>
                         <Text style={[s.muted, align]}>{t.giveAccessHint}</Text>
                         <Field icon="mail-outline" label={t.theirEmail} value={invite.email} onChange={(email) => setInvite({ id: member.id, email })} keyboard="email-address" align={align} rtl={rtl} />
                         <Btn label={t.sendInvite} icon="paper-plane" onPress={sendInvite} busy={busy} rtl={rtl} />
