@@ -20,6 +20,8 @@
               sequence="5"/>
     <menuitem id="menu_faizy_orders" name="Orders"
               parent="menu_faizy_operations" action="action_faizy_order" sequence="10"/>
+    <menuitem id="menu_faizy_vendor_contacts" name="Vendor Contact Queue"
+              parent="menu_faizy_operations" action="action_faizy_vendor_contact" sequence="12"/>
     <menuitem id="menu_faizy_routes" name="Route Planner"
               parent="menu_faizy_operations" action="action_faizy_route" sequence="15"/>
     <menuitem id="menu_faizy_bridge_requests" name="Bridge Requests"
@@ -69,6 +71,8 @@
               parent="menu_faizy_config" action="action_faizy_plan" sequence="10"/>
     <menuitem id="menu_faizy_services" name="Services"
               parent="menu_faizy_config" action="action_faizy_service" sequence="20"/>
+    <menuitem id="menu_faizy_places" name="Places to Order From"
+              parent="menu_faizy_config" action="action_faizy_place" sequence="25"/>
     <menuitem id="menu_faizy_areas" name="Coverage Areas"
               parent="menu_faizy_config" action="action_faizy_area" sequence="30"/>
     <menuitem id="menu_faizy_sample_data" name="Sample Data"
