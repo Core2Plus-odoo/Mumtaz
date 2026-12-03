@@ -328,6 +328,92 @@ class FaizyCareAPI(FaizyCustomerPortal):
             mail.send(raise_exception=False)
         return request.make_json_response({"ok": True})
 
+    # ── forgotten password ───────────────────────────────────────────────
+    # A customer proves they can read their sign-in email with a one-time
+    # code, then sets a new password. Customers (portal accounts) only: a
+    # staff login can never be reset from here. Both routes answer the same
+    # whether or not the email belongs to anyone.
+    _RESET_PER_ADDRESS = 5       # per network address per hour
+    _RESET_PER_EMAIL = 3         # codes per email per hour
+    _RESET_ALL_CALLERS = 150     # from everyone per hour
+
+    def _reset_throttled(self, email=None):
+        throttle = request.env["faizy.api.throttle"].sudo()
+        address = request.httprequest.remote_addr or "unknown"
+        ok = throttle.allow("pwreset", address, self._RESET_PER_ADDRESS, 60)
+        ok = throttle.allow("pwreset_all", "all", self._RESET_ALL_CALLERS, 60) and ok
+        if email:
+            ok = throttle.allow("pwreset_email", email, self._RESET_PER_EMAIL, 60) and ok
+        return not ok
+
+    def _reset_customer(self, email):
+        """The active customer account that signs in with `email`, or nothing."""
+        user = request.env["res.users"].sudo().search([("login", "=ilike", email)], limit=1)
+        return user if user and user.active and user.share and user._is_portal() else user.browse()
+
+    @http.route(
+        ["/api/care/password/code"],
+        type="http", auth="public", website=True, methods=["POST"], csrf=False,
+    )
+    def api_care_password_code(self, **kw):
+        refused = _not_json()
+        if refused:
+            return refused
+        post = request.get_json_data() or {}
+        email = (post.get("email") or "").strip().lower()
+        if not self._valid_email(email):
+            return request.make_json_response({"ok": False, "errors": {"email": "invalid"}}, status=400)
+        if self._reset_throttled(email):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        env = request.env
+        if self._reset_customer(email):
+            code = env["faizy.signup.code"].sudo().issue("reset:" + email)
+            company = env.company.sudo()
+            mail = env["mail.mail"].sudo().create({
+                "subject": env._("Your FAIZY password code: %s", code),
+                "email_to": email,
+                "email_from": company.email_formatted or company.email or False,
+                "auto_delete": True,
+                "body_html": env._(
+                    "<p>Your FAIZY code to set a new password is <strong>%(code)s</strong>.</p>"
+                    "<p>It works for %(minutes)s minutes. If you did not ask for it, ignore this "
+                    "email and your password stays as it is.</p>",
+                    code=code, minutes=env["faizy.signup.code"].VALID_MINUTES,
+                ),
+            })
+            mail.send(raise_exception=False)
+        return request.make_json_response({"ok": True})
+
+    @http.route(
+        ["/api/care/password/reset"],
+        type="http", auth="public", website=True, methods=["POST"], csrf=False,
+    )
+    def api_care_password_reset(self, **kw):
+        refused = _not_json()
+        if refused:
+            return refused
+        post = request.get_json_data() or {}
+        email = (post.get("email") or "").strip().lower()
+        password = post.get("password") or ""
+        if self._reset_throttled():
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        errors = {}
+        if not self._valid_email(email):
+            errors["email"] = "invalid"
+        if not isinstance(password, str) or len(password) < self._SIGNUP_MIN_PASSWORD:
+            errors["password"] = "too_short"
+        if errors:
+            return request.make_json_response({"ok": False, "errors": errors}, status=400)
+        user = self._reset_customer(email)
+        # The code is checked even when there is no such customer, so the two
+        # cases take the same path and give the same answer.
+        valid = request.env["faizy.signup.code"].sudo().check("reset:" + email, post.get("code"))
+        if not (user and valid):
+            return request.make_json_response({"ok": False, "errors": {"code": "invalid"}}, status=400)
+        user.write({"password": password})
+        user.partner_id.message_post(body=request.env._("Password changed from the FAIZY app with an emailed code."))
+        return request.make_json_response({"ok": True})
+
     def _app_signup_enabled(self):
         value = request.env["ir.config_parameter"].sudo().get_param(self._SIGNUP_PARAM)
         return value == "on"

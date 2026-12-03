@@ -434,7 +434,7 @@
         <field name="category_id" ref="cat_other"/>
         <field name="icon">🚨</field>
         <field name="consumes_activity" eval="False"/>
-        <field name="description">Urgent help when something goes wrong. Never counted against your monthly activities.</field>
+        <field name="description">Urgent help when something goes wrong. Never counted against your monthly Care Credits.</field>
         <field name="sequence">61</field>
     </record>
 

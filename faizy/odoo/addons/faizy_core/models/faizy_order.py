@@ -391,7 +391,7 @@ class FaizyOrder(models.Model):
     def action_confirm(self):
         """Accept the booking: meter the activity, then notify the customer.
 
-        This is the paywall. If the customer has no free activities left and no
+        This is the paywall. If the customer has no free Care Credits left and no
         live subscription, the booking is refused here rather than silently
         delivered for nothing.
         """
@@ -405,7 +405,7 @@ class FaizyOrder(models.Model):
             if order.partner_id.faizy_free_activities <= 0 and not subscription:
                 raise UserError(
                     self.env._(
-                        "%(customer)s has used their free activities and has no "
+                        "%(customer)s has used their free Care Credits and has no "
                         "active subscription. Start a plan before booking.",
                         customer=order.partner_id.display_name,
                     )

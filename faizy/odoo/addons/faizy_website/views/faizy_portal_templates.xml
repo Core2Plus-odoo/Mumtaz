@@ -140,7 +140,7 @@
                              bottom of the page instead. Free activities stay:
                              that is an offer, not a meter. -->
                         <div t-if="not subscription" class="fzp-stat">
-                            <p class="fzp-stat-label">Free activities left</p>
+                            <p class="fzp-stat-label">Free Care Credits left</p>
                             <div class="fzp-stat-value" t-out="partner.faizy_free_activities"></div>
                         </div>
 
@@ -166,7 +166,7 @@
                          class="fzp-promo">
                         <div>
                             <h2>
-                                You have <t t-out="partner.faizy_free_activities"/> free care activities
+                                You have <t t-out="partner.faizy_free_activities"/> free Care Credits
                             </h2>
                             <p>
                                 Use them whenever you like. Choose a plan when you are
@@ -176,7 +176,7 @@
                         <a href="/pricing" class="fzp-btn">See plans</a>
                     </div>
 
-                    <!-- Out of free activities and no plan. The server already
+                    <!-- Out of free Care Credits and no plan. The server already
                          refuses to confirm a booking in this state; saying so
                          here is the difference between the customer choosing a
                          plan and the customer waiting for an answer that never
@@ -251,7 +251,7 @@
                         </div>
 
                         <div class="fzp-meter-row">
-                            <span>Care activities used</span>
+                            <span>Care Credits used</span>
                             <span>
                                 <t t-out="subscription.activities_used"/> of
                                 <t t-out="subscription.activities_included"/>
@@ -269,7 +269,7 @@
                                  are billed in the currency published for their own
                                  market, so quoting the plan's would show a London
                                  customer a figure they will never be charged. -->
-                            You are past this month's allowance. Extra activities are billed at
+                            You are past this month's allowance. Extra Care Credits are billed at
                             <span t-out="subscription.currency_id.name"/>
                             <span t-out="subscription.plan_id.overage_display(subscription.currency_id)"/> each.
                         </p>
@@ -397,7 +397,7 @@
                         <t t-out="errors['__all__']"/>
                     </div>
 
-                    <!-- No free activities left and no live plan. The server
+                    <!-- No free Care Credits left and no live plan. The server
                          refuses to confirm a booking in this state, so offering
                          the form would take a request we cannot act on. Said
                          here instead, where the customer can do something
