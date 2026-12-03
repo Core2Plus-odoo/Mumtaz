@@ -60,3 +60,7 @@ access_faizy_order_manager,faizy.order.manager,model_faizy_order,faizy_core.grou
 access_faizy_bridge_request_manager,faizy.bridge.request.manager,model_faizy_bridge_request,faizy_core.group_faizy_manager,1,1,1,1
 access_faizy_product_request_manager,faizy.product.request.manager,model_faizy_product_request,faizy_core.group_faizy_manager,1,1,1,1
 access_faizy_document_manager,faizy.document.manager,model_faizy_document,faizy_core.group_faizy_manager,1,1,1,1
+access_faizy_route_user,faizy.route.user,model_faizy_route,faizy_core.group_faizy_user,1,0,0,0
+access_faizy_route_ops,faizy.route.ops,model_faizy_route,faizy_core.group_faizy_ops,1,1,1,1
+access_faizy_route_stop_user,faizy.route.stop.user,model_faizy_route_stop,faizy_core.group_faizy_user,1,0,0,0
+access_faizy_route_stop_ops,faizy.route.stop.ops,model_faizy_route_stop,faizy_core.group_faizy_ops,1,1,1,1

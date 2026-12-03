@@ -82,6 +82,28 @@ class FaizyOrder(models.Model):
     city = fields.Char(required=True, index=True)
     street = fields.Char()
 
+    # Where the Faizy collects from before going to the family (a shop the
+    # customer named, a pharmacy, a relative's house). Optional; staff set it.
+    # With it, the route planner makes the order two stops: pick up, deliver.
+    pickup_name = fields.Char(string="Pick up from")
+    pickup_latitude = fields.Float(digits=(10, 7))
+    pickup_longitude = fields.Float(digits=(10, 7))
+    pickup_map_url = fields.Char(string="Pickup map", compute="_compute_pickup_map_url")
+
+    @api.depends("pickup_latitude", "pickup_longitude")
+    def _compute_pickup_map_url(self):
+        for order in self:
+            order.pickup_map_url = (
+                "https://www.google.com/maps?q=%.7f,%.7f" % (order.pickup_latitude, order.pickup_longitude)
+                if (order.pickup_latitude or order.pickup_longitude) else False
+            )
+
+    @api.constrains("pickup_latitude", "pickup_longitude")
+    def _check_pickup_pin(self):
+        for order in self:
+            if not (-90 <= order.pickup_latitude <= 90 and -180 <= order.pickup_longitude <= 180):
+                raise ValidationError(self.env._("That pickup pin is not a real place."))
+
     state = fields.Selection(
         [
             ("pending", "Pending"),

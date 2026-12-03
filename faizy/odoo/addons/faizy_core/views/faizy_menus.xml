@@ -20,6 +20,8 @@
               sequence="5"/>
     <menuitem id="menu_faizy_orders" name="Orders"
               parent="menu_faizy_operations" action="action_faizy_order" sequence="10"/>
+    <menuitem id="menu_faizy_routes" name="Route Planner"
+              parent="menu_faizy_operations" action="action_faizy_route" sequence="15"/>
     <menuitem id="menu_faizy_bridge_requests" name="Bridge Requests"
               parent="menu_faizy_operations" action="action_faizy_bridge_request" sequence="20"/>
     <menuitem id="menu_faizy_product_requests" name="Product Requests"

@@ -515,7 +515,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
     _ASSISTANT_KEY_PARAM = "faizy.elevenlabs_api_key"
     _ASSISTANT_AGENT_PARAM = "faizy.elevenlabs_agent_id"
     _ASSISTANT_TOKEN_URL = "https://api.elevenlabs.io/v1/convai/conversation/token"
-    _ASSISTANT_PER_CUSTOMER = 10   # conversations per customer per hour
+    _ASSISTANT_PER_CUSTOMER = 3    # conversations per customer per day (Umer, 2 Dec 2026)
     _ASSISTANT_ALL_CUSTOMERS = 200  # conversations from everyone per day
 
     @http.route(
@@ -537,14 +537,14 @@ class FaizyCareAPI(FaizyCustomerPortal):
         partner = request.env.user.partner_id
         throttle = request.env["faizy.api.throttle"].sudo()
         within_own = throttle.allow(
-            "assistant", str(partner.id), self._ASSISTANT_PER_CUSTOMER, 60
+            "assistant_day", str(partner.id), self._ASSISTANT_PER_CUSTOMER, 24 * 60
         )
         within_all = throttle.allow(
             "assistant_all", "all", self._ASSISTANT_ALL_CUSTOMERS, 24 * 60
         )
         if not (within_own and within_all):
             return request.make_json_response(
-                {"ok": False, "error": "too_many_attempts"}, status=429
+                {"ok": False, "error": "assistant_limit"}, status=429
             )
 
         try:

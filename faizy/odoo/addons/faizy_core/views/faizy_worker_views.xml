@@ -98,6 +98,9 @@
                         </group>
                         <group string="Work">
                             <field name="city"/>
+                            <field name="latitude" string="Start pin latitude"/>
+                            <field name="longitude" string="Start pin longitude"/>
+                            <field name="map_url" widget="url" text="Open in Google Maps" invisible="not map_url"/>
                             <field name="is_available"/>
                             <field name="date_joined"/>
                             <field name="base_rate"/>
