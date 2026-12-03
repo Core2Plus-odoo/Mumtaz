@@ -219,6 +219,69 @@
         <field name="sequence">44</field>
     </record>
 
+    <!-- Karachi Favourites (added 3 Dec 2026, Umer): a taste of home for the
+         family. FAIZY buys from a shop the customer names and takes it home.
+         No shop is a FAIZY partner and none is named here; no service charge
+         is set, the team confirms it on WhatsApp. -->
+    <record id="cat_favourites" model="faizy.service.category">
+        <field name="name">Karachi Favourites</field>
+        <field name="code">favourites</field>
+        <field name="icon">🍲</field>
+        <field name="color">#FDE8D7</field>
+        <field name="tagline">a taste of home, sent with love</field>
+        <field name="sequence">45</field>
+    </record>
+
+    <record id="service_food_famous" model="faizy.service">
+        <field name="name">Famous Karachi Food</field>
+        <field name="code">food_famous</field>
+        <field name="category_id" ref="cat_favourites"/>
+        <field name="icon">🍲</field>
+        <field name="price_unit">+ food</field>
+        <field name="description">Soup, nihari, biryani, haleem, kabab from the shop you name — Burns Road, North Nazimabad, Kharadar and more. Bought fresh and taken to your family.</field>
+        <field name="sequence">46</field>
+    </record>
+
+    <record id="service_food_sweets" model="faizy.service">
+        <field name="name">Mithai &amp; Sweets</field>
+        <field name="code">food_sweets</field>
+        <field name="category_id" ref="cat_favourites"/>
+        <field name="icon">🍬</field>
+        <field name="price_unit">+ sweets</field>
+        <field name="description">Mithai, rabri, kulfi and kheer from the shop you name, for good news or just because.</field>
+        <field name="sequence">47</field>
+    </record>
+
+    <record id="service_food_bakery" model="faizy.service">
+        <field name="name">Bakery &amp; Cakes</field>
+        <field name="code">food_bakery</field>
+        <field name="category_id" ref="cat_favourites"/>
+        <field name="icon">🎂</field>
+        <field name="price_unit">+ cake</field>
+        <field name="description">Birthday and anniversary cakes, biscuits and bakery items from the bakery you name.</field>
+        <field name="sequence">48</field>
+    </record>
+
+    <record id="service_food_nimco" model="faizy.service">
+        <field name="name">Nimco &amp; Dry Fruits</field>
+        <field name="code">food_nimco</field>
+        <field name="category_id" ref="cat_favourites"/>
+        <field name="icon">🥜</field>
+        <field name="price_unit">+ items</field>
+        <field name="description">Nimco from Bohri Bazaar and dry fruits from Jodia Bazaar, packed and taken to your family.</field>
+        <field name="sequence">49</field>
+    </record>
+
+    <record id="service_flowers" model="faizy.service">
+        <field name="name">Flowers &amp; Bouquets</field>
+        <field name="code">flowers</field>
+        <field name="category_id" ref="cat_occasions"/>
+        <field name="icon">💐</field>
+        <field name="price_unit">+ flowers</field>
+        <field name="description">Fresh flowers for birthdays, Eid and visits, bought and delivered by hand.</field>
+        <field name="sequence">45</field>
+    </record>
+
     <record id="cat_property" model="faizy.service.category">
         <field name="name">Property &amp; Errands</field>
         <field name="code">property</field>
