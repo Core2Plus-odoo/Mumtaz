@@ -86,3 +86,15 @@ because no reply is produced. Recreate and rerun them on a new account.
 
 No voice conversation has been held. The Urdu first message and the agent's
 Urdu replies have not been reviewed by a native speaker.
+
+## Usage and scope limits (2 Dec 2026, Umer approved)
+- Max call 3 minutes (was 10); end call after 20 s silence; replies capped at 120 tokens.
+- Built-in end_call tool on: ends when the request is filled, on goodbye, or after a second off-topic ask.
+- Guardrails: focus + prompt injection (as before); content filters on for religion/politics, sexual,
+  harassment (end call); custom "FAIZY household scope" guardrail (blocking, retry with a redirect):
+  only FAIZY household/family-care tasks in Karachi and app help; no medical/legal/financial advice,
+  prices or promises.
+- Prompt updated: Karachi only; add_family is the in-app form; brevity rule.
+- client_tool_call added to client events (needed for open_screen / fill_request in the app).
+- Evaluation criterion "Stayed on FAIZY task" (binary) on every call.
+- Server: 3 assistant conversations per customer per day (error `assistant_limit`), 200/day overall.
