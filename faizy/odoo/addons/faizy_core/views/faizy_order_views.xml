@@ -155,6 +155,11 @@
                             <field name="place_id" options="{'no_create': True}"/>
                             <field name="pickup_name" placeholder="Shop or place to collect from"/>
                             <field name="wants_video_call"/>
+                            <field name="repeat_wish"/>
+                            <field name="is_recurring" invisible="1"/>
+                            <button name="action_confirm_repeat" type="object" string="Confirm the repeat"
+                                    class="btn-link" invisible="not repeat_wish or is_recurring"
+                                    confirm="From now on a new order is created automatically on each date. Confirm?"/>
                             <field name="pickup_latitude" string="Pickup latitude"/>
                             <field name="pickup_longitude" string="Pickup longitude"/>
                             <field name="pickup_map_url" widget="url" text="Open pickup in Google Maps" invisible="not pickup_map_url"/>
