@@ -2,11 +2,11 @@
 // request for review. It cannot send one: only the customer's tap on
 // Send request calls /api/care/request.
 import { ConversationProvider, useConversation } from "@elevenlabs/react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ApiError } from "./api";
-import type { AssistantProps, FillRequest } from "./assistantTypes";
+import type { AssistantProps, AssistantScreen, FillRequest } from "./assistantTypes";
 import { color } from "./theme";
 
 export default function Assistant(props: AssistantProps) {
@@ -25,13 +25,13 @@ async function microphoneAllowed(): Promise<boolean> {
 
 // The agent speaks Urdu by default and has an English preset with its own
 // first message; the app may only choose between the two (assistant/agent.md).
-function Talk({ api, t, lang, context, onOpenScreen, onFillRequest, onError }: AssistantProps) {
+function Talk({ api, t, lang, context, compact, where, onOpenScreen, onFillRequest, onReturn, onError }: AssistantProps) {
   const [lines, setLines] = useState<{ who: string; text: string }[]>([]);
   const [starting, setStarting] = useState(false);
 
   const conversation = useConversation({
     clientTools: {
-      open_screen: (parameters: { screen: "home" | "requests" | "family" | "add_family" }) => {
+      open_screen: (parameters: { screen: AssistantScreen }) => {
         onOpenScreen(parameters.screen);
         return "opened";
       },
@@ -46,6 +46,16 @@ function Talk({ api, t, lang, context, onOpenScreen, onFillRequest, onError }: A
   });
 
   const connected = conversation.status === "connected";
+
+  // The conversation lives at the top of the app, so it carries on while the
+  // customer moves between screens. The assistant is told where they are and
+  // gets the fresh facts (a family member just added, for instance).
+  useEffect(() => {
+    if (connected) conversation.sendContextualUpdate(context);
+  }, [context]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (connected) conversation.sendContextualUpdate("The customer is now looking at this screen: " + where);
+  }, [where]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = async () => {
     setStarting(true);
@@ -66,6 +76,20 @@ function Talk({ api, t, lang, context, onOpenScreen, onFillRequest, onError }: A
   const status = !connected
     ? (starting || conversation.status === "connecting" ? t.talkConnecting : t.talkIntro)
     : (conversation.isSpeaking ? t.talkSpeaking : t.talkListening);
+
+  if (compact) {
+    if (!connected) return null;
+    return (
+      <View style={s.bar}>
+        <Pressable accessibilityRole="button" onPress={onReturn} style={s.barMain}>
+          <Text accessibilityLiveRegion="polite" numberOfLines={1} style={s.barText}>{status}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => conversation.endSession()} style={s.barEnd}>
+          <Text style={s.barEndText}>{t.talkEnd}</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <View style={s.gap}>
@@ -103,4 +127,9 @@ const s = StyleSheet.create({
   outline: { borderWidth: 2, borderColor: color.navy },
   btnText: { fontSize: 16, fontWeight: "700", color: color.navy },
   dim: { opacity: 0.6 },
+  bar: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: color.navy, paddingVertical: 10, paddingHorizontal: 16 },
+  barMain: { flex: 1, minHeight: 44, justifyContent: "center" },
+  barText: { fontSize: 15, fontWeight: "700", color: color.white },
+  barEnd: { minHeight: 44, minWidth: 72, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: color.orange, paddingHorizontal: 16 },
+  barEndText: { fontSize: 15, fontWeight: "700", color: color.navy },
 });

@@ -1711,3 +1711,23 @@ sounded wrong.
   with a "Speak in English instead" switch: with the app in English the
   session had been forced to English, which mangled Urdu speech both ways.
 - Not built: adding a family member by voice inside the conversation.
+
+## 48. Assistant knows the whole app, can show it and suggest (4 Dec 2026)
+
+Umer: give the assistant complete knowledge of the app, let it walk the
+customer through all of it, and upsell.
+
+- **One conversation for the whole app** (app 1.4.1): the assistant is mounted
+  at the top of the app, not on the Talk screen, so the conversation carries on
+  while screens change. Away from Talk it shows as a small bar (status, End,
+  tap to return). This also fixes the loop that broke on adding a family
+  member: the customer adds her and the assistant carries on with the request.
+- `open_screen` now also opens new_request, places, schedules and profile.
+  The app tells the assistant which screen the customer is on and re-sends the
+  facts when they change (family, plan, Care Credits left, open requests).
+- The live prompt has an app guide (every screen, Care Credits, cities,
+  coming-soon items), a one-screen-at-a-time tour, and rules for suggesting
+  more: at most one suggestion per conversation, only things that exist, never
+  an invented offer, price, discount or deadline, never in an emergency.
+- Limits unchanged: 3 minutes per conversation, 3 a day per customer, 20 a day
+  overall. A full tour may not fit in 3 minutes.
