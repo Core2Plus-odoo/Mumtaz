@@ -58,7 +58,7 @@
     <record id="plan_lite_f1" model="faizy.plan.feature">
         <field name="plan_id" ref="plan_lite"/>
         <field name="sequence">10</field>
-        <field name="name">10 activities a month</field>
+        <field name="name">10 Care Credits a month</field>
     </record>
     <record id="plan_lite_f2" model="faizy.plan.feature">
         <field name="plan_id" ref="plan_lite"/>
@@ -94,7 +94,7 @@
     <record id="plan_standard_f1" model="faizy.plan.feature">
         <field name="plan_id" ref="plan_standard"/>
         <field name="sequence">10</field>
-        <field name="name">30 activities a month</field>
+        <field name="name">30 Care Credits a month</field>
     </record>
     <record id="plan_standard_f2" model="faizy.plan.feature">
         <field name="plan_id" ref="plan_standard"/>
@@ -130,7 +130,7 @@
     <record id="plan_family_pro_f1" model="faizy.plan.feature">
         <field name="plan_id" ref="plan_family_pro"/>
         <field name="sequence">10</field>
-        <field name="name">60 activities a month</field>
+        <field name="name">60 Care Credits a month</field>
     </record>
     <record id="plan_family_pro_f2" model="faizy.plan.feature">
         <field name="plan_id" ref="plan_family_pro"/>

@@ -5,7 +5,7 @@ import * as Location from "expo-location";
 import { StatusBar } from "expo-status-bar";
 import { ComponentRef, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AccessibilityInfo, ActivityIndicator, Animated, Easing, Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
+  AccessibilityInfo, ActivityIndicator, Animated, AppState, Easing, Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
 } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -24,11 +24,12 @@ import MapPicker from "./src/MapPicker";
 import { errorText, fieldErrors, isRtl, Lang, strings } from "./src/i18n";
 import { IconName, iconFor, inkFor, STEPS, tintFor, toneFor } from "./src/icons";
 import { countPlaces, filterPlaces, nextDays, noFilter, Place, placeMapsLink, smartSearch, PlaceFilter, Places, PlaceService } from "./src/places";
+import { askPhone, lockEnabled, phoneCanLock, RELOCK_AFTER_MS, setLockEnabled } from "./src/lock";
 import { color, motion, radius, touch, type } from "./src/theme";
 
 type Screen =
   | "signin" | "signup" | "home" | "talk" | "new" | "review" | "sent" | "plan"
-  | "requests" | "detail" | "family" | "addFamily" | "profile" | "deleteAccount" | "places" | "schedules";
+  | "requests" | "detail" | "family" | "addFamily" | "profile" | "deleteAccount" | "places" | "schedules" | "forgot";
 
 type MemberForm = {
   name: string; relationship: string; city: string; phone: string; pin: LatLng | null;
@@ -97,6 +98,22 @@ function Main() {
   const emptyForm = { name: "", phone: "", email: "", password: "", code: "" };
   const [form, setForm] = useState(emptyForm);
   const [codeSent, setCodeSent] = useState(false);
+  const [lockOn, setLockOn] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const leftAt = useRef(0);
+  const unlock = useCallback(async () => {
+    if (await askPhone(strings[lang].unlock, strings[lang].cancel)) setLocked(false);
+  }, [lang]);
+  // Locked from the first frame when the lock is on, and again after a minute away.
+  useEffect(() => {
+    lockEnabled().then((on) => { setLockOn(on); if (on) setLocked(true); });
+    const watch = AppState.addEventListener("change", (state) => {
+      if (state !== "active") { leftAt.current = Date.now(); return; }
+      lockEnabled().then((on) => { if (on && leftAt.current && Date.now() - leftAt.current > RELOCK_AFTER_MS) setLocked(true); });
+    });
+    return () => watch.remove();
+  }, []);
+  useEffect(() => { if (locked) unlock(); }, [locked, unlock]);
   const [moveKey, setMoveKey] = useState(0);
   const [cities, setCities] = useState<string[]>(["Karachi"]);
   const [member, setMember] = useState<MemberForm>(emptyMember("Karachi"));
@@ -204,6 +221,33 @@ function Main() {
     setForm(emptyForm);
     setCodeSent(false);
     setScreen("home");
+  });
+
+  const sendResetCode = () => run(async () => {
+    if (!form.email.trim()) throw new ApiError(400, "fields", { email: "invalid" });
+    await api.passwordCode(form.email.trim());
+    setCodeSent(true);
+  });
+
+  const resetPassword = () => run(async () => {
+    const fields: Record<string, string> = {};
+    if (!form.code.trim()) fields.code = "invalid";
+    if (form.password.length < 8) fields.password = "too_short";
+    if (Object.keys(fields).length) throw new ApiError(400, "fields", fields);
+    await api.passwordReset({ email: form.email.trim(), code: form.code.trim(), password: form.password });
+    await api.signIn(form.email, form.password);
+    keepHome(await api.home());
+    setForm(emptyForm);
+    setCodeSent(false);
+    setScreen("home");
+  });
+
+  const toggleLock = (on: boolean) => run(async () => {
+    if (!on) { await setLockEnabled(false); setLockOn(false); return; }
+    if (!(await phoneCanLock())) { setInfo(t.lockNeedsSetup); return; }
+    if (!(await askPhone(t.appLock, t.cancel))) return;
+    await setLockEnabled(true);
+    setLockOn(true);
   });
 
   const signOut = () => run(async () => { await api.signOut(); setHome(null); setScreen("signin"); });
@@ -415,6 +459,21 @@ function Main() {
     screen === "review" ? <Btn label={t.send} icon="paper-plane" onPress={send} busy={busy} rtl={rtl} /> :
     screen === "addFamily" ? <Btn label={t.saveMember} icon="checkmark" onPress={saveMember} busy={busy} rtl={rtl} /> : null;
 
+  if (locked && home) {
+    return (
+      <View style={[s.root, s.lockScreen]}>
+        <StatusBar style="light" />
+        <View style={s.logoRing}><Image source={logo} style={s.logoBig} accessibilityLabel="FAIZY logo" /></View>
+        <Text style={s.lockTitle}>{t.lockedTitle}</Text>
+        <Pressable accessibilityRole="button" onPress={unlock} style={({ pressed }) => [s.lockBtn, pressed && s.pressed]}>
+          <Ionicons name="finger-print" size={22} color={color.navy} />
+          <Text style={s.lockBtnText}>{t.unlock}</Text>
+        </Pressable>
+        <LinkBtn label={t.signOut} onPress={() => { setLocked(false); signOut(); }} />
+      </View>
+    );
+  }
+
   return (
     <View style={s.root}>
       <StatusBar style="light" />
@@ -454,7 +513,29 @@ function Main() {
               {screen === "signup" && !codeSent && <Btn label={t.sendCode} icon="mail-outline" onPress={sendCode} busy={busy} rtl={rtl} />}
               {screen === "signup" && codeSent && <Btn label={t.createBtn} onPress={signUp} busy={busy} rtl={rtl} />}
               {screen === "signup" && codeSent && <LinkBtn label={t.sendCode} onPress={sendCode} />}
+              {screen === "signin" && <LinkBtn label={t.forgot} onPress={() => { setCodeSent(false); setForm({ ...form, password: "", code: "" }); go("forgot"); }} />}
               <LinkBtn label={screen === "signin" ? t.newHere : t.haveAccount} onPress={() => go(screen === "signin" ? "signup" : "signin")} />
+            </View>
+          </>
+        )}
+
+        {screen === "forgot" && (
+          <>
+            <Header title={t.resetTitle} top={top} onBack={() => { setCodeSent(false); go("signin"); }} rtl={rtl} align={align} />
+            <View style={s.pad}>
+              <Text style={[s.body16, align]}>{t.resetIntro}</Text>
+              <Field icon="mail-outline" label={t.email} value={form.email} onChange={(email) => setForm({ ...form, email })} keyboard="email-address" align={align} rtl={rtl} />
+              {codeSent && (
+                <>
+                  <Notice text={t.resetCodeSent} icon="mail-unread-outline" rtl={rtl} soft />
+                  <Field icon="keypad-outline" label={t.code} value={form.code} onChange={(code) => setForm({ ...form, code })} keyboard="number-pad" align={align} rtl={rtl} />
+                  <Field icon="lock-closed-outline" label={t.newPassword} value={form.password} onChange={(password) => setForm({ ...form, password })} secure align={align} rtl={rtl} hint={t.passwordHint} />
+                </>
+              )}
+              <Notice text={error} rtl={rtl} />
+              {!codeSent && <Btn label={t.sendCode} icon="mail-outline" onPress={sendResetCode} busy={busy} rtl={rtl} />}
+              {codeSent && <Btn label={t.setPassword} icon="checkmark" onPress={resetPassword} busy={busy} rtl={rtl} />}
+              {codeSent && <LinkBtn label={t.sendCode} onPress={sendResetCode} />}
             </View>
           </>
         )}
@@ -1038,6 +1119,17 @@ function Main() {
                 <Text style={[s.section, align]}>{t.language}</Text>
                 <LangSwitch lang={lang} onChange={setLang} />
               </View>
+              <View style={[s.card, { gap: 8 }]}>
+                <View style={[row, s.between]}>
+                  <View style={[row, s.flex]}>
+                    <Ionicons name="finger-print-outline" size={22} color={color.navy} />
+                    <Text style={[s.section, align, s.flex]}>{t.appLock}</Text>
+                  </View>
+                  <Switch value={lockOn} onValueChange={toggleLock} accessibilityLabel={t.appLock}
+                    trackColor={{ true: color.orange, false: color.line }} thumbColor={color.white} />
+                </View>
+                <Text style={[s.muted, align]}>{t.appLockHint}</Text>
+              </View>
               <View style={[s.card, { gap: 6 }]}>
                 <Text style={[s.section, align]}>{t.yourPlan}</Text>
                 {profile.subscription ? (
@@ -1560,6 +1652,10 @@ const s = StyleSheet.create({
   tipKicker: { fontSize: type.micro, letterSpacing: 0.4, textTransform: "uppercase", fontFamily: "Poppins_600SemiBold" },
   tipTitle: { fontSize: type.bodyLg, lineHeight: 21, fontFamily: "Poppins_600SemiBold", color: color.navy },
   navRow: { paddingVertical: 16, gap: 12 },
+  lockScreen: { backgroundColor: color.navy, alignItems: "center", justifyContent: "center", gap: 20, padding: 24 },
+  lockTitle: { fontSize: type.heading, lineHeight: 30, fontFamily: "Poppins_600SemiBold", color: color.white },
+  lockBtn: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 24, borderRadius: radius.lg, backgroundColor: color.orange },
+  lockBtnText: { fontSize: type.input, fontFamily: "Poppins_600SemiBold", color: color.navy },
   langMini: { width: 148 },
   segItemMini: { minHeight: 36, paddingHorizontal: 2 },
   segTextMini: { fontSize: type.micro },

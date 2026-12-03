@@ -113,6 +113,10 @@ export function createApi(config: ApiConfig) {
   return {
     /** Emails a one-time code; sign-up needs it. Always answers ok, even for an email already on file. */
     signUpCode: (email: string) => call<{ ok: true }>("/api/care/signup/code", { email }),
+    /** Emails a code to set a new password. Always answers ok, whoever the email belongs to. */
+    passwordCode: (email: string) => call<{ ok: true }>("/api/care/password/code", { email }),
+    passwordReset: (values: { email: string; code: string; password: string }) =>
+      call<{ ok: true }>("/api/care/password/reset", values),
     signUp: (values: SignUp) => call<{ ok: true }>("/api/care/signup", values),
 
     async signIn(email: string, password: string): Promise<void> {
