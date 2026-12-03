@@ -1,0 +1,149 @@
+// Client for the FAIZY ERP (Odoo). The app has no backend of its own:
+// every call goes to the same JSON routes the web portal uses
+// (faizy_website/controllers/api.py). Auth is Odoo's session cookie.
+
+import type { Places } from "./places";
+
+export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+
+export type ApiConfig = { baseUrl: string; db: string; fetchImpl?: FetchLike };
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  fields: Record<string, string>;
+  constructor(status: number, code: string, fields: Record<string, string> = {}) {
+    super(code);
+    this.status = status;
+    this.code = code;
+    this.fields = fields;
+  }
+}
+
+export type FamilyMember = {
+  id: number; name: string; relationship: string; relationship_label: string | null;
+  city: string | null; fmb_id: string; latitude?: number | null; longitude?: number | null;
+};
+export type OrderSummary = {
+  id: number; name: string; title: string; state: string; state_label: string | null;
+  is_urgent: boolean; family_member: string | null; created_at: string | null; service?: string | null;
+  place?: string | null; video_call?: boolean; repeat?: "weekly" | "monthly" | null;
+};
+export type OrderDetail = OrderSummary & {
+  service: string; city: string | null; worker_name: string | null; description: string | null;
+  proof_image_url: string | null; receipt_image_url: string | null; scheduled_date: string | null;
+  latitude?: number | null; longitude?: number | null;
+};
+export type Home = {
+  partner: { id: number; name: string; first_name: string };
+  needs_plan: boolean; family: FamilyMember[]; open_count: number; order_count: number;
+  free_activities?: number; subscription?: Subscription;
+  recent_orders: OrderSummary[];
+  wa_new_task: string | null; wa_add_member: string | null; wa_change_plan: string | null;
+  cities?: string[]; cities_soon?: string[];
+};
+export type Plan = {
+  id: number; code: string; name: string; description: string | null; features: string[];
+  prices: { currency: string; amount: number }[] | null;
+};
+export type Subscription = {
+  id: number; plan: string; state: string; activities_used: number; activities_included: number;
+  activities_remaining: number; period_end: string | null;
+} | null;
+export type Profile = {
+  name: string; email: string; phone: string | null; country: string | null; subscription: Subscription;
+  free_activities: number; plans: Plan[]; prices_public: boolean; wa_change_plan: string | null;
+  wallet: Wallet;
+};
+export type Wallet = {
+  balance: number; currency: string;
+  lines: { date: string | null; type: string; amount: number; currency: string; reference: string | null }[];
+};
+export type CareNeed = "lives_alone" | "mobility" | "medicines" | "hospital_visits" | "memory" | "companionship";
+export const CARE_NEEDS: CareNeed[] = ["lives_alone", "mobility", "medicines", "hospital_visits", "memory", "companionship"];
+export const RELATIONSHIPS = ["mother", "father", "grandparent", "spouse", "sibling", "child", "self", "other"] as const;
+export type NewMember = {
+  name: string; relationship: string; city: string; phone?: string;
+  latitude?: number; longitude?: number;
+  care_needs?: CareNeed[]; care_notes?: string; care_consent?: boolean;
+};
+export type Service = { id: number; name: string; description: string | null };
+export type Category = { id: number; name: string; services: Service[] };
+export type RequestOptions = { needs_plan: boolean; categories: Category[]; family: FamilyMember[]; cities?: string[]; cities_soon?: string[] };
+export type NewRequest = {
+  service_id: number; family_member_id?: number; city: string; description: string;
+  scheduled_date?: string; urgent?: boolean; privacy_mode?: boolean; client_request_id: string;
+  latitude?: number; longitude?: number; save_location?: boolean;
+  place_id?: number; video_call?: boolean; repeat?: "weekly" | "monthly";
+};
+export type Schedule = {
+  id: number; title: string; service: string | null; family_member: string | null; place: string | null;
+  repeat: "weekly" | "monthly" | null; status: "active" | "pending"; next_date: string | null;
+};
+export type SignUp = { name: string; phone: string; email: string; password: string; code: string; country_code?: string };
+
+export function createApi(config: ApiConfig) {
+  const doFetch: FetchLike = config.fetchImpl ?? ((url, init) => fetch(url, init));
+  const base = config.baseUrl.replace(/\/+$/, "");
+
+  async function call<T>(path: string, body?: unknown): Promise<T> {
+    let response: Response;
+    try {
+      response = await doFetch(base + path, {
+        method: body === undefined ? "GET" : "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "include",
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch {
+      throw new ApiError(0, "network");
+    }
+    const text = await response.text();
+    let data: any = null;
+    try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+    if (!response.ok || data === null) {
+      // An expired session answers with a redirect to the HTML login page.
+      if (response.ok && data === null) throw new ApiError(401, "signed_out");
+      if (data && data.needs_plan) throw new ApiError(402, "needs_plan");
+      throw new ApiError(response.status, (data && data.error) || "server", (data && data.errors) || {});
+    }
+    return data as T;
+  }
+
+  return {
+    /** Emails a one-time code; sign-up needs it. Always answers ok, even for an email already on file. */
+    signUpCode: (email: string) => call<{ ok: true }>("/api/care/signup/code", { email }),
+    /** Emails a code to set a new password. Always answers ok, whoever the email belongs to. */
+    passwordCode: (email: string) => call<{ ok: true }>("/api/care/password/code", { email }),
+    passwordReset: (values: { email: string; code: string; password: string }) =>
+      call<{ ok: true }>("/api/care/password/reset", values),
+    signUp: (values: SignUp) => call<{ ok: true }>("/api/care/signup", values),
+
+    async signIn(email: string, password: string): Promise<void> {
+      const data = await call<any>("/web/session/authenticate", {
+        jsonrpc: "2.0",
+        params: { db: config.db, login: email.trim().toLowerCase(), password },
+      });
+      if (data.error || !data.result || !data.result.uid) throw new ApiError(401, "bad_login");
+    },
+
+    async signOut(): Promise<void> {
+      try { await call<any>("/web/session/destroy", { jsonrpc: "2.0", params: {} }); } catch { /* already out */ }
+    },
+
+    home: () => call<Home>("/api/care/home"),
+    orders: (page = 1) => call<{ orders: OrderSummary[] }>("/api/care/orders?page=" + page),
+    order: (id: number) => call<OrderDetail>("/api/care/orders/" + id),
+    places: () => call<Places>("/api/care/places"),
+    schedules: () => call<{ schedules: Schedule[] }>("/api/care/schedules"),
+    requestOptions: () => call<RequestOptions>("/api/care/request/options"),
+    assistantToken: () => call<{ ok: true; token: string; customer: { first_name: string } }>("/api/care/assistant/token", {}),
+    addFamily: (values: NewMember) => call<{ ok: true; member: FamilyMember }>("/api/care/family", values),
+    profile: () => call<Profile>("/api/care/profile"),
+    deleteAccount: (password: string) => call<{ ok: true }>("/api/care/account/delete", { password }),
+    saveProfile: (values: { name?: string; phone?: string }) => call<{ ok: true }>("/api/care/profile", values),
+    createRequest: (values: NewRequest) => call<{ ok: true; order: OrderSummary }>("/api/care/request", values),
+  };
+}
+
+export type Api = ReturnType<typeof createApi>;

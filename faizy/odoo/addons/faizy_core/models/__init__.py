@@ -1,3 +1,4 @@
+from . import faizy_geo
 from . import faizy_plan
 from . import faizy_subscription
 from . import faizy_family_member
@@ -17,3 +18,5 @@ from . import faizy_order_alert
 from . import faizy_vendor_billing
 from . import crm_lead
 from . import faizy_customer_billing
+from . import faizy_route
+from . import faizy_place

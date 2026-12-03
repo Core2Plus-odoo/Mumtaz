@@ -788,7 +788,7 @@ modules:
     application: false
     depends_local: ["c2p_project_tracker"]
     depends_standard: ["sale_project"]
-    python_lines: 785
+    python_lines: 1097
     test_files: 1
     access_csv: false
     note: "C2P group internal. One order confirmation gives one oversight and one delivery project, keyed on the order and paired in the Project Tracker. Not installed anywhere; see docs/project/phase1/05-ORDER-PROJECTS-CUTOVER.md."
@@ -909,13 +909,13 @@ modules:
     disposition: relocate-candidate
     path: faizy/odoo/addons/faizy_core
     title: "Faizy Core"
-    version: "19.0.1.26.0"
+    version: "19.0.1.33.0"
     license: "LGPL-3"
     application: true
     depends_local: []
     depends_standard: ["base", "mail", "contacts", "product", "account", "l10n_pk", "crm"]
-    python_lines: 5746
-    test_files: 3
+    python_lines: 6647
+    test_files: 5
     access_csv: true
     note: "Faizy is a separate venture."
   faizy_pilot:
@@ -937,14 +937,14 @@ modules:
     disposition: relocate-candidate
     path: faizy/odoo/addons/faizy_website
     title: "Faizy Website & Portal"
-    version: "19.0.1.25.0"
+    version: "19.0.1.36.0"
     license: "LGPL-3"
     application: false
     depends_local: ["faizy_core", "faizy_pilot"]
     depends_standard: ["website", "portal"]
-    python_lines: 2412
-    test_files: 7
-    access_csv: false
+    python_lines: 4098
+    test_files: 12
+    access_csv: true
     note: "Faizy is a separate venture."
   faizy_work:
     layer: venture
@@ -956,7 +956,7 @@ modules:
     application: false
     depends_local: ["faizy_core", "faizy_ai", "faizy_pilot"]
     depends_standard: ["crm", "mail"]
-    python_lines: 1739
+    python_lines: 1744
     test_files: 1
     access_csv: true
     note: "Faizy is a separate venture. Checklist engine, CRM discipline gates, staff desks and KPI scorecards on top of faizy_core, faizy_ai and faizy_pilot; added 23 Nov 2026, not yet installed on production."

@@ -282,7 +282,7 @@
                                 <h3 class="accordion-header">
                                     <button class="accordion-button collapsed" type="button"
                                             data-bs-toggle="collapse" data-bs-target="#faq1">
-                                        <span itemprop="name">What counts as a care activity?</span>
+                                        <span itemprop="name">What uses a Care Credit?</span>
                                     </button>
                                 </h3>
                                 <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faizyFaq"
@@ -469,7 +469,7 @@
                                 Get started
                             </a>
                             <p t-if="show_prices" class="text-muted small text-center mt-3 mb-0">
-                                Extra activities
+                                Extra Care Credits
                                 <span t-out="display_currency.name"/>
                                 <span t-out="plan.overage_display(display_currency)"/> each
                             </p>
@@ -745,7 +745,7 @@
                             prescriptions. This page says exactly what we hold, who
                             can see it, and how to make us delete it.
                         </p>
-                        <p class="fz-legal-updated mt-3 mb-0">Last updated 9 August 2026</p>
+                        <p class="fz-legal-updated mt-3 mb-0">Last updated 2 December 2026</p>
                     </div>
                 </section>
 
@@ -763,6 +763,7 @@
                                     <li><a href="#whatsapp">WhatsApp and Meta</a></li>
                                     <li><a href="#payments">Payments</a></li>
                                     <li><a href="#keep">How long we keep it</a></li>
+                                    <li><a href="#app">The FAIZY app</a></li>
                                     <li><a href="#rights">Your choices</a></li>
                                     <li><a href="#changes">Changes</a></li>
                                     <li><a href="#contact">Contacting us</a></li>
@@ -793,7 +794,7 @@
                             <h3>You, the subscriber</h3>
                             <ul>
                                 <li>Your name, WhatsApp number, email address and the country you live in.</li>
-                                <li>Your plan, your invoices, and how many care activities you have used.</li>
+                                <li>Your plan, your invoices, and how many Care Credits you have used.</li>
                                 <li>Your wallet balance and every top-up, charge and refund that made it.</li>
                                 <li>The messages you send us on WhatsApp, and the ones we send you.</li>
                             </ul>
@@ -829,7 +830,7 @@
                             </p>
                             <ul>
                                 <li><strong>To run the service</strong> — an address to deliver to, a phone to call, a note about a medicine that matters.</li>
-                                <li><strong>To bill you</strong> — plan price, activities used, overage, wallet movements and invoices.</li>
+                                <li><strong>To bill you</strong> — plan price, Care Credits used, overage, wallet movements and invoices.</li>
                                 <li><strong>To keep people safe</strong> — vetting Faizies, and a proof-of-delivery photo so you can see what actually happened.</li>
                                 <li><strong>To answer you</strong> — the WhatsApp thread is the service, so we keep it.</li>
                             </ul>
@@ -920,6 +921,40 @@
                                     </tr>
                                 </table>
                             </div>
+
+                            <h2 id="app">The FAIZY app</h2>
+                            <p class="fz-legal-plain">
+                                The app uses the same account and the same records as
+                                WhatsApp and this website. It adds three things.
+                            </p>
+                            <ul>
+                                <li><strong>Location, only when you ask.</strong> If you tap
+                                    "Use my current location", the app reads your phone's location
+                                    once to place the map pin. Otherwise you place the pin yourself.
+                                    We store only the pin you send, on that request or family member.</li>
+                                <li><strong>Microphone, only while you talk to FAIZY.</strong> The
+                                    speaking assistant hears you only after you tap Start talking,
+                                    and stops when you tap End. Speech is processed by our voice
+                                    provider, ElevenLabs, to understand and answer you. The assistant
+                                    fills in a request; nothing is sent until you tap Send.</li>
+                                <li><strong>Care needs you choose to share.</strong> When you add a
+                                    family member you may tell us about care needs. Only our operations
+                                    team can see them, and only after you confirm the family member
+                                    agreed.</li>
+                            </ul>
+                            <p>
+                                The app has no advertising and no tracking for advertising.
+                                Data travels encrypted (HTTPS) to our servers.
+                            </p>
+
+                            <h2 id="delete">Deleting your account</h2>
+                            <p>
+                                In the app: <strong>Profile, then Delete my account</strong>. Or ask
+                                us on WhatsApp or by email. Your login stops working at once, and we
+                                delete your personal and family details within 30 days. Invoices and
+                                the wallet ledger are kept as long as tax law requires, as set out
+                                above. More on <a href="/delete-account">/delete-account</a>.
+                            </p>
 
                             <h2 id="rights">Your choices</h2>
                             <p class="fz-legal-plain">
@@ -1193,7 +1228,7 @@
                                                     <span class="text-muted">/mo</span>
                                                 </span>
                                                 <span class="fz-planpick-meta">
-                                                    <t t-out="plan.activities_included"/> activities a month
+                                                    <t t-out="plan.activities_included"/> Care Credits a month
                                                 </span>
                                             </t>
                                             <span t-else="" class="fz-planpick-meta" t-out="plan.description"/>
@@ -1623,4 +1658,49 @@
         </t>
     </template>
 
+    <!-- Account deletion: the public page Google Play links to. -->
+    <template id="delete_account" name="Faizy — Delete your account">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Delete your account</t>
+            <t t-set="website_meta_description">How to delete your FAIZY account and what happens to your information.</t>
+            <div id="wrap" class="faizy-page">
+                <section class="fz-hero" style="padding-bottom: clamp(1.25rem, 3vw, 2rem);">
+                    <div class="container text-center position-relative">
+                        <p class="fz-eyebrow mb-2">FAIZY account</p>
+                        <h1 class="mb-3">Delete your FAIZY account</h1>
+                    </div>
+                </section>
+                <section class="fz-section fz-section--tight">
+                    <div class="container">
+                        <div class="fz-legal">
+                            <h2>In the FAIZY app</h2>
+                            <ol>
+                                <li>Open the app and sign in.</li>
+                                <li>Go to <strong>Profile</strong>.</li>
+                                <li>Tap <strong>Delete my account</strong> and confirm with your password.</li>
+                            </ol>
+                            <h2>Without the app</h2>
+                            <p>
+                                Send "Delete my account" from the email or WhatsApp number on your
+                                account:
+                            </p>
+                            <ul class="fz-contact-list">
+                                <li t-if="whatsapp_number"><a href="/whatsapp" rel="noopener">WhatsApp <span t-out="whatsapp_number"/></a></li>
+                                <li t-if="company.email"><a t-attf-href="mailto:#{company.email}?subject=Delete%20my%20account" t-out="company.email"/></li>
+                            </ul>
+                            <h2>What happens</h2>
+                            <ul>
+                                <li>Your login stops working straight away.</li>
+                                <li>Within 30 days we delete your name, contact details, family members,
+                                    their addresses, map pins, care notes and stored documents.</li>
+                                <li>Invoices and the wallet ledger are kept as long as tax law requires
+                                    (normally 7 years), then deleted.</li>
+                            </ul>
+                            <p>Full details: <a href="/privacy">Privacy policy</a>.</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
 </odoo>

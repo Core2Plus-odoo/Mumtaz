@@ -1,0 +1,445 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Well-known Karachi shops, brands and markets a customer can ask FAIZY to
+     buy from, and the occasions they suit (3 Dec 2026).
+     A directory, not partners: name, area and what the place is known for only.
+     No pins, logos, prices or opening hours here; staff add pins. noupdate so
+     ops can hide, rename or remove any entry without an upgrade restoring it. -->
+<odoo noupdate="1">
+
+    <record id="collection_eid" model="faizy.place.collection">
+        <field name="name">Eid</field>
+        <field name="code">eid</field>
+        <field name="published" eval="False"/>
+        <field name="icon">moon-outline</field>
+        <field name="sequence">10</field>
+    </record>
+
+    <record id="collection_winter" model="faizy.place.collection">
+        <field name="name">Winter</field>
+        <field name="code">winter</field>
+        <field name="icon">snow-outline</field>
+        <field name="sequence">20</field>
+    </record>
+
+    <record id="collection_wedding" model="faizy.place.collection">
+        <field name="name">Weddings</field>
+        <field name="code">wedding</field>
+        <field name="icon">rose-outline</field>
+        <field name="sequence">30</field>
+    </record>
+
+    <record id="collection_birthday" model="faizy.place.collection">
+        <field name="name">Birthdays &amp; Gifts</field>
+        <field name="code">birthday</field>
+        <field name="icon">gift-outline</field>
+        <field name="sequence">40</field>
+    </record>
+
+    <record id="place_al_hussaini_soup" model="faizy.place">
+        <field name="name">Al-Hussaini Chicken Corn Soup</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">North Nazimabad</field>
+        <field name="speciality">Chicken corn soup</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_winter')])]"/>
+        <field name="sequence">10</field>
+    </record>
+
+    <record id="place_mamu_soup" model="faizy.place">
+        <field name="name">Mamu Chicken and Corn Soup</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">Ghanchi Para</field>
+        <field name="speciality">Chicken corn soup</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_winter')])]"/>
+        <field name="sequence">20</field>
+    </record>
+
+    <record id="place_mama_soup" model="faizy.place">
+        <field name="name">Mama Soup</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">Saddar</field>
+        <field name="speciality">Chicken corn soup</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_winter')])]"/>
+        <field name="sequence">30</field>
+    </record>
+
+    <record id="place_javed_nihari" model="faizy.place">
+        <field name="name">Javed Nihari</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">Federal B Area</field>
+        <field name="speciality">Nihari</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_winter')])]"/>
+        <field name="sequence">40</field>
+    </record>
+
+    <record id="place_zahid_nihari" model="faizy.place">
+        <field name="name">Zahid Nihari</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">Saddar</field>
+        <field name="speciality">Nihari</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_winter')])]"/>
+        <field name="sequence">50</field>
+    </record>
+
+    <record id="place_haji_idrees_nihari" model="faizy.place">
+        <field name="name">Haji Idrees Nihari</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">Ranchore Lane</field>
+        <field name="speciality">Nihari</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_winter')])]"/>
+        <field name="sequence">60</field>
+    </record>
+
+    <record id="place_ghousia_biryani" model="faizy.place">
+        <field name="name">Ghousia Nalli Biryani</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">Liaquatabad</field>
+        <field name="speciality">Nalli biryani</field>
+        <field name="sequence">70</field>
+    </record>
+
+    <record id="place_al_rehman_biryani" model="faizy.place">
+        <field name="name">Al Rehman Biryani</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">Kharadar</field>
+        <field name="speciality">Biryani</field>
+        <field name="sequence">80</field>
+    </record>
+
+    <record id="place_farhan_biryani" model="faizy.place">
+        <field name="name">Farhan Biryani</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">Gulistan-e-Johar</field>
+        <field name="speciality">Biryani</field>
+        <field name="sequence">90</field>
+    </record>
+
+    <record id="place_allah_wala_biryani" model="faizy.place">
+        <field name="name">Allah Wala Biryani</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">Jacob Lines</field>
+        <field name="speciality">Biryani</field>
+        <field name="sequence">100</field>
+    </record>
+
+    <record id="place_mazaidar_haleem" model="faizy.place">
+        <field name="name">Mazaidar Haleem</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">Federal B Area</field>
+        <field name="speciality">Haleem</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_winter')])]"/>
+        <field name="sequence">110</field>
+    </record>
+
+    <record id="place_karachi_haleem" model="faizy.place">
+        <field name="name">Karachi Haleem</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">Hussainabad</field>
+        <field name="speciality">Haleem</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_winter')])]"/>
+        <field name="sequence">120</field>
+    </record>
+
+    <record id="place_waheed_kabab" model="faizy.place">
+        <field name="name">Waheed Kabab House</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">Burns Road</field>
+        <field name="speciality">Kabab and fry kabab</field>
+        <field name="sequence">130</field>
+    </record>
+
+    <record id="place_dehli_gola_kabab" model="faizy.place">
+        <field name="name">Karachi Dehli Gola Kabab House</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">Burns Road</field>
+        <field name="speciality">Gola kabab</field>
+        <field name="sequence">140</field>
+    </record>
+
+    <record id="place_hafiz_jee" model="faizy.place">
+        <field name="name">Hafiz Jee Restaurant</field>
+        <field name="service_id" ref="service_food_famous"/>
+        <field name="area">Mohammad Ali Society</field>
+        <field name="speciality">Halwa puri breakfast</field>
+        <field name="sequence">150</field>
+    </record>
+
+    <record id="place_delhi_rabri" model="faizy.place">
+        <field name="name">Delhi Rabri House</field>
+        <field name="service_id" ref="service_food_sweets"/>
+        <field name="area">Burns Road</field>
+        <field name="speciality">Rabri</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid')])]"/>
+        <field name="sequence">160</field>
+    </record>
+
+    <record id="place_haji_rabri" model="faizy.place">
+        <field name="name">Haji Rabri Walay</field>
+        <field name="service_id" ref="service_food_sweets"/>
+        <field name="area">Azizabad</field>
+        <field name="speciality">Rabri</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid')])]"/>
+        <field name="sequence">170</field>
+    </record>
+
+    <record id="place_delhi_sweets" model="faizy.place">
+        <field name="name">Delhi Sweets</field>
+        <field name="service_id" ref="service_food_sweets"/>
+        <field name="area">Shahrah-e-Faisal</field>
+        <field name="speciality">Mithai</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_wedding')])]"/>
+        <field name="sequence">180</field>
+    </record>
+
+    <record id="place_mahmood_sweets" model="faizy.place">
+        <field name="name">Mahmood Sweets</field>
+        <field name="service_id" ref="service_food_sweets"/>
+        <field name="area">Federal B Area</field>
+        <field name="speciality">Mithai</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_wedding')])]"/>
+        <field name="sequence">190</field>
+    </record>
+
+    <record id="place_bombay_sweets" model="faizy.place">
+        <field name="name">Bombay Sweets</field>
+        <field name="service_id" ref="service_food_sweets"/>
+        <field name="area">PECHS</field>
+        <field name="speciality">Mithai</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_wedding')])]"/>
+        <field name="sequence">200</field>
+    </record>
+
+    <record id="place_dhamthal" model="faizy.place">
+        <field name="name">Dhamthal Sweets, Bakers and Nimco</field>
+        <field name="service_id" ref="service_food_sweets"/>
+        <field name="area">Ayesha Manzil</field>
+        <field name="speciality">Mithai and bakery</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_wedding')])]"/>
+        <field name="sequence">210</field>
+    </record>
+
+    <record id="place_disco_bakers" model="faizy.place">
+        <field name="name">Disco Bakers</field>
+        <field name="service_id" ref="service_food_bakery"/>
+        <field name="area">Gulshan-e-Iqbal</field>
+        <field name="speciality">Bakery and cakes</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_birthday')])]"/>
+        <field name="sequence">220</field>
+    </record>
+
+    <record id="place_blue_ribbon" model="faizy.place">
+        <field name="name">Blue Ribbon Bakers</field>
+        <field name="service_id" ref="service_food_bakery"/>
+        <field name="area">Soldier Bazaar</field>
+        <field name="speciality">Bakery and cakes</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_birthday')])]"/>
+        <field name="sequence">230</field>
+    </record>
+
+    <record id="place_nimco_corner" model="faizy.place">
+        <field name="name">Nimco Corner</field>
+        <field name="service_id" ref="service_food_nimco"/>
+        <field name="area">Bohri Bazaar, Saddar</field>
+        <field name="speciality">Nimco</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid')])]"/>
+        <field name="sequence">240</field>
+    </record>
+
+    <record id="place_karachi_nimco" model="faizy.place">
+        <field name="name">Karachi Nimco</field>
+        <field name="service_id" ref="service_food_nimco"/>
+        <field name="area">Saddar</field>
+        <field name="speciality">Nimco</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid')])]"/>
+        <field name="sequence">250</field>
+    </record>
+
+    <record id="place_jodia_bazaar" model="faizy.place">
+        <field name="name">Jodia Bazaar</field>
+        <field name="service_id" ref="service_food_nimco"/>
+        <field name="area">Old city</field>
+        <field name="speciality">Dry fruits and spices market</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_winter'), ref('collection_eid')])]"/>
+        <field name="sequence">260</field>
+    </record>
+
+    <record id="place_rukhsar_flowers" model="faizy.place">
+        <field name="name">Rukhsar Flowers</field>
+        <field name="service_id" ref="service_flowers"/>
+        <field name="area">Gulshan-e-Iqbal</field>
+        <field name="speciality">Bouquets</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_birthday'), ref('collection_wedding')])]"/>
+        <field name="sequence">270</field>
+    </record>
+
+    <record id="place_flowers_palace_52" model="faizy.place">
+        <field name="name">52 Flowers Palace</field>
+        <field name="service_id" ref="service_flowers"/>
+        <field name="area">North Nazimabad</field>
+        <field name="speciality">Bouquets</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_birthday'), ref('collection_wedding')])]"/>
+        <field name="sequence">280</field>
+    </record>
+
+    <record id="place_khaadi" model="faizy.place">
+        <field name="name">Khaadi</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Any Karachi branch</field>
+        <field name="speciality">Clothes and fabric</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_winter')])]"/>
+        <field name="sequence">290</field>
+    </record>
+
+    <record id="place_gul_ahmed" model="faizy.place">
+        <field name="name">Gul Ahmed Ideas</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Any Karachi branch</field>
+        <field name="speciality">Clothes, lawn and home textiles</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_winter')])]"/>
+        <field name="sequence">300</field>
+    </record>
+
+    <record id="place_j_dot" model="faizy.place">
+        <field name="name">J. (Junaid Jamshed)</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Any Karachi branch</field>
+        <field name="speciality">Shalwar kameez, kurtas and fragrances</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_wedding')])]"/>
+        <field name="sequence">310</field>
+    </record>
+
+    <record id="place_sapphire" model="faizy.place">
+        <field name="name">Sapphire</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Any Karachi branch</field>
+        <field name="speciality">Women's clothes</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_winter')])]"/>
+        <field name="sequence">320</field>
+    </record>
+
+    <record id="place_alkaram" model="faizy.place">
+        <field name="name">Alkaram Studio</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Any Karachi branch</field>
+        <field name="speciality">Clothes and fabric</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_winter')])]"/>
+        <field name="sequence">330</field>
+    </record>
+
+    <record id="place_bonanza" model="faizy.place">
+        <field name="name">Bonanza Satrangi</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Any Karachi branch</field>
+        <field name="speciality">Sweaters, shawls and clothes</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_winter'), ref('collection_eid')])]"/>
+        <field name="sequence">340</field>
+    </record>
+
+    <record id="place_nishat" model="faizy.place">
+        <field name="name">Nishat Linen</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Any Karachi branch</field>
+        <field name="speciality">Clothes and home linen</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_winter')])]"/>
+        <field name="sequence">350</field>
+    </record>
+
+    <record id="place_limelight" model="faizy.place">
+        <field name="name">Limelight</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Any Karachi branch</field>
+        <field name="speciality">Women's clothes</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid')])]"/>
+        <field name="sequence">360</field>
+    </record>
+
+    <record id="place_outfitters" model="faizy.place">
+        <field name="name">Outfitters</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Any Karachi branch</field>
+        <field name="speciality">Jackets, hoodies and casual wear</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_winter'), ref('collection_birthday')])]"/>
+        <field name="sequence">370</field>
+    </record>
+
+    <record id="place_bata" model="faizy.place">
+        <field name="name">Bata</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Any Karachi branch</field>
+        <field name="speciality">Shoes</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_winter')])]"/>
+        <field name="sequence">380</field>
+    </record>
+
+    <record id="place_servis" model="faizy.place">
+        <field name="name">Servis</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Any Karachi branch</field>
+        <field name="speciality">Shoes</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_winter')])]"/>
+        <field name="sequence">390</field>
+    </record>
+
+    <record id="place_dolmen_clifton" model="faizy.place">
+        <field name="name">Dolmen Mall</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Clifton</field>
+        <field name="speciality">Mall with many brands</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_birthday'), ref('collection_wedding')])]"/>
+        <field name="sequence">400</field>
+    </record>
+
+    <record id="place_lucky_one" model="faizy.place">
+        <field name="name">Lucky One Mall</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Federal B Area</field>
+        <field name="speciality">Mall with many brands</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_birthday'), ref('collection_wedding')])]"/>
+        <field name="sequence">410</field>
+    </record>
+
+    <record id="place_tariq_road" model="faizy.place">
+        <field name="name">Tariq Road</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">PECHS</field>
+        <field name="speciality">Clothes, shoes and jewellery market</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_wedding')])]"/>
+        <field name="sequence">420</field>
+    </record>
+
+    <record id="place_zainab_market" model="faizy.place">
+        <field name="name">Zainab Market</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Saddar</field>
+        <field name="speciality">Jackets, jeans and export garments</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_winter')])]"/>
+        <field name="sequence">430</field>
+    </record>
+
+    <record id="place_bohri_bazaar" model="faizy.place">
+        <field name="name">Bohri Bazaar</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Saddar</field>
+        <field name="speciality">Fabric, crockery and household goods</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_wedding')])]"/>
+        <field name="sequence">440</field>
+    </record>
+
+    <record id="place_hyderi_market" model="faizy.place">
+        <field name="name">Hyderi Market</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">North Nazimabad</field>
+        <field name="speciality">Clothes, bangles and mehndi</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_eid'), ref('collection_wedding')])]"/>
+        <field name="sequence">450</field>
+    </record>
+
+    <record id="place_liberty_books" model="faizy.place">
+        <field name="name">Liberty Books</field>
+        <field name="service_id" ref="service_shopping"/>
+        <field name="area">Any Karachi branch</field>
+        <field name="speciality">Books and gifts</field>
+        <field name="collection_ids" eval="[(6, 0, [ref('collection_birthday')])]"/>
+        <field name="sequence">460</field>
+    </record>
+
+</odoo>

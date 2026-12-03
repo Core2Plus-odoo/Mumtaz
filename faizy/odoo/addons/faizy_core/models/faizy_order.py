@@ -30,7 +30,7 @@ class FaizyOrder(models.Model):
 
     _name = "faizy.order"
     _description = "Faizy Care Order"
-    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _inherit = ["mail.thread", "mail.activity.mixin", "faizy.geo.mixin"]
     _order = "create_date desc"
     _rec_names_search = ["name", "title"]
 
@@ -81,6 +81,28 @@ class FaizyOrder(models.Model):
     )
     city = fields.Char(required=True, index=True)
     street = fields.Char()
+
+    # Where the Faizy collects from before going to the family (a shop the
+    # customer named, a pharmacy, a relative's house). Optional; staff set it.
+    # With it, the route planner makes the order two stops: pick up, deliver.
+    pickup_name = fields.Char(string="Pick up from")
+    pickup_latitude = fields.Float(digits=(10, 7))
+    pickup_longitude = fields.Float(digits=(10, 7))
+    pickup_map_url = fields.Char(string="Pickup map", compute="_compute_pickup_map_url")
+
+    @api.depends("pickup_latitude", "pickup_longitude")
+    def _compute_pickup_map_url(self):
+        for order in self:
+            order.pickup_map_url = (
+                "https://www.google.com/maps?q=%.7f,%.7f" % (order.pickup_latitude, order.pickup_longitude)
+                if (order.pickup_latitude or order.pickup_longitude) else False
+            )
+
+    @api.constrains("pickup_latitude", "pickup_longitude")
+    def _check_pickup_pin(self):
+        for order in self:
+            if not (-90 <= order.pickup_latitude <= 90 and -180 <= order.pickup_longitude <= 180):
+                raise ValidationError(self.env._("That pickup pin is not a real place."))
 
     state = fields.Selection(
         [
@@ -200,6 +222,9 @@ class FaizyOrder(models.Model):
                 )
     vendor_commission = fields.Monetary(
         compute="_compute_amounts",
+        # Faizy's margin from the vendor: staff only. Customers can read their
+        # own orders through Odoo's RPC, and this is not theirs to see.
+        groups="faizy_core.group_faizy_user",
         store=True,
         currency_field="currency_id",
         help="Retained from the vendor. Revenue to Faizy — NOT charged to the "
@@ -366,7 +391,7 @@ class FaizyOrder(models.Model):
     def action_confirm(self):
         """Accept the booking: meter the activity, then notify the customer.
 
-        This is the paywall. If the customer has no free activities left and no
+        This is the paywall. If the customer has no free Care Credits left and no
         live subscription, the booking is refused here rather than silently
         delivered for nothing.
         """
@@ -380,7 +405,7 @@ class FaizyOrder(models.Model):
             if order.partner_id.faizy_free_activities <= 0 and not subscription:
                 raise UserError(
                     self.env._(
-                        "%(customer)s has used their free activities and has no "
+                        "%(customer)s has used their free Care Credits and has no "
                         "active subscription. Start a plan before booking.",
                         customer=order.partner_id.display_name,
                     )
@@ -482,6 +507,8 @@ class FaizyOrder(models.Model):
                     "service_id": template.service_id.id,
                     "city": template.city,
                     "street": template.street,
+                    "latitude": template.latitude,
+                    "longitude": template.longitude,
                     "privacy_mode": template.privacy_mode,
                     "service_fee": template.service_fee,
                     "currency_id": template.currency_id.id,
@@ -505,6 +532,8 @@ class FaizyOrder(models.Model):
         if self.family_member_id:
             self.city = self.family_member_id.city
             self.street = self.family_member_id.street
+            self.latitude = self.family_member_id.latitude
+            self.longitude = self.family_member_id.longitude
 
     @api.depends("name", "title")
     def _compute_display_name(self):

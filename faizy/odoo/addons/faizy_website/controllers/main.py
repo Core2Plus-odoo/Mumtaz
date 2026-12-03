@@ -145,6 +145,19 @@ class FaizyWebsite(http.Controller):
     def faizy_pricing(self, currency=None, **kw):
         return request.render("faizy_website.pricing", self._pricing_values(currency))
 
+    @http.route("/delete-account", type="http", auth="public", website=True, sitemap=True)
+    def faizy_delete_account(self, **kw):
+        """How to delete an account. Google Play requires a public web page for it."""
+        return request.render(
+            "faizy_website.delete_account",
+            {
+                "company": request.env.company,
+                "whatsapp_number": request.env[
+                    "faizy.whatsapp.message"
+                ].sudo().contact_number(),
+            },
+        )
+
     @http.route("/privacy", type="http", auth="public", website=True, sitemap=True)
     def faizy_privacy(self, **kw):
         """The privacy policy.
@@ -248,7 +261,7 @@ class FaizyWebsite(http.Controller):
 
     # ── Customer sign-up ─────────────────────────────────────────────────
     #
-    # One page, eight fields, no card. The three free activities are the
+    # One page, eight fields, no card. The three free Care Credits are the
     # product's own answer to "why would I trust you" — asking for payment
     # details before we have done anything throws that away, and the payment
     # gateway is not chosen yet anyway. So signup creates the account and the

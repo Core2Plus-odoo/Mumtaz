@@ -80,7 +80,7 @@
                             <field name="cancel_at_period_end"/>
                         </group>
                     </group>
-                    <group string="Activity Meter">
+                    <group string="Care Credit Meter">
                         <group>
                             <field name="activities_included"/>
                             <field name="activities_used" readonly="1"/>
@@ -88,7 +88,7 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Activity Log" name="activity_log">
+                        <page string="Care Credit Log" name="activity_log">
                             <field name="care_activity_ids" readonly="1">
                                 <list>
                                     <field name="create_date" string="When"/>

@@ -10,7 +10,8 @@ class FaizyWorker(models.Model):
 
     _name = "faizy.worker"
     _description = "Faizy (Ground Worker)"
-    _inherit = ["mail.thread", "mail.activity.mixin"]
+    # The pin is where the Faizy starts the day from; routes begin there.
+    _inherit = ["mail.thread", "mail.activity.mixin", "faizy.geo.mixin"]
     _order = "name"
     _rec_names_search = ["name", "phone", "cnic"]
 

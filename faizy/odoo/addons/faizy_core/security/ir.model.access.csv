@@ -60,3 +60,16 @@ access_faizy_order_manager,faizy.order.manager,model_faizy_order,faizy_core.grou
 access_faizy_bridge_request_manager,faizy.bridge.request.manager,model_faizy_bridge_request,faizy_core.group_faizy_manager,1,1,1,1
 access_faizy_product_request_manager,faizy.product.request.manager,model_faizy_product_request,faizy_core.group_faizy_manager,1,1,1,1
 access_faizy_document_manager,faizy.document.manager,model_faizy_document,faizy_core.group_faizy_manager,1,1,1,1
+access_faizy_route_user,faizy.route.user,model_faizy_route,faizy_core.group_faizy_user,1,0,0,0
+access_faizy_route_ops,faizy.route.ops,model_faizy_route,faizy_core.group_faizy_ops,1,1,1,1
+access_faizy_route_stop_user,faizy.route.stop.user,model_faizy_route_stop,faizy_core.group_faizy_user,1,0,0,0
+access_faizy_route_stop_ops,faizy.route.stop.ops,model_faizy_route_stop,faizy_core.group_faizy_ops,1,1,1,1
+access_faizy_place_user,faizy.place.user,model_faizy_place,faizy_core.group_faizy_user,1,0,0,0
+access_faizy_place_ops,faizy.place.ops,model_faizy_place,faizy_core.group_faizy_ops,1,1,1,0
+access_faizy_place_manager,faizy.place.manager,model_faizy_place,faizy_core.group_faizy_manager,1,1,1,1
+access_faizy_place_collection_user,faizy.place.collection.user,model_faizy_place_collection,faizy_core.group_faizy_user,1,0,0,0
+access_faizy_place_collection_ops,faizy.place.collection.ops,model_faizy_place_collection,faizy_core.group_faizy_ops,1,1,1,0
+access_faizy_place_collection_manager,faizy.place.collection.manager,model_faizy_place_collection,faizy_core.group_faizy_manager,1,1,1,1
+access_faizy_vendor_contact_user,faizy.vendor.contact.user,model_faizy_vendor_contact,faizy_core.group_faizy_user,1,0,0,0
+access_faizy_vendor_contact_ops,faizy.vendor.contact.ops,model_faizy_vendor_contact,faizy_core.group_faizy_ops,1,1,1,0
+access_faizy_vendor_contact_manager,faizy.vendor.contact.manager,model_faizy_vendor_contact,faizy_core.group_faizy_manager,1,1,1,1

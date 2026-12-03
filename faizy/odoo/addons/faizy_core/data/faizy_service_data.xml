@@ -219,6 +219,79 @@
         <field name="sequence">44</field>
     </record>
 
+    <!-- Karachi Favourites (added 3 Dec 2026, Umer): a taste of home for the
+         family. FAIZY buys from a shop the customer names and takes it home.
+         No shop is a FAIZY partner and none is named here; no service charge
+         is set, the team confirms it on WhatsApp. -->
+    <record id="cat_favourites" model="faizy.service.category">
+        <field name="name">Karachi Favourites</field>
+        <field name="code">favourites</field>
+        <field name="icon">🍲</field>
+        <field name="color">#FDE8D7</field>
+        <field name="tagline">a taste of home, sent with love</field>
+        <field name="sequence">45</field>
+    </record>
+
+    <record id="service_food_famous" model="faizy.service">
+        <field name="name">Famous Karachi Food</field>
+        <field name="code">food_famous</field>
+        <field name="category_id" ref="cat_favourites"/>
+        <field name="icon">🍲</field>
+        <field name="price_unit">+ food</field>
+        <field name="description">Soup, nihari, biryani, haleem, kabab from the shop you name — Burns Road, North Nazimabad, Kharadar and more. Bought fresh and taken to your family.</field>
+        <field name="sequence">46</field>
+    </record>
+
+    <record id="service_food_sweets" model="faizy.service">
+        <field name="name">Mithai &amp; Sweets</field>
+        <field name="code">food_sweets</field>
+        <field name="category_id" ref="cat_favourites"/>
+        <field name="icon">🍬</field>
+        <field name="price_unit">+ sweets</field>
+        <field name="description">Mithai, rabri, kulfi and kheer from the shop you name, for good news or just because.</field>
+        <field name="sequence">47</field>
+    </record>
+
+    <record id="service_food_bakery" model="faizy.service">
+        <field name="name">Bakery &amp; Cakes</field>
+        <field name="code">food_bakery</field>
+        <field name="category_id" ref="cat_favourites"/>
+        <field name="icon">🎂</field>
+        <field name="price_unit">+ cake</field>
+        <field name="description">Birthday and anniversary cakes, biscuits and bakery items from the bakery you name.</field>
+        <field name="sequence">48</field>
+    </record>
+
+    <record id="service_food_nimco" model="faizy.service">
+        <field name="name">Nimco &amp; Dry Fruits</field>
+        <field name="code">food_nimco</field>
+        <field name="category_id" ref="cat_favourites"/>
+        <field name="icon">🥜</field>
+        <field name="price_unit">+ items</field>
+        <field name="description">Nimco from Bohri Bazaar and dry fruits from Jodia Bazaar, packed and taken to your family.</field>
+        <field name="sequence">49</field>
+    </record>
+
+    <record id="service_shopping" model="faizy.service">
+        <field name="name">Brands &amp; Shopping</field>
+        <field name="code">shopping</field>
+        <field name="category_id" ref="cat_favourites"/>
+        <field name="icon">🛍️</field>
+        <field name="price_unit">+ items</field>
+        <field name="description">Clothes, shoes and gifts from the brand, mall or market you name. Choose on a video call from the shop if you like; you get the receipt.</field>
+        <field name="sequence">50</field>
+    </record>
+
+    <record id="service_flowers" model="faizy.service">
+        <field name="name">Flowers &amp; Bouquets</field>
+        <field name="code">flowers</field>
+        <field name="category_id" ref="cat_occasions"/>
+        <field name="icon">💐</field>
+        <field name="price_unit">+ flowers</field>
+        <field name="description">Fresh flowers for birthdays, Eid and visits, bought and delivered by hand.</field>
+        <field name="sequence">45</field>
+    </record>
+
     <record id="cat_property" model="faizy.service.category">
         <field name="name">Property &amp; Errands</field>
         <field name="code">property</field>
@@ -272,6 +345,82 @@
         <field name="sequence">54</field>
     </record>
 
+    <!-- Business & Money (added 3 Dec 2026, Umer): what an expat usually needs
+         done in Pakistan beyond the household. FAIZY collects, submits and
+         follows up papers; licensed work is done by verified professionals.
+         FAIZY gives no legal, tax or investment advice. No charge set here. -->
+    <record id="cat_business" model="faizy.service.category">
+        <field name="name">Business &amp; Money</field>
+        <field name="code">business</field>
+        <field name="icon">💼</field>
+        <field name="color">#E4ECF7</field>
+        <field name="tagline">your affairs in Pakistan, looked after</field>
+        <field name="sequence">55</field>
+    </record>
+
+    <record id="service_company_reg" model="faizy.service">
+        <field name="name">Company Registration</field>
+        <field name="code">company_reg</field>
+        <field name="category_id" ref="cat_business"/>
+        <field name="icon">🏢</field>
+        <field name="description">SECP company or sole-proprietor registration through a verified consultant. We collect, submit and follow up the papers.</field>
+        <field name="sequence">56</field>
+    </record>
+
+    <record id="service_ntn" model="faizy.service">
+        <field name="name">NTN &amp; Business Tax Registration</field>
+        <field name="code">ntn</field>
+        <field name="category_id" ref="cat_business"/>
+        <field name="icon">🧾</field>
+        <field name="description">NTN, sales tax registration and FBR profile updates, handled with a verified tax practitioner.</field>
+        <field name="sequence">57</field>
+    </record>
+
+    <record id="service_bank" model="faizy.service">
+        <field name="name">Bank &amp; Account Errands</field>
+        <field name="code">bank</field>
+        <field name="category_id" ref="cat_business"/>
+        <field name="icon">🏦</field>
+        <field name="description">Account-opening papers, cheque deposits, statements and Roshan Digital Account paperwork with the bank you choose.</field>
+        <field name="sequence">58</field>
+    </record>
+
+    <record id="service_poa" model="faizy.service">
+        <field name="name">Power of Attorney</field>
+        <field name="code">poa</field>
+        <field name="category_id" ref="cat_business"/>
+        <field name="icon">✍️</field>
+        <field name="description">Drafting, attestation and registration of a power of attorney through a verified lawyer, so someone you trust can act for you.</field>
+        <field name="sequence">59</field>
+    </record>
+
+    <record id="service_succession" model="faizy.service">
+        <field name="name">Succession &amp; Inheritance Papers</field>
+        <field name="code">succession</field>
+        <field name="category_id" ref="cat_business"/>
+        <field name="icon">📜</field>
+        <field name="description">Succession certificates and inheritance paperwork followed through with a verified lawyer.</field>
+        <field name="sequence">60</field>
+    </record>
+
+    <record id="service_property_docs" model="faizy.service">
+        <field name="name">Property Purchase &amp; Sale Papers</field>
+        <field name="code">property_docs</field>
+        <field name="category_id" ref="cat_business"/>
+        <field name="icon">🔑</field>
+        <field name="description">Document checks, transfer and registry follow-up for a property you are buying or selling, through a verified lawyer.</field>
+        <field name="sequence">61</field>
+    </record>
+
+    <record id="service_invest_papers" model="faizy.service">
+        <field name="name">Investment Paperwork</field>
+        <field name="code">invest_papers</field>
+        <field name="category_id" ref="cat_business"/>
+        <field name="icon">📈</field>
+        <field name="description">Forms and account-opening papers for the bank, fund or scheme you have chosen. FAIZY handles the paperwork only and does not give investment advice.</field>
+        <field name="sequence">62</field>
+    </record>
+
     <record id="cat_other" model="faizy.service.category">
         <field name="name">Other</field>
         <field name="code">other</field>
@@ -285,7 +434,7 @@
         <field name="category_id" ref="cat_other"/>
         <field name="icon">🚨</field>
         <field name="consumes_activity" eval="False"/>
-        <field name="description">Urgent help when something goes wrong. Never counted against your monthly activities.</field>
+        <field name="description">Urgent help when something goes wrong. Never counted against your monthly Care Credits.</field>
         <field name="sequence">61</field>
     </record>
 
