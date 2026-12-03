@@ -25,18 +25,18 @@ import { errorText, fieldErrors, isRtl, Lang, strings } from "./src/i18n";
 import { IconName, iconFor, inkFor, STEPS, tintFor, toneFor } from "./src/icons";
 import { countPlaces, filterPlaces, nextDays, noFilter, Place, placeMapsLink, smartSearch, PlaceFilter, Places, PlaceService } from "./src/places";
 import { askPhone, lockEnabled, phoneCanLock, RELOCK_AFTER_MS, setLockEnabled } from "./src/lock";
-import { color, motion, radius, touch, type } from "./src/theme";
+import { color, motion, radius, space, touch, type } from "./src/theme";
 
 type Screen =
   | "signin" | "signup" | "home" | "talk" | "new" | "review" | "sent" | "plan"
   | "requests" | "detail" | "family" | "addFamily" | "profile" | "deleteAccount" | "places" | "schedules" | "forgot";
 
 type MemberForm = {
-  name: string; relationship: string; city: string; phone: string; pin: LatLng | null;
+  name: string; relationship: string; city: string; phone: string; email: string; pin: LatLng | null;
   care: CareNeed[]; notes: string; consent: boolean;
 };
 const emptyMember = (city: string): MemberForm => ({
-  name: "", relationship: "", city, phone: "", pin: null, care: [], notes: "", consent: false,
+  name: "", relationship: "", city, phone: "", email: "", pin: null, care: [], notes: "", consent: false,
 });
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -120,6 +120,7 @@ function Main() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileForm, setProfileForm] = useState({ name: "", phone: "" });
   const [info, setInfo] = useState("");
+  const [invite, setInvite] = useState<{ id: number; email: string } | null>(null);
   const [deletePassword, setDeletePassword] = useState("");
   const [citiesSoon, setCitiesSoon] = useState<string[]>([]);
   const [places, setPlaces] = useState<Places | null>(null);
@@ -215,12 +216,13 @@ function Main() {
     const fields = localSignupErrors();
     if (!form.code.trim()) fields.code = "invalid";
     if (Object.keys(fields).length) throw new ApiError(400, "fields", fields);
-    await api.signUp(form);
+    const made = await api.signUp(form);
     await api.signIn(form.email, form.password);
     keepHome(await api.home());
     setForm(emptyForm);
     setCodeSent(false);
     setScreen("home");
+    if (made.joined_family) setInfo(t.joinedFamily + " " + (made.family_of ?? ""));
   });
 
   const sendResetCode = () => run(async () => {
@@ -313,12 +315,29 @@ function Main() {
     await api.addFamily({
       name: member.name.trim(), relationship: member.relationship, city: member.city,
       ...(member.phone.trim() ? { phone: member.phone.trim() } : {}),
+      ...(member.email.trim() ? { email: member.email.trim() } : {}),
       ...(validPin(member.pin) ? { latitude: member.pin.lat, longitude: member.pin.lng } : {}),
       ...(caring ? { care_needs: member.care, care_notes: member.notes.trim(), care_consent: member.consent } : {}),
     });
     keepHome(await api.home());
     setScreen("family");
     setInfo(t.memberSaved);
+  });
+
+  const sendInvite = () => run(async () => {
+    if (!invite) return;
+    const email = invite.email.trim();
+    if (!email.includes("@")) throw new ApiError(400, "fields", { email: "invalid" });
+    await api.inviteFamily(invite.id, email);
+    keepHome(await api.home());
+    setInvite(null);
+    setInfo(t.inviteSent);
+  });
+
+  const removeAccess = (id: number) => run(async () => {
+    await api.revokeFamily(id);
+    keepHome(await api.home());
+    setInfo(t.accessRemoved);
   });
 
   const openProfile = () => run(async () => {
@@ -1031,18 +1050,46 @@ function Main() {
             <Header title={t.family} top={top} rtl={rtl} align={align} />
             <View style={s.pad}>
               {home.family.length === 0 && <Empty icon="people-outline" text={t.noFamily} />}
-              {home.family.map((member) => (
-                <View key={member.id} style={[s.card, row]}>
-                  <View style={s.avatar}><Text style={s.avatarText}>{member.name.slice(0, 1).toUpperCase()}</Text></View>
-                  <View style={s.flex}>
-                    <Text style={[s.cardTitle, align]}>{member.name}</Text>
-                    <Text style={[s.muted, align]}>{[member.relationship_label, member.city].filter(Boolean).join(" · ")}</Text>
+              {home.household && !home.household.is_owner && (
+                <Notice text={t.familyOf + " " + home.household.owner_name} icon="people-outline" rtl={rtl} soft />
+              )}
+              {home.family.map((member) => {
+                const owner = !home.household || home.household.is_owner;
+                const access = member.app_access ?? "none";
+                return (
+                  <View key={member.id} style={s.card}>
+                    <View style={row}>
+                      <View style={s.avatar}><Text style={s.avatarText}>{member.name.slice(0, 1).toUpperCase()}</Text></View>
+                      <View style={s.flex}>
+                        <Text style={[s.cardTitle, align]}>{member.name}</Text>
+                        <Text style={[s.muted, align]}>{[member.relationship_label, member.city].filter(Boolean).join(" · ")}</Text>
+                      </View>
+                      {access !== "none" && (
+                        <View style={[s.pill, { backgroundColor: access === "active" ? color.okSoft : color.orangeSoft }]}>
+                          <Text style={[s.pillText, { color: access === "active" ? color.ok : color.navy }]}>{access === "active" ? t.usesApp : t.invited}</Text>
+                        </View>
+                      )}
+                      {access === "none" && member.latitude != null && (
+                        <View style={[s.pill, { backgroundColor: color.okSoft }]}><Text style={[s.pillText, { color: color.ok }]}>{t.pinSaved}</Text></View>
+                      )}
+                    </View>
+                    {owner && access === "none" && invite?.id !== member.id && (
+                      <LinkBtn small label={t.giveAccess} onPress={() => { setError(""); setInfo(""); setInvite({ id: member.id, email: "" }); }} />
+                    )}
+                    {owner && access !== "none" && (
+                      <LinkBtn small label={t.removeAccess} onPress={() => removeAccess(member.id)} />
+                    )}
+                    {owner && invite?.id === member.id && (
+                      <View style={{ marginTop: space.lg, gap: space.lg }}>
+                        <Text style={[s.muted, align]}>{t.giveAccessHint}</Text>
+                        <Field icon="mail-outline" label={t.theirEmail} value={invite.email} onChange={(email) => setInvite({ id: member.id, email })} keyboard="email-address" align={align} rtl={rtl} />
+                        <Btn label={t.sendInvite} icon="paper-plane" onPress={sendInvite} busy={busy} rtl={rtl} />
+                      </View>
+                    )}
                   </View>
-                  {member.latitude != null && (
-                    <View style={[s.pill, { backgroundColor: color.okSoft }]}><Text style={[s.pillText, { color: color.ok }]}>{t.pinSaved}</Text></View>
-                  )}
-                </View>
-              ))}
+                );
+              })}
+              <Notice text={error} rtl={rtl} />
               <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />
               <Btn label={t.addFamily} icon="person-add-outline" onPress={openAddFamily} rtl={rtl} />
             </View>
@@ -1069,6 +1116,9 @@ function Main() {
               </View>
               <Text style={[s.muted, align]}>{t.serviceArea}</Text>
               <Field icon="call-outline" label={t.memberPhone} value={member.phone} onChange={(phone) => setMember({ ...member, phone })} keyboard="phone-pad" align={align} rtl={rtl} placeholder="0300 1234567" />
+              {(!home?.household || home.household.is_owner) && (
+                <Field icon="mail-outline" label={t.memberEmail} value={member.email} onChange={(email) => setMember({ ...member, email })} keyboard="email-address" align={align} rtl={rtl} />
+              )}
               <View style={[s.card, { gap: 10 }]}>
                 <View style={row}>
                   <Ionicons name="map-outline" size={20} color={color.navy} />

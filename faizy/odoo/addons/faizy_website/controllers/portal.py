@@ -34,7 +34,7 @@ class FaizyCustomerPortal(CustomerPortal):
 
     def _prepare_home_portal_values(self, counters):
         values = super()._prepare_home_portal_values(counters)
-        partner = request.env.user.partner_id
+        partner = self._customer()
 
         if "faizy_order_count" in counters:
             values["faizy_order_count"] = request.env["faizy.order"].search_count(
@@ -49,7 +49,7 @@ class FaizyCustomerPortal(CustomerPortal):
     @http.route(["/care"], type="http", auth="user", website=True)
     def portal_care_home(self, **kw):
         """One screen answering "how is my family, and what have I got left?"."""
-        partner = request.env.user.partner_id
+        partner = self._customer()
         subscription = partner.faizy_subscription_id
 
         orders = request.env["faizy.order"]
@@ -92,7 +92,7 @@ class FaizyCustomerPortal(CustomerPortal):
     @http.route(["/care/orders", "/care/orders/page/<int:page>"],
                 type="http", auth="user", website=True)
     def portal_faizy_orders(self, page=1, **kw):
-        partner = request.env.user.partner_id
+        partner = self._customer()
         Order = request.env["faizy.order"]
         domain = [("partner_id", "=", partner.id)]
 
@@ -185,6 +185,15 @@ class FaizyCustomerPortal(CustomerPortal):
     # ── Requesting care ──────────────────────────────────────────────────
 
     @staticmethod
+    def _customer():
+        """The customer the signed-in person acts for.
+
+        A family login (decision §45) reads and files everything against the
+        account owner's partner; everyone else is their own customer.
+        """
+        return request.env.user.partner_id._faizy_customer()
+
+    @staticmethod
     def _needs_plan(partner):
         """True when this customer cannot have another booking confirmed.
 
@@ -259,7 +268,7 @@ class FaizyCustomerPortal(CustomerPortal):
         return rows
 
     def _request_values(self, post=None, errors=None):
-        partner = request.env.user.partner_id
+        partner = self._customer()
         post = post or {}
         family = request.env["faizy.family.member"].search(
             [("partner_id", "=", partner.id)]
@@ -413,6 +422,11 @@ class FaizyCustomerPortal(CustomerPortal):
             "title": service.name,
             "description": (post.get("description") or "").strip(),
             "partner_id": partner.id,
+            # Who in the family asked, when it was not the account owner.
+            "requested_by_id": (
+                request.env.user.partner_id.id
+                if request.env.user.partner_id != partner else False
+            ),
             "family_member_id": member.id or False,
             "service_id": service.id,
             "city": city,
@@ -497,7 +511,7 @@ class FaizyCustomerPortal(CustomerPortal):
     )
     def portal_request_submit(self, **post):
         """Create the order, or re-render the form saying what was wrong."""
-        partner = request.env.user.partner_id
+        partner = self._customer()
 
         if self._needs_plan(partner):
             # Checked again here, not only on the GET: a form can be posted
