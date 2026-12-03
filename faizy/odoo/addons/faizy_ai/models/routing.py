@@ -230,8 +230,12 @@ class FaizyRouting(models.AbstractModel):
 
     @api.model
     def _cron_morning_summary(self):
-        """One in-app message per role holder each morning. Never email or WhatsApp:
-        message_notify lands in the Odoo Inbox for users set to "Handle in Odoo"."""
+        """One message per role holder each morning, never WhatsApp. It lands in the
+        Odoo Inbox for users set to "Handle in Odoo" and goes by email for the rest.
+        The cron runs as OdooBot, whose address the mail provider refuses as a
+        sender, so the email is sent from the company address."""
+        company = self.env.company
+        sender = company.email_formatted or company.email or None
         users = self.env['res.users']
         for role in ('care', 'ops', 'escalation'):
             users |= self._role_user(role)
@@ -243,6 +247,7 @@ class FaizyRouting(models.AbstractModel):
             self.env['mail.thread'].sudo().message_notify(
                 partner_ids=user.partner_id.ids,
                 subject=self.env._('FAIZY: your work today'),
+                email_from=sender,
                 body=body,
                 email_layout_xmlid='mail.mail_notification_light',
             )
