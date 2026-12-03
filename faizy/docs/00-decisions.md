@@ -1778,3 +1778,68 @@ English, and can be replayed from Home. The words are always on screen, so
 the tour still works with the sound off. App 1.5.0 adds expo-audio for
 playback. The clips were cut from one take per language at the pauses; they
 have not been listened to by a person yet.
+
+## 52. Country code picker on app sign-up (4 Dec 2026)
+
+Sign-up asked for the WhatsApp number "with your country code" and refused numbers
+typed without one. The app now shows a row of countries with their dial codes above
+the number field (UAE picked first; "Other" keeps the old type-it-all behaviour). The
+customer types the local number, a line under the field shows the full number that
+will be saved, and a leading 0 is dropped. A number typed with + or 00 is kept as
+typed. The picked country is also sent as `country_code`, which the sign-up API
+already accepted. App only (`src/phone.ts`, `App.tsx`, three strings per language,
+one logic test); no server change. Not yet in a phone build.
+
+## 53. One number one family, several numbers per customer, service wishes, 90-day sign-in (4 Dec 2026)
+
+Asked for by Umer on 4 Dec 2026.
+
+- **Flag and code inside the number field.** §52's chip row was replaced the same day:
+  the flag and dial code sit inside the WhatsApp number field and open a list
+  (`PhoneInput` in `App.tsx`, used on sign-up and for extra numbers).
+- **A number belongs to one family.** `res.partner._faizy_phone_free(phone, family)`
+  looks at customers' main numbers, their extra numbers and family members' numbers.
+  Sign-up, changing the profile number, adding an extra number and adding a family
+  member all refuse a number another family holds. The same family may reuse its own
+  numbers. Sign-up still gives one answer (`already_registered`) so it does not say
+  which of the email or number is known; the app's text now also points to the family
+  invite. Checked in the app API only: staff can still save anything in the ERP, and
+  existing records are not touched. Email was already unique at sign-up and invite.
+- **Several numbers per customer.** New `faizy.customer.phone` (unique number, up to 4
+  per customer) with `POST /api/care/profile/phones` and `.../<id>/delete`; shown on
+  the customer form and in the app Profile (account owner only).
+- **Service wishes.** New `faizy.service.wish` and `POST /api/care/wish` (5 a day per
+  login). The speaking assistant gets a `note_wish` client tool: when a customer asks
+  for something Faizy does not list, it is noted for the team under Customers →
+  Service Wishes. It is a note, never a request: nothing is booked or promised. This
+  is the one thing the assistant writes by itself; requests still need the customer's
+  own tap on Send. The ElevenLabs agent is not changed until this server version is
+  live and a phone build carries the tool.
+- **90-day sign-in.** `sessions.max_inactivity_seconds` is set to 90 days (Odoo's
+  default is 7). It is Odoo's own setting and applies to every login, staff included;
+  the app lock stays the protection on a shared phone.
+
+faizy_core 19.0.1.38.0, faizy_website 19.0.1.40.0. Not deployed; not in a phone build.
+
+## 54. Faizy Insights: management dashboard as its own module (4 Dec 2026)
+
+Umer asked for a comprehensive dashboard, as a separate module, showing customer
+data, their country and the services being used. `faizy_core` already has an
+operations dashboard (`faizy.dashboard`: plans, money, open work); it is left as it
+is. The new module `faizy_insights` (19.0.1.0.0, depends on `faizy_core` only) adds
+Faizy → Insights for Faizy / Manager:
+
+- twelve figures (customers, new customers, family members, family sign-ins, active
+  plans, requests, completed, open now, completion rate, average rating, profiles
+  completed, open wishes), each opening the records behind it;
+- customers by country, profession and plan, sign-ups per week, who they care for and
+  what matters to them (from the app profile);
+- requests by service, status and city and per week; most active customers with
+  country, city, plan and family size; open service wishes; services nobody used;
+- a period switch (7, 30, 90 days, 12 months).
+
+Read-only: one `get_data` method on an abstract model, no new stored data, no access
+rows. Sample records are left out. Charts use the Chart.js that Odoo ships. Weeks are
+gathered in Python from a per-day grouping, because the database's week grouping
+starts on the language's first day. Rendered locally with made-up figures only; not
+installed on production (a new module install needs its own approval).

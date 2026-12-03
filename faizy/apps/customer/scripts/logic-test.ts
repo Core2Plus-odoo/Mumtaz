@@ -6,6 +6,7 @@ import { assistantContext, FILLED_REPLY, resolveFill, showableLine } from "../sr
 import { nameLabel, stateLabel } from "../src/catalog.ts";
 import { mapsLink, PAKISTAN, startFor, validPin } from "../src/geo.ts";
 import { errorText, strings } from "../src/i18n.ts";
+import { fullPhone } from "../src/phone.ts";
 import { countPlaces, filterPlaces, nextDays, noFilter, placeMapsLink, smartSearch } from "../src/places.ts";
 
 const services = [
@@ -168,4 +169,14 @@ test("Hindi-script lines are not shown, Urdu and English are", () => {
   assert.equal(showableLine("\u0905\u091a\u094d\u091b\u093e, Synflex"), false);
   assert.equal(showableLine("\u0679\u06be\u06cc\u06a9 \u06c1\u06d2\u060c Synflex"), true);
   assert.equal(showableLine("Yaar mujhe dawai mangwani hai"), true);
+});
+
+test("the picked country code is added to a local number once", () => {
+  assert.equal(fullPhone("AE", "050 123 4567"), "+971501234567");
+  assert.equal(fullPhone("PK", "0300-1234567"), "+923001234567");
+  assert.equal(fullPhone("GB", "7700 900123"), "+447700900123");
+  assert.equal(fullPhone("AE", "+44 7700 900123"), "+447700900123", "a typed code wins");
+  assert.equal(fullPhone("AE", "00971501234567"), "00971501234567");
+  assert.equal(fullPhone("", "0501234567"), "0501234567", "Other adds nothing");
+  assert.equal(fullPhone("AE", "  "), "");
 });

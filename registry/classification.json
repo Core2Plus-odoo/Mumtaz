@@ -313,6 +313,11 @@
       "disposition": "relocate-candidate",
       "note": "Faizy is a separate venture. Auto-install bridge that lets a faizy_work checklist attach to a standard Project task; inert until Project is installed."
     },
+    "faizy_insights": {
+      "layer": "venture",
+      "disposition": "relocate-candidate",
+      "note": "Faizy is a separate venture. Read-only management dashboard on faizy_core (customers, countries, services, requests); added 4 Dec 2026, not yet installed on production."
+    },
     "faizy_pilot": {
       "layer": "venture",
       "disposition": "relocate-candidate",

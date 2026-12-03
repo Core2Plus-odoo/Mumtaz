@@ -79,3 +79,7 @@ access_faizy_customer_date_user,faizy.customer.date.user,model_faizy_customer_da
 access_faizy_customer_date_ops,faizy.customer.date.ops,model_faizy_customer_date,faizy_core.group_faizy_ops,1,1,1,1
 access_faizy_customer_place_user,faizy.customer.place.user,model_faizy_customer_place,faizy_core.group_faizy_user,1,0,0,0
 access_faizy_customer_place_ops,faizy.customer.place.ops,model_faizy_customer_place,faizy_core.group_faizy_ops,1,1,1,1
+access_faizy_customer_phone_user,faizy.customer.phone.user,model_faizy_customer_phone,faizy_core.group_faizy_user,1,0,0,0
+access_faizy_customer_phone_ops,faizy.customer.phone.ops,model_faizy_customer_phone,faizy_core.group_faizy_ops,1,1,1,1
+access_faizy_service_wish_user,faizy.service.wish.user,model_faizy_service_wish,faizy_core.group_faizy_user,1,1,0,0
+access_faizy_service_wish_ops,faizy.service.wish.ops,model_faizy_service_wish,faizy_core.group_faizy_ops,1,1,1,1

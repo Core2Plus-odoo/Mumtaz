@@ -22,3 +22,4 @@ from . import faizy_route
 from . import faizy_place
 from . import faizy_household
 from . import faizy_profile
+from . import faizy_contact

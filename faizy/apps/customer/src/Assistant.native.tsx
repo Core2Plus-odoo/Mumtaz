@@ -26,7 +26,7 @@ async function microphoneAllowed(): Promise<boolean> {
 
 // The agent speaks Urdu by default and has an English preset with its own
 // first message; the app may only choose between the two (assistant/agent.md).
-function Talk({ api, t, lang, context, compact, where, onOpenScreen, onFillRequest, onReturn, onError }: AssistantProps) {
+function Talk({ api, t, lang, context, compact, where, onOpenScreen, onFillRequest, onNoteWish, onReturn, onError }: AssistantProps) {
   const [lines, setLines] = useState<{ who: string; text: string }[]>([]);
   const [starting, setStarting] = useState(false);
 
@@ -37,6 +37,7 @@ function Talk({ api, t, lang, context, compact, where, onOpenScreen, onFillReque
         return "opened";
       },
       fill_request: (parameters: FillRequest) => onFillRequest(parameters),
+      note_wish: (parameters: { wish: string; city?: string }) => onNoteWish(parameters.wish, parameters.city),
     },
     onConnect: () => conversation.sendContextualUpdate(context),
     onMessage: ({ message, source }: { message: unknown; source: string }) => {

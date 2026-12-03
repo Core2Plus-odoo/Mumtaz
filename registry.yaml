@@ -4,7 +4,7 @@
 # docs/erp/project/DECISION_REGISTER.md.
 
 layers: ["foundation", "platform", "product", "edition", "internal", "venture"]
-module_count: 69
+module_count: 70
 layering_violations:
   - "mumtaz_portal_routing -> mumtaz_cfo_base"
 modules:
@@ -909,15 +909,29 @@ modules:
     disposition: relocate-candidate
     path: faizy/odoo/addons/faizy_core
     title: "Faizy Core"
-    version: "19.0.1.37.0"
+    version: "19.0.1.38.0"
     license: "LGPL-3"
     application: true
     depends_local: []
     depends_standard: ["base", "mail", "contacts", "product", "account", "l10n_pk", "crm"]
-    python_lines: 7002
+    python_lines: 7078
     test_files: 6
     access_csv: true
     note: "Faizy is a separate venture."
+  faizy_insights:
+    layer: venture
+    disposition: relocate-candidate
+    path: faizy/odoo/addons/faizy_insights
+    title: "Faizy Insights"
+    version: "19.0.1.0.0"
+    license: "LGPL-3"
+    application: false
+    depends_local: ["faizy_core"]
+    depends_standard: []
+    python_lines: 292
+    test_files: 1
+    access_csv: false
+    note: "Faizy is a separate venture. Read-only management dashboard on faizy_core (customers, countries, services, requests); added 4 Dec 2026, not yet installed on production."
   faizy_pilot:
     layer: venture
     disposition: relocate-candidate
@@ -937,13 +951,13 @@ modules:
     disposition: relocate-candidate
     path: faizy/odoo/addons/faizy_website
     title: "Faizy Website & Portal"
-    version: "19.0.1.39.0"
+    version: "19.0.1.40.0"
     license: "LGPL-3"
     application: false
     depends_local: ["faizy_core", "faizy_pilot"]
     depends_standard: ["website", "portal"]
-    python_lines: 4796
-    test_files: 14
+    python_lines: 4997
+    test_files: 15
     access_csv: true
     note: "Faizy is a separate venture."
   faizy_work:
