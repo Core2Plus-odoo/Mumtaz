@@ -689,6 +689,8 @@ class FaizyCareAPI(FaizyCustomerPortal):
                 "is_owner": me == partner,
                 "owner_name": partner.name,
             },
+            # The app tour plays once per person, at their first sign-in (decision §58).
+            "tour_seen": me.sudo().faizy_tour_seen,
             # The optional profile: how much is filled, and what filling it earns.
             "profile": {
                 "progress": me.sudo().faizy_profile_progress,
@@ -1009,6 +1011,70 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "source": source,
         })
         return request.make_json_response({"ok": True})
+
+    @http.route(["/api/care/tour/seen"], type="http", auth="user", website=True, methods=["POST"], csrf=False)
+    def api_care_tour_seen(self, **kw):
+        refused = _not_json()
+        if refused:
+            return refused
+        request.env.user.partner_id.sudo().faizy_tour_seen = True
+        return request.make_json_response({"ok": True})
+
+    # ── Place search for the map pin (decision §57) ─────────────────────
+
+    # Photon is OpenStreetMap's free search-as-you-type service. The app asks
+    # this server, not Photon, so the customer's phone is never seen by a
+    # third party and the provider can be changed without an app release.
+    _GEO_SEARCH_URL = "https://photon.komoot.io/api/"
+    _GEO_PER_HOUR = 120
+    # West, south, east, north: Pakistan.
+    _GEO_BBOX = "60.8,23.6,77.9,37.2"
+
+    # POST, so the address being typed is not written into web server logs.
+    @http.route(["/api/care/geo/search"], type="http", auth="user", website=True, methods=["POST"], csrf=False)
+    def api_care_geo_search(self, **kw):
+        env = request.env
+        refused = _not_json()
+        if refused:
+            return refused
+        post = request.get_json_data() or {}
+        near_lat, near_lng = post.get("near_lat"), post.get("near_lng")
+        query = " ".join(str(post.get("q") or "").split())[:80]
+        if len(query) < 3:
+            return request.make_json_response({"ok": True, "places": []})
+        if not env["faizy.api.throttle"].sudo().allow("geo", str(env.user.id), self._GEO_PER_HOUR, 60):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        params = {"q": query, "limit": 6, "lang": "en", "bbox": self._GEO_BBOX}
+        try:
+            lat, lng = float(near_lat), float(near_lng)
+            if -90 <= lat <= 90 and -180 <= lng <= 180:
+                params.update(lat=lat, lon=lng)
+        except (TypeError, ValueError):
+            pass
+        try:
+            response = requests.get(
+                self._GEO_SEARCH_URL, params=params, timeout=6,
+                headers={"User-Agent": "Faizy/1.0 (https://myfaizy.com)"},
+            )
+            response.raise_for_status()
+            features = response.json().get("features") or []
+        except (requests.RequestException, ValueError, AttributeError) as error:
+            _logger.warning("Faizy place search failed (%s)", type(error).__name__)
+            return request.make_json_response({"ok": False, "error": "search_unavailable"}, status=502)
+        places = []
+        for feature in features:
+            try:
+                lng, lat = (float(v) for v in feature["geometry"]["coordinates"][:2])
+                props = feature.get("properties") or {}
+            except (KeyError, TypeError, ValueError):
+                continue
+            parts = [props.get(key) for key in ("street", "district", "city", "state")]
+            name = props.get("name") or props.get("street") or props.get("district") or props.get("city")
+            if not name:
+                continue
+            detail = ", ".join(dict.fromkeys(p for p in parts if p and p != name))
+            places.append({"name": str(name)[:80], "detail": detail[:120], "latitude": lat, "longitude": lng})
+        return request.make_json_response({"ok": True, "places": places})
 
     def _about_payload(self, me):
         Option = request.env["faizy.profile.option"].sudo()

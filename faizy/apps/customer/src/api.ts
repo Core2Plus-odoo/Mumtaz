@@ -43,6 +43,8 @@ export type Home = {
   cities?: string[]; cities_soon?: string[];
   household?: { is_owner: boolean; owner_name: string };
   profile?: { progress: number; rewarded: boolean; reward_credits: number };
+  /** False until this person has been shown the app tour. Missing on an older server. */
+  tour_seen?: boolean;
 };
 export type Plan = {
   id: number; code: string; name: string; description: string | null; features: string[];
@@ -105,6 +107,7 @@ export type NewPlace = {
   kind: SavedPlace["kind"]; name: string; locality?: string; notes?: string; city: string;
   latitude?: number; longitude?: number;
 };
+export type FoundPlace = { name: string; detail: string; latitude: number; longitude: number };
 export type SignUp = { name: string; phone: string; email: string; password: string; code: string; country_code?: string };
 
 export function createApi(config: ApiConfig) {
@@ -179,6 +182,9 @@ export function createApi(config: ApiConfig) {
     deletePlace: (id: number) => call<{ ok: true }>("/api/care/about/places/" + id + "/delete", {}),
     deleteAccount: (password: string) => call<{ ok: true }>("/api/care/account/delete", { password }),
     saveProfile: (values: { name?: string; phone?: string }) => call<{ ok: true }>("/api/care/profile", values),
+    geoSearch: (q: string, near: { lat: number; lng: number }) =>
+      call<{ ok: true; places: FoundPlace[] }>("/api/care/geo/search", { q, near_lat: near.lat, near_lng: near.lng }),
+    tourSeen: () => call<{ ok: true }>("/api/care/tour/seen", {}),
     addPhone: (phone: string) => call<{ ok: true }>("/api/care/profile/phones", { phone }),
     deletePhone: (id: number) => call<{ ok: true }>("/api/care/profile/phones/" + id + "/delete", {}),
     wish: (wish: string, city: string | undefined, source: "assistant" | "app") =>
