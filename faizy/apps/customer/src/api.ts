@@ -54,6 +54,8 @@ export type Subscription = {
 } | null;
 export type Profile = {
   name: string; email: string; phone: string | null; country: string | null; subscription: Subscription;
+  phones?: { id: number; phone: string; label: string | null }[];
+  household?: { is_owner: boolean; owner_name: string };
   free_activities: number; plans: Plan[]; prices_public: boolean; wa_change_plan: string | null;
   wallet: Wallet;
 };
@@ -177,6 +179,10 @@ export function createApi(config: ApiConfig) {
     deletePlace: (id: number) => call<{ ok: true }>("/api/care/about/places/" + id + "/delete", {}),
     deleteAccount: (password: string) => call<{ ok: true }>("/api/care/account/delete", { password }),
     saveProfile: (values: { name?: string; phone?: string }) => call<{ ok: true }>("/api/care/profile", values),
+    addPhone: (phone: string) => call<{ ok: true }>("/api/care/profile/phones", { phone }),
+    deletePhone: (id: number) => call<{ ok: true }>("/api/care/profile/phones/" + id + "/delete", {}),
+    wish: (wish: string, city: string | undefined, source: "assistant" | "app") =>
+      call<{ ok: true }>("/api/care/wish", { wish, source, ...(city ? { city } : {}) }),
     createRequest: (values: NewRequest) => call<{ ok: true; order: OrderSummary }>("/api/care/request", values),
   };
 }

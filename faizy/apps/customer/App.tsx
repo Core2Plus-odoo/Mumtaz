@@ -108,7 +108,7 @@ function Main() {
   const emptyForm = { name: "", phone: "", email: "", password: "", code: "" };
   const [form, setForm] = useState(emptyForm);
   const [dial, setDial] = useState(DEFAULT_DIAL);
-  const [dialOpen, setDialOpen] = useState(false);
+  const [extra, setExtra] = useState({ dial: DEFAULT_DIAL, phone: "" });
   const [codeSent, setCodeSent] = useState(false);
   const [lockOn, setLockOn] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -425,6 +425,33 @@ function Main() {
     setInfo(t.deleteDone);
   });
 
+  const addPhone = () => run(async () => {
+    const phone = fullPhone(extra.dial, extra.phone);
+    if (!phone) throw new ApiError(400, "fields", { phone: "required" });
+    await api.addPhone(phone);
+    setExtra({ dial: extra.dial, phone: "" });
+    setProfile(await api.profile());
+    setInfo(t.saved);
+  });
+
+  const removePhone = (id: number) => run(async () => {
+    await api.deletePhone(id);
+    setProfile(await api.profile());
+  });
+
+  // The assistant notes a wish Faizy does not list yet; the team reads it in the ERP.
+  const assistantWish = async (wish: string, city?: string): Promise<string> => {
+    try {
+      await api.wish(wish, city, "assistant");
+      return "Noted and passed to the Faizy team. Tell the customer the team will look at it; promise nothing more.";
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "too_many_attempts") {
+        return "Not noted: this customer has reached today's limit. Suggest they message Faizy on WhatsApp.";
+      }
+      return "Not noted: it could not be saved. Suggest they message Faizy on WhatsApp.";
+    }
+  };
+
   const saveProfile = () => run(async () => {
     await api.saveProfile({ name: profileForm.name.trim(), phone: profileForm.phone.trim() });
     const p = await api.profile();
@@ -598,34 +625,7 @@ function Main() {
               {screen === "signup" && (
                 <>
                   <Field icon="person-outline" label={t.fullName} value={form.name} onChange={(name) => setForm({ ...form, name })} align={align} rtl={rtl} />
-                  <View style={s.gapSmall}>
-                    <Text style={[s.label, align]}>{t.whatsapp}</Text>
-                    <View style={[s.inputWrap, dialOpen && s.inputFocus]}>
-                      <Pressable accessibilityRole="button" accessibilityLabel={t.dialCountry} onPress={() => setDialOpen(!dialOpen)} hitSlop={8}
-                        style={({ pressed }) => [s.dialBtn, pressed && s.pressed]}>
-                        <Text style={s.dialFlag}>{flag(dial)}</Text>
-                        <Text style={s.dialCode}>{dial ? "+" + (DIALS.find((d) => d.iso === dial)?.code ?? "") : t.dialOther}</Text>
-                        <Ionicons name={dialOpen ? "chevron-up" : "chevron-down"} size={16} color={color.muted} />
-                      </Pressable>
-                      <View style={s.dialDivider} />
-                      <TextInput accessibilityLabel={t.whatsapp} value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })}
-                        keyboardType="phone-pad" autoCapitalize="none" placeholder={dial ? "50 123 4567" : "+971 50 123 4567"}
-                        placeholderTextColor={color.muted} style={s.input} />
-                    </View>
-                    {dialOpen && (
-                      <View style={s.dialList}>
-                        {[...DIALS, { iso: OTHER, name: t.dialOther, code: "" }].map((d) => (
-                          <Pressable key={d.iso || "other"} accessibilityRole="button" onPress={() => { setDial(d.iso); setDialOpen(false); }}
-                            style={({ pressed }) => [s.dialItem, dial === d.iso && s.dialItemOn, pressed && s.pressed]}>
-                            <Text style={s.dialFlag}>{flag(d.iso)}</Text>
-                            <Text style={s.dialName}>{d.name}</Text>
-                            <Text style={s.dialCode}>{d.code ? "+" + d.code : ""}</Text>
-                          </Pressable>
-                        ))}
-                      </View>
-                    )}
-                    <Text style={[s.muted, align]}>{dial && form.phone.trim() ? t.dialHint + " " + fullPhone(dial, form.phone) : dial ? t.dialPick : t.phoneHint}</Text>
-                  </View>
+                  <PhoneInput label={t.whatsapp} dial={dial} onDial={setDial} value={form.phone} onChange={(phone) => setForm({ ...form, phone })} t={t} align={align} />
                 </>
               )}
               <Field icon="mail-outline" label={t.email} value={form.email} onChange={(email) => setForm({ ...form, email })} keyboard="email-address" align={align} rtl={rtl} />
@@ -1364,6 +1364,20 @@ function Main() {
                 <Notice text={error} rtl={rtl} />
                 <Btn label={t.save} icon="checkmark" onPress={saveProfile} busy={busy} rtl={rtl} outline />
               </View>
+              {profile.household?.is_owner !== false && (
+                <View style={[s.card, { gap: 12 }]}>
+                  <Text style={[s.section, align]}>{t.otherNumbers}</Text>
+                  <Text style={[s.muted, align]}>{t.otherNumbersHint}</Text>
+                  {(profile.phones ?? []).map((row) => (
+                    <View key={row.id} style={[s.between, rtl && s.rowRtl]}>
+                      <Text style={s.dialCode}>{row.phone}</Text>
+                      <LinkBtn label={t.removeSaved} onPress={() => removePhone(row.id)} small />
+                    </View>
+                  ))}
+                  <PhoneInput label={t.addNumber} dial={extra.dial} onDial={(d) => setExtra({ ...extra, dial: d })} value={extra.phone} onChange={(phone) => setExtra({ ...extra, phone })} t={t} align={align} />
+                  <Btn label={t.addNumber} icon="add" onPress={addPhone} busy={busy} rtl={rtl} outline />
+                </View>
+              )}
               <Btn label={t.signOut} icon="log-out-outline" onPress={signOut} rtl={rtl} outline />
               <LinkBtn label={t.deleteAccount} onPress={() => { setDeletePassword(""); go("deleteAccount"); }} small />
             </View>
@@ -1494,7 +1508,7 @@ function Main() {
         <View style={screen === "talk" ? s.talkDock : undefined}>
           <Assistant key={talkEnglish ? "en" : "ur"} api={api} t={t} lang={talkEnglish ? "en" : "ur"} context={context}
             compact={screen !== "talk"} where={screen} onReturn={() => setScreen("talk")} onOpenScreen={assistantOpen}
-            onFillRequest={assistantFill} onError={(code) => setError(errorText(t, code))} />
+            onFillRequest={assistantFill} onNoteWish={assistantWish} onError={(code) => setError(errorText(t, code))} />
         </View>
       )}
 
@@ -1543,6 +1557,44 @@ function IconCircle({ icon, tint, size }: { icon: IconName; tint: string; size: 
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: tint, alignItems: "center", justifyContent: "center" }}>
       <Ionicons name={icon} size={Math.round(size * 0.46)} color={tint === color.white ? color.navy : inkFor(tint)} />
+    </View>
+  );
+}
+
+// The flag and country code sit inside the number field; tapping them opens the list.
+function PhoneInput({ label, dial, onDial, value, onChange, t, align }: {
+  label: string; dial: string; onDial: (iso: string) => void; value: string; onChange: (value: string) => void;
+  t: (typeof strings)[Lang]; align: Align;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={s.gapSmall}>
+      <Text style={[s.label, align]}>{label}</Text>
+      <View style={[s.inputWrap, open && s.inputFocus]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.dialCountry} onPress={() => setOpen(!open)} hitSlop={8}
+          style={({ pressed }) => [s.dialBtn, pressed && s.pressed]}>
+          <Text style={s.dialFlag}>{flag(dial)}</Text>
+          <Text style={s.dialCode}>{dial ? "+" + (DIALS.find((d) => d.iso === dial)?.code ?? "") : t.dialOther}</Text>
+          <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color={color.muted} />
+        </Pressable>
+        <View style={s.dialDivider} />
+        <TextInput accessibilityLabel={label} value={value} onChangeText={onChange}
+          keyboardType="phone-pad" autoCapitalize="none" placeholder={dial ? "50 123 4567" : "+971 50 123 4567"}
+          placeholderTextColor={color.muted} style={s.input} />
+      </View>
+      {open && (
+        <View style={s.dialList}>
+          {[...DIALS, { iso: OTHER, name: t.dialOther, code: "" }].map((d) => (
+            <Pressable key={d.iso || "other"} accessibilityRole="button" onPress={() => { onDial(d.iso); setOpen(false); }}
+              style={({ pressed }) => [s.dialItem, dial === d.iso && s.dialItemOn, pressed && s.pressed]}>
+              <Text style={s.dialFlag}>{flag(d.iso)}</Text>
+              <Text style={s.dialName}>{d.name}</Text>
+              <Text style={s.dialCode}>{d.code ? "+" + d.code : ""}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      <Text style={[s.muted, align]}>{dial && value.trim() ? t.dialHint + " " + fullPhone(dial, value) : dial ? t.dialPick : t.phoneHint}</Text>
     </View>
   );
 }

@@ -40,6 +40,8 @@
               parent="menu_faizy_customers_root" action="action_faizy_family_member" sequence="20"/>
     <menuitem id="menu_faizy_family_duplicates" name="Possible Duplicate Sign-ups"
               parent="menu_faizy_customers_root" action="action_faizy_family_duplicates" sequence="25"/>
+    <menuitem id="menu_faizy_service_wishes" name="Service Wishes"
+              parent="menu_faizy_customers_root" action="action_faizy_service_wish" sequence="26"/>
     <menuitem id="menu_faizy_customer_dates" name="Dates to Remember"
               parent="menu_faizy_customers_root" action="action_faizy_customer_date" sequence="27"/>
     <menuitem id="menu_faizy_subscriptions" name="Subscriptions"

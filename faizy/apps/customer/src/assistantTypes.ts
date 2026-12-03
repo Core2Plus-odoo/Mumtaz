@@ -24,5 +24,7 @@ export type AssistantProps = {
   onReturn: () => void;
   /** Fills the draft and shows the review screen. Returns what to tell the assistant. */
   onFillRequest: (values: FillRequest) => string;
+  /** Notes something Faizy does not list yet for the team. Returns what to tell the assistant. */
+  onNoteWish: (wish: string, city?: string) => Promise<string>;
   onError: (code: string) => void;
 };
