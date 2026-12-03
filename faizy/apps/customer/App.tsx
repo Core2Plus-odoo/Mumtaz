@@ -25,7 +25,7 @@ import MapPicker from "./src/MapPicker";
 import { errorText, fieldErrors, isRtl, Lang, strings } from "./src/i18n";
 import { IconName, iconFor, inkFor, STEPS, tintFor, toneFor } from "./src/icons";
 import { countPlaces, filterPlaces, nextDays, noFilter, Place, placeMapsLink, smartSearch, PlaceFilter, Places, PlaceService } from "./src/places";
-import { DEFAULT_DIAL, DIALS, fullPhone, OTHER } from "./src/phone";
+import { DEFAULT_DIAL, DIALS, flag, fullPhone, OTHER } from "./src/phone";
 import { askPhone, lockEnabled, phoneCanLock, RELOCK_AFTER_MS, setLockEnabled } from "./src/lock";
 import { color, motion, radius, space, touch, type } from "./src/theme";
 
@@ -108,6 +108,7 @@ function Main() {
   const emptyForm = { name: "", phone: "", email: "", password: "", code: "" };
   const [form, setForm] = useState(emptyForm);
   const [dial, setDial] = useState(DEFAULT_DIAL);
+  const [dialOpen, setDialOpen] = useState(false);
   const [codeSent, setCodeSent] = useState(false);
   const [lockOn, setLockOn] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -598,17 +599,33 @@ function Main() {
                 <>
                   <Field icon="person-outline" label={t.fullName} value={form.name} onChange={(name) => setForm({ ...form, name })} align={align} rtl={rtl} />
                   <View style={s.gapSmall}>
-                    <Text style={[s.label, align]}>{t.dialCountry}</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.chipRow, rtl && s.rowRtl]}>
-                      {DIALS.map((d) => (
-                        <Chip key={d.iso} label={d.name + " +" + d.code} on={dial === d.iso} onPress={() => setDial(d.iso)} />
-                      ))}
-                      <Chip label={t.dialOther} on={dial === OTHER} onPress={() => setDial(OTHER)} />
-                    </ScrollView>
+                    <Text style={[s.label, align]}>{t.whatsapp}</Text>
+                    <View style={[s.inputWrap, dialOpen && s.inputFocus]}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={t.dialCountry} onPress={() => setDialOpen(!dialOpen)} hitSlop={8}
+                        style={({ pressed }) => [s.dialBtn, pressed && s.pressed]}>
+                        <Text style={s.dialFlag}>{flag(dial)}</Text>
+                        <Text style={s.dialCode}>{dial ? "+" + (DIALS.find((d) => d.iso === dial)?.code ?? "") : t.dialOther}</Text>
+                        <Ionicons name={dialOpen ? "chevron-up" : "chevron-down"} size={16} color={color.muted} />
+                      </Pressable>
+                      <View style={s.dialDivider} />
+                      <TextInput accessibilityLabel={t.whatsapp} value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })}
+                        keyboardType="phone-pad" autoCapitalize="none" placeholder={dial ? "50 123 4567" : "+971 50 123 4567"}
+                        placeholderTextColor={color.muted} style={s.input} />
+                    </View>
+                    {dialOpen && (
+                      <View style={s.dialList}>
+                        {[...DIALS, { iso: OTHER, name: t.dialOther, code: "" }].map((d) => (
+                          <Pressable key={d.iso || "other"} accessibilityRole="button" onPress={() => { setDial(d.iso); setDialOpen(false); }}
+                            style={({ pressed }) => [s.dialItem, dial === d.iso && s.dialItemOn, pressed && s.pressed]}>
+                            <Text style={s.dialFlag}>{flag(d.iso)}</Text>
+                            <Text style={s.dialName}>{d.name}</Text>
+                            <Text style={s.dialCode}>{d.code ? "+" + d.code : ""}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    )}
+                    <Text style={[s.muted, align]}>{dial && form.phone.trim() ? t.dialHint + " " + fullPhone(dial, form.phone) : dial ? t.dialPick : t.phoneHint}</Text>
                   </View>
-                  <Field icon="logo-whatsapp" label={t.whatsapp} value={form.phone} onChange={(phone) => setForm({ ...form, phone })} keyboard="phone-pad" align={align} rtl={rtl}
-                    hint={dial ? t.dialHint + " " + (fullPhone(dial, form.phone) || "+" + (DIALS.find((d) => d.iso === dial)?.code ?? "")) : t.phoneHint}
-                    placeholder={dial ? "50 123 4567" : "+971 50 123 4567"} />
                 </>
               )}
               <Field icon="mail-outline" label={t.email} value={form.email} onChange={(email) => setForm({ ...form, email })} keyboard="email-address" align={align} rtl={rtl} />
@@ -1955,6 +1972,14 @@ const s = StyleSheet.create({
   catTileOn: { backgroundColor: color.navy },
   catTileText: { fontSize: type.micro, lineHeight: 15, fontFamily: "Poppins_600SemiBold", color: color.navy, textAlign: "center" },
   chipRow: { flexDirection: "row", gap: 8, paddingRight: 20 },
+  dialBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 52 },
+  dialDivider: { width: 1, height: 28, backgroundColor: color.inputLine },
+  dialFlag: { fontSize: 20 },
+  dialCode: { fontFamily: "Poppins_500Medium", fontSize: type.input, color: color.navy },
+  dialName: { flex: 1, fontFamily: "Poppins_400Regular", fontSize: type.input, color: color.navy },
+  dialList: { borderWidth: 1, borderColor: color.inputLine, borderRadius: radius.md, backgroundColor: color.white, overflow: "hidden" },
+  dialItem: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 48 },
+  dialItemOn: { backgroundColor: color.surface },
   tag: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12, minHeight: 30, borderRadius: radius.pill, backgroundColor: color.tagFill },
   tagSoft: { backgroundColor: color.tagSoft },
   tagText: { fontSize: type.caption, fontFamily: "Poppins_500Medium", color: color.navy },

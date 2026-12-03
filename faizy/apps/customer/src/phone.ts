@@ -24,3 +24,9 @@ export function fullPhone(iso: string, typed: string): string {
   if (!dial) return raw;
   return "+" + dial.code + raw.replace(/^0+/, "");
 }
+
+// The flag is built from the two-letter country code (regional indicator letters).
+export function flag(iso: string): string {
+  if (!/^[A-Z]{2}$/.test(iso)) return "\u{1F310}";
+  return String.fromCodePoint(...[...iso].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+}
