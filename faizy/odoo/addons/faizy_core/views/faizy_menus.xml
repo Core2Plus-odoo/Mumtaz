@@ -3,6 +3,9 @@
     <!-- Ordered by what ops touches most, not by data model tidiness.
          "Needs Assignment" is first because it is the one screen that
          represents work waiting on a human. -->
+    <!-- Hidden, not removed (decision §42): the daily screens are Orders, Vendor
+         Contact Queue and Route Planner. A manager can switch any of these back
+         on under Settings > Technical > Menu Items. -->
     <menuitem id="menu_faizy_root" name="Faizy" sequence="15"
               web_icon="faizy_core,static/description/icon.png"
               groups="faizy_core.group_faizy_user"/>
@@ -15,7 +18,7 @@
 
     <menuitem id="menu_faizy_operations" name="Operations"
               parent="menu_faizy_root" sequence="10"/>
-    <menuitem id="menu_faizy_needs_assignment" name="Needs Assignment"
+    <menuitem id="menu_faizy_needs_assignment" active="False" name="Needs Assignment"
               parent="menu_faizy_operations" action="action_faizy_order_needs_assignment"
               sequence="5"/>
     <menuitem id="menu_faizy_orders" name="Orders"
@@ -24,9 +27,9 @@
               parent="menu_faizy_operations" action="action_faizy_vendor_contact" sequence="12"/>
     <menuitem id="menu_faizy_routes" name="Route Planner"
               parent="menu_faizy_operations" action="action_faizy_route" sequence="15"/>
-    <menuitem id="menu_faizy_bridge_requests" name="Bridge Requests"
+    <menuitem id="menu_faizy_bridge_requests" active="False" name="Bridge Requests"
               parent="menu_faizy_operations" action="action_faizy_bridge_request" sequence="20"/>
-    <menuitem id="menu_faizy_product_requests" name="Product Requests"
+    <menuitem id="menu_faizy_product_requests" active="False" name="Product Requests"
               parent="menu_faizy_operations" action="action_faizy_product_request" sequence="30"/>
 
     <menuitem id="menu_faizy_customers_root" name="Customers"
@@ -55,13 +58,13 @@
     <menuitem id="menu_faizy_billing" name="Billing"
               parent="menu_faizy_root" sequence="40"
               groups="faizy_core.group_faizy_ops"/>
-    <menuitem id="menu_faizy_wallet" name="Wallet Ledger"
+    <menuitem id="menu_faizy_wallet" active="False" name="Wallet Ledger"
               parent="menu_faizy_billing" action="action_faizy_wallet" sequence="10"/>
 
     <menuitem id="menu_faizy_messaging" name="Messaging"
               parent="menu_faizy_root" sequence="50"
               groups="faizy_core.group_faizy_manager"/>
-    <menuitem id="menu_faizy_whatsapp" name="WhatsApp Queue"
+    <menuitem id="menu_faizy_whatsapp" active="False" name="WhatsApp Queue"
               parent="menu_faizy_messaging" action="action_faizy_whatsapp" sequence="10"/>
 
     <menuitem id="menu_faizy_config" name="Configuration"
@@ -77,6 +80,6 @@
               parent="menu_faizy_config" action="action_faizy_place_collection" sequence="26"/>
     <menuitem id="menu_faizy_areas" name="Coverage Areas"
               parent="menu_faizy_config" action="action_faizy_area" sequence="30"/>
-    <menuitem id="menu_faizy_sample_data" name="Sample Data"
+    <menuitem id="menu_faizy_sample_data" active="False" name="Sample Data"
               parent="menu_faizy_config" action="action_faizy_sample_data" sequence="90"/>
 </odoo>
