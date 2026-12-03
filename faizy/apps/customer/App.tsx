@@ -25,7 +25,7 @@ import { errorText, fieldErrors, isRtl, Lang, strings } from "./src/i18n";
 import { IconName, iconFor, inkFor, STEPS, tintFor, toneFor } from "./src/icons";
 import { countPlaces, filterPlaces, nextDays, noFilter, Place, placeMapsLink, smartSearch, PlaceFilter, Places, PlaceService } from "./src/places";
 import { askPhone, lockEnabled, phoneCanLock, RELOCK_AFTER_MS, setLockEnabled } from "./src/lock";
-import { color, motion, radius, touch, type } from "./src/theme";
+import { color, motion, radius, space, touch, type } from "./src/theme";
 
 type Screen =
   | "signin" | "signup" | "home" | "talk" | "new" | "review" | "sent" | "plan"
@@ -1080,7 +1080,7 @@ function Main() {
                       <LinkBtn small label={t.removeAccess} onPress={() => removeAccess(member.id)} />
                     )}
                     {owner && invite?.id === member.id && (
-                      <View style={{ marginTop: space.md, gap: space.md }}>
+                      <View style={{ marginTop: space.lg, gap: space.lg }}>
                         <Text style={[s.muted, align]}>{t.giveAccessHint}</Text>
                         <Field icon="mail-outline" label={t.theirEmail} value={invite.email} onChange={(email) => setInvite({ id: member.id, email })} keyboard="email-address" align={align} rtl={rtl} />
                         <Btn label={t.sendInvite} icon="paper-plane" onPress={sendInvite} busy={busy} rtl={rtl} />
