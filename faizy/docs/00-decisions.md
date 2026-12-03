@@ -1554,3 +1554,22 @@ Operations need vendors categorised and a queue of vendors to contact.
   Run, Doctor Visit, Documents & NADRA, Companionship Visit and Gift Delivery
   archived as duplicates of the categorised catalogue. The 2 orders on
   Groceries are untouched. Data-only change, no code.
+
+## 39. App 1.2.0: compact layout, scheduling, coming-soon items (3 Dec 2026)
+
+Umer: the app showed too much at once; make it compact and easy to navigate.
+Also: customers schedule tasks and appointments; wallet, remittance and
+exchange rates are "coming soon".
+
+- **Compact**: New request step 1 is a grid of categories; a tap opens that
+  category's services as rows; the chosen service collapses to one row with
+  Change. The places directory is grouped rows (three per group, Show all),
+  one line each, with a map icon. Home quick actions are a four-across row.
+- **When**: date chips for the next 14 days (from tomorrow; today is "As soon
+  as possible") sent as `scheduled_date`, and Repeat (one time, every week,
+  every month) sent as `repeat` and stored as `faizy.order.repeat_wish`.
+  A wish for the team to confirm: it does **not** create repeat orders.
+- **Coming soon** on Home: Wallet, Remittance, Exchange rates (labels only,
+  nothing behind them). The profile wallet shows "Coming soon" until the
+  customer has wallet activity.
+- faizy_core 19.0.1.32.0, faizy_website 19.0.1.34.0, app versionCode 3.

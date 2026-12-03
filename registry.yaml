@@ -909,12 +909,12 @@ modules:
     disposition: relocate-candidate
     path: faizy/odoo/addons/faizy_core
     title: "Faizy Core"
-    version: "19.0.1.31.0"
+    version: "19.0.1.32.0"
     license: "LGPL-3"
     application: true
     depends_local: []
     depends_standard: ["base", "mail", "contacts", "product", "account", "l10n_pk", "crm"]
-    python_lines: 6566
+    python_lines: 6571
     test_files: 5
     access_csv: true
     note: "Faizy is a separate venture."
@@ -937,12 +937,12 @@ modules:
     disposition: relocate-candidate
     path: faizy/odoo/addons/faizy_website
     title: "Faizy Website & Portal"
-    version: "19.0.1.33.0"
+    version: "19.0.1.34.0"
     license: "LGPL-3"
     application: false
     depends_local: ["faizy_core", "faizy_pilot"]
     depends_standard: ["website", "portal"]
-    python_lines: 3830
+    python_lines: 3848
     test_files: 11
     access_csv: true
     note: "Faizy is a separate venture."

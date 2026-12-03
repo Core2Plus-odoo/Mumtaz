@@ -27,7 +27,7 @@ export type FamilyMember = {
 export type OrderSummary = {
   id: number; name: string; title: string; state: string; state_label: string | null;
   is_urgent: boolean; family_member: string | null; created_at: string | null; service?: string | null;
-  place?: string | null; video_call?: boolean;
+  place?: string | null; video_call?: boolean; repeat?: "weekly" | "monthly" | null;
 };
 export type OrderDetail = OrderSummary & {
   service: string; city: string | null; worker_name: string | null; description: string | null;
@@ -74,7 +74,7 @@ export type NewRequest = {
   service_id: number; family_member_id?: number; city: string; description: string;
   scheduled_date?: string; urgent?: boolean; privacy_mode?: boolean; client_request_id: string;
   latitude?: number; longitude?: number; save_location?: boolean;
-  place_id?: number; video_call?: boolean;
+  place_id?: number; video_call?: boolean; repeat?: "weekly" | "monthly";
 };
 export type SignUp = { name: string; phone: string; email: string; password: string; code: string; country_code?: string };
 

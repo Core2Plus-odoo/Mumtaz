@@ -112,6 +112,7 @@ def _order_summary(order):
         "service": order.service_id.name or None,
         "place": order.pickup_name or None,
         "video_call": bool(order.wants_video_call),
+        "repeat": order.repeat_wish or None,
         "fmb_id": order.fmb_id or None,
         "created_at": order.create_date.isoformat() if order.create_date else None,
         "amount_total": order.amount_total,

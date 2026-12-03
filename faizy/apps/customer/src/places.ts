@@ -39,3 +39,21 @@ export function placeMapsLink(place: Place): string {
   const words = [place.name, /any .* branch/i.test(place.area ?? "") ? null : place.area, place.city].filter(Boolean).join(" ");
   return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(words);
 }
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export type DayChoice = { iso: string; label: string };
+/** The next `count` days after `from`, for the "When" chips. Starts tomorrow:
+ *  the customer may be a day behind Karachi, and today is "as soon as possible". */
+export function nextDays(from: Date, count: number): DayChoice[] {
+  const out: DayChoice[] = [];
+  for (let i = 1; i <= count; i += 1) {
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    out.push({
+      iso: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+      label: `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`,
+    });
+  }
+  return out;
+}

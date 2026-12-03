@@ -143,3 +143,18 @@ class TestAppPlaces(HttpCase):
         self.assertEqual(self.url_open(shop["image_url"]).status_code, 200)
         self.assertEqual(self.url_open("/api/care/places/%s/image" % self.hidden.id).status_code, 404)
         self.assertEqual(self.url_open("/api/care/places/%s/image" % self.no_pin.id).status_code, 404)
+
+    def test_a_date_and_a_repeat_wish_are_recorded(self):
+        from datetime import timedelta
+        from odoo import fields
+        self.authenticate("place_cust", "place_cust")
+        day = fields.Date.context_today(self.cust) + timedelta(days=3)
+        status, data = self._request(scheduled_date=str(day), repeat="weekly", client_request_id="place-when")
+        self.assertEqual(status, 200, data)
+        order = self.env["faizy.order"].browse(data["order"]["id"])
+        self.assertEqual((order.scheduled_date.date(), order.repeat_wish), (day, "weekly"))
+        self.assertEqual(data["order"]["repeat"], "weekly")
+        self.assertFalse(order.is_recurring, "a wish, not an automatic repeat")
+        self.assertEqual(order.state, "pending")
+        status, data = self._request(repeat="hourly", client_request_id="place-when-bad")
+        self.assertFalse(self.env["faizy.order"].browse(data["order"]["id"]).repeat_wish)

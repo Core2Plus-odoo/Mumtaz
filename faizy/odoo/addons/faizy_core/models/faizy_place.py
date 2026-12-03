@@ -112,6 +112,11 @@ class FaizyOrder(models.Model):
         ])
         return orders
 
+    # "Every week" or "every month", as the customer asked in the app. A wish
+    # for the team to confirm: it does not create repeat orders by itself.
+    repeat_wish = fields.Selection(
+        [("weekly", "Every week"), ("monthly", "Every month")], string="Customer asked to repeat", tracking=True)
+
     @api.onchange("place_id")
     def _onchange_place_id(self):
         if self.place_id:

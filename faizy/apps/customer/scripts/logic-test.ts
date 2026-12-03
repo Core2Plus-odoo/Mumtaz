@@ -6,7 +6,7 @@ import { assistantContext, FILLED_REPLY, resolveFill } from "../src/assistantLog
 import { nameLabel, stateLabel } from "../src/catalog.ts";
 import { mapsLink, PAKISTAN, startFor, validPin } from "../src/geo.ts";
 import { errorText, strings } from "../src/i18n.ts";
-import { countPlaces, filterPlaces, noFilter, placeMapsLink } from "../src/places.ts";
+import { countPlaces, filterPlaces, nextDays, noFilter, placeMapsLink } from "../src/places.ts";
 
 const services = [
   { id: 1, name: "Medicines & Pharmacy", description: null },
@@ -140,4 +140,10 @@ test("a place links to Google Maps by pin, else by name", () => {
   assert.equal(placeMapsLink({ ...base, name: "Mama Soup", area: "Saddar" }),
     "https://www.google.com/maps/search/?api=1&query=Mama%20Soup%20Saddar%20Karachi");
   assert.match(placeMapsLink({ ...base, name: "X", area: null, latitude: 24.9, longitude: 67.04 }), /query=24.9,67.04$/);
+});
+
+test("the When chips start tomorrow and cross a month end", () => {
+  const days = nextDays(new Date(2026, 11, 30), 3);
+  assert.deepEqual(days.map((d) => d.iso), ["2026-12-31", "2027-01-01", "2027-01-02"]);
+  assert.equal(days[0].label, "Thu 31 Dec");
 });

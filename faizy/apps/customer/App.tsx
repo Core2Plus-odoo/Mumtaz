@@ -22,7 +22,7 @@ import { LatLng, mapsLink, validPin } from "./src/geo";
 import MapPicker from "./src/MapPicker";
 import { errorText, fieldErrors, isRtl, Lang, strings } from "./src/i18n";
 import { IconName, iconFor, STEPS, tintFor, toneFor } from "./src/icons";
-import { countPlaces, filterPlaces, noFilter, Place, placeMapsLink, PlaceFilter, Places, PlaceService } from "./src/places";
+import { countPlaces, filterPlaces, nextDays, noFilter, Place, placeMapsLink, PlaceFilter, Places, PlaceService } from "./src/places";
 import { color } from "./src/theme";
 
 type Screen =
@@ -49,11 +49,11 @@ function fmtDate(iso: string | null | undefined): string {
 type Draft = {
   service: Service | null; member: FamilyMember | null; city: string; description: string;
   urgent: boolean; requestId: string; pin: LatLng | null; savePin: boolean;
-  place: Place | null; videoCall: boolean;
+  place: Place | null; videoCall: boolean; date: string | null; repeat: "weekly" | "monthly" | null;
 };
 
 const emptyDraft = (): Draft => ({
-  service: null, member: null, city: "", description: "", urgent: false, pin: null, savePin: true, place: null, videoCall: false,
+  service: null, member: null, city: "", description: "", urgent: false, pin: null, savePin: true, place: null, videoCall: false, date: null, repeat: null,
   requestId: Date.now().toString(36) + Math.random().toString(36).slice(2, 10),
 });
 
@@ -106,6 +106,9 @@ function Main() {
   const [citiesSoon, setCitiesSoon] = useState<string[]>([]);
   const [places, setPlaces] = useState<Places | null>(null);
   const [placeFilter, setPlaceFilter] = useState<PlaceFilter>(noFilter);
+  const [openGroups, setOpenGroups] = useState<number[]>([]);
+  const [openCat, setOpenCat] = useState<number | null>(null);
+  const days = useMemo(() => nextDays(new Date(), 14), []);
 
   const go = useCallback((next: Screen) => { setError(""); setInfo(""); setScreen(next); }, []);
 
@@ -203,6 +206,7 @@ function Main() {
       ...emptyDraft(), city: served.length === 1 ? served[0] : "",
       service: from ? (listed ?? from.service) : null, place: from ? from.place : null,
     });
+    setOpenCat(null);
     setScreen("new");
   });
 
@@ -211,6 +215,7 @@ function Main() {
     setPlaces(data);
     if (data.cities_soon) setCitiesSoon(data.cities_soon);
     setPlaceFilter(noFilter);
+    setOpenGroups([]);
     setScreen("places");
   });
 
@@ -315,6 +320,8 @@ function Main() {
         save_location: Boolean(draft.member && draft.savePin),
       } : {}),
       ...(draft.place ? { place_id: draft.place.id, video_call: draft.videoCall } : {}),
+      ...(draft.date ? { scheduled_date: draft.date } : {}),
+      ...(draft.repeat ? { repeat: draft.repeat } : {}),
     });
     setScreen("sent");
   });
@@ -431,12 +438,17 @@ function Main() {
               </Pressable>
               <Notice text={error} rtl={rtl} />
               <Text style={[s.sectionLabel, align]}>{t.quickActions}</Text>
-              <View style={[s.grid, rtl && s.rowRtl]}>
-                <Tile icon="add-circle-outline" tint={tintFor(0)} label={t.newRequest} onPress={() => openNew()} align={align} />
-                <Tile icon="list-outline" tint={tintFor(1)} label={t.myRequests}
-                  note={home.open_count ? `${home.open_count} ${t.openNow}` : undefined} onPress={openRequests} align={align} />
-                <Tile icon="person-add-outline" tint={tintFor(2)} label={t.addFamily} onPress={openAddFamily} align={align} />
-                <Tile icon="logo-whatsapp" tint={tintFor(4)} label={t.help} onPress={() => whatsapp(home.wa_new_task)} align={align} />
+              <View style={[s.quickRow, rtl && s.rowRtl]}>
+                <Quick icon="add-circle-outline" tint={tintFor(0)} label={t.newRequest} onPress={() => openNew()} />
+                <Quick icon="list-outline" tint={tintFor(1)} label={t.myRequests} badge={home.open_count || undefined} onPress={openRequests} />
+                <Quick icon="person-add-outline" tint={tintFor(2)} label={t.addFamily} onPress={openAddFamily} />
+                <Quick icon="logo-whatsapp" tint={tintFor(4)} label={t.help} onPress={() => whatsapp(home.wa_new_task)} />
+              </View>
+              <View style={[s.soonRow, rtl && s.rowRtl]}>
+                <Text style={s.soonLabel}>{t.soonTitle}</Text>
+                <Tag icon="wallet-outline" text={t.wallet} soft />
+                <Tag icon="swap-horizontal-outline" text={t.remittance} soft />
+                <Tag icon="trending-up-outline" text={t.exchangeRates} soft />
               </View>
               {home.recent_orders.length > 0 && (
                 <>
@@ -481,8 +493,7 @@ function Main() {
             <>
               <Header title={t.places} top={top} onBack={() => go("home")} rtl={rtl} align={align} />
               <View style={s.pad}>
-                <Text style={[s.muted, align]}>{t.placesSub}</Text>
-                <Field icon="search-outline" label={t.placesSearch} value={placeFilter.q}
+                <Field icon="search-outline" label="" placeholder={t.placesSearch} value={placeFilter.q}
                   onChange={(q) => setPlaceFilter({ ...placeFilter, q })} align={align} rtl={rtl} />
                 {places.occasions.length > 0 && (
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chipRow, rtl && s.rowRtl]}>
@@ -502,38 +513,43 @@ function Main() {
                       onPress={() => setPlaceFilter({ ...placeFilter, service: placeFilter.service === g.service.id ? null : g.service.id })} />
                   ))}
                 </ScrollView>
-                <View style={[s.wrap, rtl && s.rowRtl]}>
-                  {(places.cities ?? cities).map((city) => <Tag key={city} icon="location" text={city} />)}
-                  {citiesSoon.map((city) => <Tag key={city} icon="time-outline" text={`${city} · ${t.comingSoon}`} soft />)}
-                </View>
                 {countPlaces(shown) === 0 && <Empty icon="search-outline" text={t.placesNone} />}
-                {shown.map((group, gi) => (
-                  <View key={group.service.id} style={s.gapSmall}>
-                    <View style={row}>
-                      <Ionicons name={iconFor(group.service.name)} size={16} color={color.muted} />
-                      <Text style={[s.catTitle, align]}>{nameLabel(lang, group.service.name)}</Text>
-                    </View>
-                    {group.places.map((place) => (
-                      <Pressable key={place.id} accessibilityRole="button"
-                        accessibilityLabel={`${t.orderFromHere}: ${place.name}`}
-                        onPress={() => openNew({ place, service: group.service })}
-                        style={({ pressed }) => [s.card, s.placeRow, row, pressed && s.pressed]}>
-                        {place.image_url
-                          ? <Image source={{ uri: API_BASE + place.image_url }} style={s.placeImage} accessibilityLabel={place.name} />
-                          : <IconCircle icon={iconFor(group.service.name)} tint={tintFor(gi)} size={44} />}
-                        <View style={s.flex}>
-                          <Text style={[s.cardTitle, align]} numberOfLines={2}>{place.name}</Text>
-                          <Text style={[s.muted, align]} numberOfLines={2}>{[place.speciality, place.area].filter(Boolean).join(" · ")}</Text>
-                          {place.opening_hours ? <Text style={[s.muted, align]} numberOfLines={1}>{place.opening_hours}</Text> : null}
-                          <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL(placeMapsLink(place)).catch(() => {})}>
-                            <Text style={[s.mapLink, align]}>{t.seeOnMap}</Text>
-                          </Pressable>
+                {shown.map((group, gi) => {
+                  const filtering = Boolean(placeFilter.q.trim()) || placeFilter.occasion !== null || placeFilter.service !== null;
+                  const all = filtering || openGroups.includes(group.service.id) || group.places.length <= 4;
+                  const rows = all ? group.places : group.places.slice(0, 3);
+                  return (
+                    <View key={group.service.id} style={s.listCard}>
+                      <View style={[row, s.between, s.listHead]}>
+                        <View style={row}>
+                          <Ionicons name={iconFor(group.service.name)} size={16} color={color.navy} />
+                          <Text style={[s.listTitle, align]}>{nameLabel(lang, group.service.name)}</Text>
                         </View>
-                        <View style={s.orderPill}><Text style={s.orderPillText}>{t.orderFromHere}</Text></View>
-                      </Pressable>
-                    ))}
-                  </View>
-                ))}
+                        {!all && <LinkBtn label={`${t.showAll} (${group.places.length})`} small
+                          onPress={() => setOpenGroups([...openGroups, group.service.id])} />}
+                      </View>
+                      {rows.map((place) => (
+                        <Pressable key={place.id} accessibilityRole="button"
+                          accessibilityLabel={`${t.orderFromHere}: ${place.name}`}
+                          onPress={() => openNew({ place, service: group.service })}
+                          style={({ pressed }) => [s.listRow, row, pressed && s.pressed]}>
+                          {place.image_url
+                            ? <Image source={{ uri: API_BASE + place.image_url }} style={s.placeImage} accessibilityLabel={place.name} />
+                            : <IconCircle icon={iconFor(group.service.name)} tint={tintFor(gi)} size={36} />}
+                          <View style={s.flex}>
+                            <Text style={[s.rowTitle, align]} numberOfLines={1}>{place.name}</Text>
+                            <Text style={[s.rowSub, align]} numberOfLines={1}>{[place.speciality, place.area, place.opening_hours].filter(Boolean).join(" · ")}</Text>
+                          </View>
+                          <Pressable accessibilityRole="link" accessibilityLabel={`${t.seeMap}: ${place.name}`} hitSlop={10}
+                            onPress={() => Linking.openURL(placeMapsLink(place)).catch(() => {})} style={s.rowIcon}>
+                            <Ionicons name="map-outline" size={18} color={color.muted} />
+                          </Pressable>
+                          <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={color.orange} />
+                        </Pressable>
+                      ))}
+                    </View>
+                  );
+                })}
                 <Notice text={t.placesNote} icon="information-circle-outline" rtl={rtl} soft />
                 <LinkBtn label={t.anyOtherShop} onPress={() => openNew()} />
                 <Notice text={error} rtl={rtl} />
@@ -558,20 +574,38 @@ function Main() {
                 </View>
               )}
               <StepTitle n={1} text={t.chooseService} rtl={rtl} align={align} />
-              {categories.map((category, ci) => (
-                <View key={category.id} style={s.gapSmall}>
-                  <View style={row}>
-                    <Ionicons name={iconFor(category.name)} size={16} color={color.muted} />
-                    <Text style={[s.catTitle, align]}>{nameLabel(lang, category.name)}</Text>
-                  </View>
-                  <View style={[s.grid, rtl && s.rowRtl]}>
-                    {category.services.map((service) => (
-                      <ServiceCard key={service.id} name={nameLabel(lang, service.name)} icon={iconFor(service.name)} tint={tintFor(ci)}
-                        on={draft.service?.id === service.id} onPress={() => setDraft({ ...draft, service })} align={align} rtl={rtl} />
+              {draft.service ? (
+                <View style={[s.card, s.pickedRow, row]}>
+                  <IconCircle icon={iconFor(draft.service.name)} tint={tintFor(categoryIndex(draft.service))} size={38} />
+                  <Text style={[s.rowTitle, align, s.flex]} numberOfLines={2}>{nameLabel(lang, draft.service.name)}</Text>
+                  <LinkBtn label={t.change} small onPress={() => setDraft({ ...draft, service: null })} />
+                </View>
+              ) : (
+                <>
+                  <View style={[s.catGrid, rtl && s.rowRtl]}>
+                    {categories.map((category, ci) => (
+                      <Pressable key={category.id} accessibilityRole="button" accessibilityState={{ expanded: openCat === category.id }}
+                        onPress={() => setOpenCat(openCat === category.id ? null : category.id)}
+                        style={({ pressed }) => [s.catTile, openCat === category.id && s.catTileOn, pressed && s.pressed]}>
+                        <IconCircle icon={iconFor(category.name)} tint={openCat === category.id ? color.white : tintFor(ci)} size={34} />
+                        <Text style={[s.catTileText, openCat === category.id && { color: color.white }]} numberOfLines={2}>{nameLabel(lang, category.name)}</Text>
+                      </Pressable>
                     ))}
                   </View>
-                </View>
-              ))}
+                  {categories.filter((category) => category.id === openCat).map((category) => (
+                    <View key={category.id} style={s.listCard}>
+                      {category.services.map((service) => (
+                        <Pressable key={service.id} accessibilityRole="button" onPress={() => setDraft({ ...draft, service })}
+                          style={({ pressed }) => [s.listRow, row, pressed && s.pressed]}>
+                          <IconCircle icon={iconFor(service.name)} tint={tintFor(categories.indexOf(category))} size={34} />
+                          <Text style={[s.rowTitle, align, s.flex]} numberOfLines={2}>{nameLabel(lang, service.name)}</Text>
+                          <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={color.orange} />
+                        </Pressable>
+                      ))}
+                    </View>
+                  ))}
+                </>
+              )}
               <StepTitle n={2} text={t.requestFor} rtl={rtl} align={align} />
               <View style={[s.wrap, rtl && s.rowRtl]}>
                 <Person name={t.me} on={!draft.member} onPress={() => setDraft({ ...draft, member: null })} />
@@ -621,6 +655,28 @@ function Main() {
                   </View>
                 )}
               </View>
+              <View style={[s.card, { gap: 10 }]}>
+                <View style={row}>
+                  <Ionicons name="calendar-outline" size={20} color={color.navy} />
+                  <Text style={[s.label, align]}>{t.when}</Text>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chipRow, rtl && s.rowRtl]}>
+                  <Chip label={t.asap} on={draft.date === null} onPress={() => setDraft({ ...draft, date: null })} />
+                  {days.map((day) => (
+                    <Chip key={day.iso} label={day.label} on={draft.date === day.iso} onPress={() => setDraft({ ...draft, date: day.iso })} />
+                  ))}
+                </ScrollView>
+                <View style={row}>
+                  <Ionicons name="repeat-outline" size={20} color={color.navy} />
+                  <Text style={[s.label, align]}>{t.repeat}</Text>
+                </View>
+                <View style={[s.wrap, rtl && s.rowRtl]}>
+                  <Chip label={t.repeatOnce} on={draft.repeat === null} onPress={() => setDraft({ ...draft, repeat: null })} />
+                  <Chip label={t.repeatWeekly} on={draft.repeat === "weekly"} onPress={() => setDraft({ ...draft, repeat: "weekly" })} />
+                  <Chip label={t.repeatMonthly} on={draft.repeat === "monthly"} onPress={() => setDraft({ ...draft, repeat: "monthly" })} />
+                </View>
+                <Text style={[s.muted, align]}>{t.repeatHint}</Text>
+              </View>
               <View style={[s.card, row, s.between]}>
                 <View style={row}>
                   <Ionicons name="alarm-outline" size={20} color={color.navy} />
@@ -651,6 +707,8 @@ function Main() {
                 <Line icon="person-outline" label={t.forWhom} value={draft.member ? draft.member.name : t.me} rtl={rtl} align={align} />
                 <Line icon="location-outline" label={t.city} value={draft.city} rtl={rtl} align={align} />
                 {validPin(draft.pin) && <Line icon="map-outline" label={t.pinTitle} value={t.pinSet} rtl={rtl} align={align} />}
+                <Line icon="calendar-outline" label={t.when} value={draft.date ? (days.find((d) => d.iso === draft.date)?.label ?? draft.date) : t.asap} rtl={rtl} align={align} />
+                {draft.repeat && <Line icon="repeat-outline" label={t.repeat} value={draft.repeat === "weekly" ? t.repeatWeekly : t.repeatMonthly} rtl={rtl} align={align} />}
                 <Line icon="create-outline" label={t.details} value={draft.description} rtl={rtl} align={align} last={!draft.urgent} />
                 {draft.urgent && <Line icon="alarm-outline" label={t.urgent} value="✓" rtl={rtl} align={align} last />}
               </View>
@@ -713,6 +771,7 @@ function Main() {
                 <Line icon="pricetag-outline" label={t.reference} value={detail.name} rtl={rtl} align={align} />
                 {detail.place ? <Line icon="storefront-outline" label={t.from} value={detail.place} rtl={rtl} align={align} /> : null}
                 {detail.video_call ? <Line icon="videocam-outline" label={t.videoCall} value={t.videoCallYes} rtl={rtl} align={align} /> : null}
+                {detail.repeat ? <Line icon="repeat-outline" label={t.repeat} value={detail.repeat === "weekly" ? t.repeatWeekly : t.repeatMonthly} rtl={rtl} align={align} /> : null}
                 {detail.created_at && <Line icon="calendar-outline" label={t.requested} value={fmtDate(detail.created_at)} rtl={rtl} align={align} last={!detail.scheduled_date} />}
                 {detail.scheduled_date && <Line icon="time-outline" label={t.scheduled} value={fmtDate(detail.scheduled_date)} rtl={rtl} align={align} last />}
               </View>
@@ -852,9 +911,10 @@ function Main() {
                     <Ionicons name="wallet-outline" size={22} color={color.navy} />
                     <Text style={[s.section, align]}>{t.wallet}</Text>
                   </View>
-                  <Text style={s.cardTitle}>{`${profile.wallet.currency} ${profile.wallet.balance.toFixed(2)}`}</Text>
+                  {profile.wallet.lines.length > 0
+                    ? <Text style={s.cardTitle}>{`${profile.wallet.currency} ${profile.wallet.balance.toFixed(2)}`}</Text>
+                    : <Tag icon="time-outline" text={t.soonTitle} soft />}
                 </View>
-                {profile.wallet.lines.length === 0 && <Text style={[s.muted, align]}>{t.walletEmpty}</Text>}
                 {profile.wallet.lines.map((line, i) => (
                   <View key={i} style={[row, s.between]}>
                     <Text style={[s.muted, align, s.flex]} numberOfLines={1}>
@@ -1025,6 +1085,18 @@ function Person({ name, on, onPress }: { name: string; on: boolean; onPress: () 
   );
 }
 
+function Quick({ icon, tint, label, onPress, badge }: { icon: IconName; tint: string; label: string; onPress: () => void; badge?: number }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.quick, pressed && s.pressed]}>
+      <View>
+        <IconCircle icon={icon} tint={tint} size={48} />
+        {badge ? <View style={s.quickBadge}><Text style={s.quickBadgeText}>{badge}</Text></View> : null}
+      </View>
+      <Text style={s.quickText} numberOfLines={2}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function Tag({ icon, text, soft }: { icon: IconName; text: string; soft?: boolean }) {
   return (
     <View style={[s.tag, soft && s.tagSoft]}>
@@ -1175,11 +1247,11 @@ function Field(props: {
   const plain = props.keyboard || props.secure;
   return (
     <View style={s.gapSmall}>
-      <Text style={[s.label, props.align]}>{props.label}</Text>
+      {props.label ? <Text style={[s.label, props.align]}>{props.label}</Text> : null}
       <View style={[s.inputWrap, props.multiline && s.inputWrapTall, props.rtl && !plain && s.rowRtl]}>
         <Ionicons name={props.icon} size={20} color={color.muted} style={props.multiline ? { marginTop: 14 } : undefined} />
         <TextInput
-          accessibilityLabel={props.label}
+          accessibilityLabel={props.label || props.placeholder}
           value={props.value}
           onChangeText={props.onChange}
           secureTextEntry={props.secure}
@@ -1350,9 +1422,26 @@ const s = StyleSheet.create({
   homeBar: { backgroundColor: color.navy, paddingHorizontal: 20, paddingBottom: 18, gap: 14 },
   kpis: { flexDirection: "row", gap: 10 },
   placesCard: { borderColor: "#f6c9a4", backgroundColor: "#fffaf5" },
-  placeRow: { padding: 12 },
-  placeImage: { width: 44, height: 44, borderRadius: 10, backgroundColor: color.white },
-  mapLink: { fontSize: 13, lineHeight: 20, fontFamily: "Poppins_500Medium", color: color.orange },
+  placeImage: { width: 36, height: 36, borderRadius: 8, backgroundColor: color.white },
+  quickRow: { flexDirection: "row", gap: 6 },
+  soonRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
+  soonLabel: { fontSize: 11, letterSpacing: 0.5, textTransform: "uppercase", fontFamily: "Poppins_600SemiBold", color: color.muted, marginRight: 2 },
+  quick: { flex: 1, alignItems: "center", gap: 6, minHeight: 84 },
+  quickText: { fontSize: 11, lineHeight: 15, fontFamily: "Poppins_500Medium", color: color.navy, textAlign: "center" },
+  quickBadge: { position: "absolute", top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: color.orange, alignItems: "center", justifyContent: "center" },
+  quickBadgeText: { fontSize: 11, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  listCard: { backgroundColor: color.white, borderRadius: 14, borderWidth: 1, borderColor: color.line, overflow: "hidden" },
+  listHead: { paddingHorizontal: 12, minHeight: 40, backgroundColor: "#f6f7fa" },
+  listTitle: { fontSize: 13, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  listRow: { paddingHorizontal: 12, minHeight: 56, borderTopWidth: 1, borderTopColor: color.line, gap: 10 },
+  rowTitle: { fontSize: 14, lineHeight: 20, fontFamily: "Poppins_600SemiBold", color: color.navy },
+  rowSub: { fontSize: 12, lineHeight: 17, fontFamily: "Poppins_400Regular", color: color.muted },
+  rowIcon: { width: 32, height: 44, alignItems: "center", justifyContent: "center" },
+  pickedRow: { padding: 10, borderColor: color.navy },
+  catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  catTile: { flexBasis: "30%", flexGrow: 1, minHeight: 84, borderRadius: 12, backgroundColor: color.white, borderWidth: 1, borderColor: color.line, alignItems: "center", justifyContent: "center", gap: 6, padding: 8 },
+  catTileOn: { backgroundColor: color.navy, borderColor: color.navy },
+  catTileText: { fontSize: 11, lineHeight: 15, fontFamily: "Poppins_600SemiBold", color: color.navy, textAlign: "center" },
   chipRow: { flexDirection: "row", gap: 8, paddingRight: 20 },
   orderPill: { backgroundColor: color.navy, borderRadius: 999, paddingHorizontal: 12, minHeight: 36, justifyContent: "center", maxWidth: 120 },
   orderPillText: { color: color.white, fontSize: 12, lineHeight: 16, fontFamily: "Poppins_600SemiBold", textAlign: "center" },
