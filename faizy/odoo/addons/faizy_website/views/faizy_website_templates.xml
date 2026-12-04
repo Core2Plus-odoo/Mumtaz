@@ -1043,6 +1043,23 @@
         <field name="active" eval="False"/>
     </record>
 
+    <!-- "Ask Faizy": shown only when a website assistant is configured. The
+         button costs nothing until pressed (decision 64). -->
+    <template id="faizy_ask" inherit_id="website.layout" name="Faizy — Ask Faizy button">
+        <xpath expr="//div[@id='wrapwrap']" position="after">
+            <div class="fz-ask" t-if="not no_footer and request.env['ir.config_parameter'].sudo().get_param('faizy.elevenlabs_web_agent_id')"
+                 data-limit="The Faizy assistant has reached today's limit. Please message the Faizy team on WhatsApp."
+                 data-unavailable="The Faizy assistant is not available right now. Please message the Faizy team on WhatsApp.">
+                <p class="fz-ask-note" hidden="hidden" role="status"/>
+                <a class="fz-ask-whatsapp" href="/whatsapp" rel="noopener">Open WhatsApp</a>
+                <button type="button" class="fz-ask-button">
+                    <i class="fa fa-microphone" aria-hidden="true"/> Ask Faizy
+                    <span class="fz-ask-sub">AI assistant · voice or text</span>
+                </button>
+            </div>
+        </xpath>
+    </template>
+
     <template id="faizy_footer" inherit_id="website.layout" name="Faizy Footer">
         <xpath expr="//div[@id='footer']" position="replace">
             <div id="footer" class="fz-footer" t-if="not no_footer">
