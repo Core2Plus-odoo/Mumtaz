@@ -17,3 +17,5 @@ from . import test_app_geo
 from . import test_app_payment
 from . import test_public_places
 from . import test_public_places_osm
+from . import test_abroad
+from . import test_web_assistant

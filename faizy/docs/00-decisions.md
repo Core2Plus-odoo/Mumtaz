@@ -2022,3 +2022,71 @@ Presentation only; no data, route or wording of the honesty notes changed.
   reduced-motion.
 
 faizy_website 19.0.1.41.3.
+
+## 63. Landing pages for Pakistanis living abroad (4 Dec 2026)
+
+Umer on search rankings: "We want to target expats", and chose all four country
+groups to start: Gulf, UK, USA and Canada, Australia and Europe.
+
+- `/from` (hub) and `/from/<country>` for: UAE, Saudi Arabia, Qatar, Kuwait, Oman,
+  Bahrain, UK, USA, Canada, Australia, Germany. All in the sitemap; linked from the
+  footer and from `/places`.
+- Each country page: how it works, the live service catalogue (categories and
+  services read from the ERP, not typed in), the Karachi place types with counts,
+  five questions and answers, links to the other countries.
+- **The one thing that differs by country is the clock, and it is computed.** The
+  time difference with Karachi and the team's messaging hours (10 am to 9 pm
+  Karachi time) are converted to the country's reference city on each request, so
+  they stay right across daylight-saving changes. The reference city is named.
+- The questions are also published as structured data (FAQPage, BreadcrumbList),
+  from the same list the page shows.
+- WhatsApp opens with "I live in <country> and want help for my family in Karachi."
+- Nothing is promised that is not offered: no prices, no currencies, no card
+  payment, no delivery times, no reviews, no customer numbers. The app is not
+  mentioned because it is not yet in the store.
+
+Not done here: Urdu versions; pages per need and country ("send mithai to Karachi
+from Dubai"), which should wait until these pages show which searches bring people.
+
+faizy_website 19.0.1.41.4.
+
+## 64. Faizy assistant on the website, for every visitor, with a tight limit (4 Dec 2026)
+
+Umer: "I need to add Faizy assistant to website also", and chose "every visitor,
+tight limit" over signed-in customers only or no cap.
+
+- A separate ElevenLabs agent, "Faizy Website Assistant"
+  (`agent_6901m90rvs87fj1t5x4gy71dsz4p`), copied from the app assistant and rewritten
+  for a visitor who is not signed in. Same voice and model. It has no tools: it
+  explains Faizy, says whether a need is covered by the service list, and points to
+  WhatsApp, Get started and the site's pages. It cannot take a request or any
+  personal detail, and never states a price.
+- The service list it is told comes from the ERP at the start of each conversation.
+- **Cost controls, three locks.** (1) The page spends nothing until "Ask Faizy" is
+  pressed. (2) The server allows 3 conversations per visitor address and 20 from all
+  visitors per day (settings `faizy.web_assistant_per_visitor`,
+  `faizy.web_assistant_all_visitors`), and only then asks ElevenLabs for one signed
+  conversation address. (3) The agent itself refuses unsigned conversations, allows
+  20 a day and 2 at once, and ends a conversation at 3 minutes.
+- The key and agent id never reach the page. The button appears only when the
+  setting `faizy.elevenlabs_web_agent_id` is filled; empty means off.
+- When the limit is reached or the provider fails, the visitor is told plainly and
+  offered WhatsApp.
+- The widget shows a notice: AI assistant, conversation processed by the voice
+  provider and may be recorded, do not share passwords, card or ID numbers.
+
+**Not verified.** No real conversation has been held through the website: the build
+sandbox cannot reach ElevenLabs and the server key lives only on production. The
+ElevenLabs documentation lists a `signed-url` attribute for the widget but also says
+widgets need a public agent, so the signed start must be proven in a real browser
+before this is announced. If it does not work, the fallback is a public agent locked
+to myfaizy.com with the same daily limit on the agent.
+
+**Open.** The privacy policy does not yet mention the website assistant.
+
+Lesson recorded: a style compile error does not fail any test. The first version of
+the button's style broke the whole site's stylesheet on the rehearsal copy (the old
+Sass compiler cannot evaluate `max()` with `env()`); it was caught only by opening
+the page. Style changes must be opened in a browser before release.
+
+faizy_website 19.0.1.41.5.
