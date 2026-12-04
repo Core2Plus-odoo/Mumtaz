@@ -108,6 +108,19 @@
                             <field name="faizy_vendor_commission_rate"/>
                         </setting>
                     </block>
+                    <block title="Where customers pay" name="faizy_payment_settings">
+                        <setting string="Easypaisa"
+                                 help="Shown in the app when a customer chooses a plan. Leave empty to hide Easypaisa.">
+                            <field name="faizy_easypaisa_number" placeholder="Number"/>
+                            <field name="faizy_easypaisa_title" placeholder="Account name"/>
+                        </setting>
+                        <setting string="Bank transfer"
+                                 help="Shown in the app when a customer chooses a plan. Leave the IBAN empty to hide bank transfer.">
+                            <field name="faizy_bank_name" placeholder="Bank"/>
+                            <field name="faizy_bank_title" placeholder="Account title"/>
+                            <field name="faizy_bank_iban" placeholder="IBAN or account number"/>
+                        </setting>
+                    </block>
                     <block title="Onboarding" name="faizy_onboarding_settings">
                         <setting string="Free Care Credits on Signup"
                                  help="Care Credits a new customer gets before the paywall.">

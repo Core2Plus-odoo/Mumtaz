@@ -13,3 +13,7 @@ def post_init_hook(env):
     """
     apply_accounting_profile(env)
     apply_company_profile(env)
+    # Services a rider goes out for use two Care Credits (decision §59).
+    from .models.faizy_payment import DELIVERY_SERVICE_CODES
+    env["faizy.service"].with_context(active_test=False).search(
+        [("code", "in", DELIVERY_SERVICE_CODES)]).write({"needs_delivery": True})

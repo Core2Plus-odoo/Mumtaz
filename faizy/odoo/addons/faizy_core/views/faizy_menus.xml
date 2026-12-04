@@ -44,6 +44,8 @@
               parent="menu_faizy_customers_root" action="action_faizy_service_wish" sequence="26"/>
     <menuitem id="menu_faizy_customer_dates" name="Dates to Remember"
               parent="menu_faizy_customers_root" action="action_faizy_customer_date" sequence="27"/>
+    <menuitem id="menu_faizy_payments" name="Payments to Verify"
+              parent="menu_faizy_customers_root" action="action_faizy_payment" sequence="28"/>
     <menuitem id="menu_faizy_subscriptions" name="Subscriptions"
               parent="menu_faizy_customers_root" action="action_faizy_subscription" sequence="30"/>
 
