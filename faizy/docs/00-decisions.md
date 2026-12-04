@@ -2002,3 +2002,23 @@ against sample data only. How many places Karachi really yields, and the quality
 of names and areas, will be known only after the first real run.
 
 faizy_core 19.0.1.39.1, faizy_website 19.0.1.41.2.
+
+## 62. Places pages: visual polish (4 Dec 2026)
+
+Umer, after the first import put 10,623 places on the site: "Beautify it the listings etc."
+
+Presentation only; no data, route or wording of the honesty notes changed.
+- Each type has an icon and an accent colour (Font Awesome 4, already on the site;
+  colours from the existing Faizy palette). No photos: Faizy has no right to shop photos.
+- Front page: type tiles with counts in place of plain pills, a search field with an
+  icon, the total count, team picks under their own "Faizy picks" heading, area pills
+  with counts.
+- Place cards: type icon, name, area or street, tags (Faizy pick, type, cuisine,
+  "Hours listed"), an arrow. Two-line clamp on long names.
+- Lists: numbered pager (first, last, two either side), page position in the count line.
+- Place page: icon beside the name, a "Faizy pick" or "Listed from OpenStreetMap" tag,
+  icons on the facts, a Google Maps button, numbered ordering steps.
+- Phone: type tiles two per row, search button full width. Motion respects
+  reduced-motion.
+
+faizy_website 19.0.1.41.3.
