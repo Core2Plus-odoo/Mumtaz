@@ -1689,10 +1689,10 @@
     </template>
 
     <template id="places_pager" name="Faizy — Places pager">
-        <nav t-if="pager and pager['last'] &gt; 1" class="fz-places-pager mt-4" aria-label="Pages">
-            <a t-if="pager['prev']" t-att-href="pager['prev']" rel="prev" class="fz-pill">Previous</a>
-            <span class="text-muted">Page <t t-out="pager['page']"/> of <t t-out="pager['last']"/></span>
-            <a t-if="pager['next']" t-att-href="pager['next']" rel="next" class="fz-pill">Next</a>
+        <nav t-if="fz_pager and fz_pager['last'] &gt; 1" class="fz-places-pager mt-4" aria-label="Pages">
+            <a t-if="fz_pager['prev']" t-att-href="fz_pager['prev']" rel="prev" class="fz-pill">Previous</a>
+            <span class="text-muted">Page <t t-out="fz_pager['page']"/> of <t t-out="fz_pager['last']"/></span>
+            <a t-if="fz_pager['next']" t-att-href="fz_pager['next']" rel="next" class="fz-pill">Next</a>
         </nav>
     </template>
 

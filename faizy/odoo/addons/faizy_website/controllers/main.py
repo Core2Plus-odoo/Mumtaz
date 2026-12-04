@@ -242,7 +242,7 @@ class FaizyWebsite(http.Controller):
         values = {
             "occasions": occasions, "chosen": chosen, "q": (q or "").strip()[:80], "place_url": self._place_url,
             "total": self._count_places(), "categories": self._place_categories(request.env),
-            "areas": self._place_areas(request.env)[:60], "results": None, "groups": [], "pager": None,
+            "areas": self._place_areas(request.env)[:60], "results": None, "groups": [], "fz_pager": None,
         }
         values["has_osm"] = values["total"] > len(picks)
         if words or chosen:
@@ -257,7 +257,7 @@ class FaizyWebsite(http.Controller):
                     extra, limit=self.PLACES_PER_PAGE, offset=(page - 1) * self.PLACES_PER_PAGE),
                 has_osm=bool(self._count_places(extra + [("source", "=", "osm")])),
             )
-            values["pager"] = self._places_pager(count, page, lambda n: "/places?%s" % "&".join(filter(None, [
+            values["fz_pager"] = self._places_pager(count, page, lambda n: "/places?%s" % "&".join(filter(None, [
                 q and "q=%s" % quote(values["q"]), chosen and "occasion=%s" % chosen.code, n > 1 and "page=%d" % n])))
             response = request.render("faizy_website.places", values)
             response.headers["X-Robots-Tag"] = "noindex, follow"
@@ -294,7 +294,7 @@ class FaizyWebsite(http.Controller):
         return request.render("faizy_website.places_listing", {
             "places": places, "count": count, "heading": heading, "lead": lead, "eyebrow": eyebrow,
             "page_title": title if page == 1 else "%s, page %d" % (title, page),
-            "pager": self._places_pager(count, page, lambda n: base if n == 1 else "%s/page/%d" % (base, n)),
+            "fz_pager": self._places_pager(count, page, lambda n: base if n == 1 else "%s/page/%d" % (base, n)),
             "place_url": self._place_url, "categories": self._place_categories(request.env),
             "has_osm": bool(self._count_places(extra + [("source", "=", "osm")])),
             "city": places[0].city,
