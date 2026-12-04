@@ -151,6 +151,8 @@
             widget.setAttribute("signed-url", result.body.signed_url);
             widget.setAttribute("dynamic-variables", JSON.stringify(result.body.variables || {}));
             widget.setAttribute("variant", "expanded");
+            // The AI conversation opens in the language the panel is in.
+            widget.setAttribute("override-language", lang === "ur" ? "ur" : "en");
             document.body.appendChild(widget);
             if (!widgetLoaded) {
                 var script = document.createElement("script");
