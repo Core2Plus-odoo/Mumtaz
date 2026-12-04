@@ -145,6 +145,90 @@ class FaizyWebsite(http.Controller):
     def faizy_pricing(self, currency=None, **kw):
         return request.render("faizy_website.pricing", self._pricing_values(currency))
 
+    # ── Places Faizy can order from (decision §60) ──────────────────────
+    #
+    # The same directory the app shows, as public pages people abroad can find
+    # in a search engine. Name, area, what the place is known for and when it
+    # is open: nothing else. The shop's phone number and the name operations
+    # ask for stay inside the ERP. There are no ratings or reviews here until
+    # they can come from real completed Faizy orders.
+
+    PLACE_ORDER_OPENER = "Assalam o Alaikum! I would like to order from %s through Faizy."
+
+    def _public_places(self, extra=None):
+        value = request.env["ir.config_parameter"].sudo().get_param("faizy.service_cities") or "Karachi"
+        cities = [c.strip() for c in value.split(",") if c.strip()] or ["Karachi"]
+        domain = [("published", "=", True), ("service_id.active", "=", True), ("city", "in", cities)]
+        return request.env["faizy.place"].sudo().search(domain + (extra or []), order="sequence, name", limit=500)
+
+    @staticmethod
+    def _place_url(place):
+        slug = request.env["ir.http"]._slugify("%s %s" % (place.name, place.area or place.city), max_length=80)
+        return "/places/%s/%s" % (place.id, slug or "place")
+
+    def _sitemap_places(env, rule, qs):  # noqa: N805 - Odoo calls it as a plain function
+        value = env["ir.config_parameter"].sudo().get_param("faizy.service_cities") or "Karachi"
+        cities = [c.strip() for c in value.split(",") if c.strip()] or ["Karachi"]
+        places = env["faizy.place"].sudo().search(
+            [("published", "=", True), ("service_id.active", "=", True), ("city", "in", cities)])
+        for place in places:
+            slug = env["ir.http"]._slugify("%s %s" % (place.name, place.area or place.city), max_length=80)
+            loc = "/places/%s/%s" % (place.id, slug or "place")
+            if not qs or qs.lower() in loc:
+                yield {"loc": loc}
+
+    @http.route("/places", type="http", auth="public", website=True, sitemap=True)
+    def faizy_places(self, q=None, occasion=None, **kw):
+        places = self._public_places()
+        occasions = request.env["faizy.place.collection"].sudo().search(
+            [("place_ids", "in", places.ids)])._shown_today()
+        chosen = occasions.filtered(lambda c: c.code == occasion)[:1]
+        shown = places
+        if chosen:
+            shown = shown.filtered(lambda p: chosen in p.collection_ids)
+        words = [w for w in (q or "").lower().split() if w][:6]
+        if words:
+            def matches(place):
+                text = " ".join(filter(None, [
+                    place.name, place.area, place.city, place.speciality, place.service_id.name])).lower()
+                return all(word in text for word in words)
+            shown = shown.filtered(matches)
+        groups = [
+            {"service": service, "places": shown.filtered(lambda p, s=service: p.service_id == s)}
+            for service in shown.mapped("service_id").sorted(lambda s: (s.sequence, s.id))
+        ]
+        return request.render("faizy_website.places", {
+            "groups": groups, "count": len(shown), "total": len(places), "occasions": occasions,
+            "chosen": chosen, "q": (q or "").strip()[:80], "place_url": self._place_url,
+        })
+
+    @http.route(
+        ["/places/<int:place_id>", "/places/<int:place_id>/<string:slug>"],
+        type="http", auth="public", website=True, sitemap=_sitemap_places,
+    )
+    def faizy_place(self, place_id, slug=None, **kw):
+        place = self._public_places([("id", "=", place_id)])
+        if not place:
+            raise request.not_found()
+        canonical = self._place_url(place)
+        if request.httprequest.path != canonical:
+            return request.redirect(canonical, code=301)
+        nearby = self._public_places([("service_id", "=", place.service_id.id), ("id", "!=", place.id)])[:6]
+        maps_query = quote(" ".join(filter(None, [place.name, place.area, place.city])))
+        return request.render("faizy_website.place", {
+            "place": place, "nearby": nearby, "place_url": self._place_url,
+            "occasions": place.collection_ids._shown_today(),
+            "whatsapp_url": self._whatsapp_url(self.PLACE_ORDER_OPENER % place.display_name),
+            "maps_url": "https://www.google.com/maps/search/?api=1&query=%s" % maps_query,
+        })
+
+    @http.route("/places/<int:place_id>/image", type="http", auth="public", website=True, sitemap=False)
+    def faizy_place_image(self, place_id, **kw):
+        place = self._public_places([("id", "=", place_id)])
+        if not place or not place.image:
+            raise request.not_found()
+        return request.env["ir.binary"]._get_image_stream_from(place.sudo(), "image").get_response()
+
     @http.route("/delete-account", type="http", auth="public", website=True, sitemap=True)
     def faizy_delete_account(self, **kw):
         """How to delete an account. Google Play requires a public web page for it."""
