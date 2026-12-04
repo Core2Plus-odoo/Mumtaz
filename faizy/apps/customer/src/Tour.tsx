@@ -5,7 +5,7 @@
 // them costs nothing and needs no connection. Urdu is the starting language.
 import { Ionicons } from "@expo/vector-icons";
 import { createAudioPlayer } from "expo-audio";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { Lang, strings } from "./i18n";
@@ -45,9 +45,10 @@ export default function Tour({ lang, onGo, onDone }: { lang: Lang; onGo: (screen
   const [step, setStep] = useState(0);
   const [inEnglish, setInEnglish] = useState(false);
   const [sound, setSound] = useState(true);
-  const [rect, setRect] = useState<TourRect | null>(null);
+  // Where the ringed part is, and for which step: a new step starts with no ring.
+  const [found, setFound] = useState<{ step: number; rect: TourRect } | null>(null);
   const window = useWindowDimensions();
-  const pulse = useRef(new Animated.Value(0)).current;
+  const [pulse] = useState(() => new Animated.Value(0));
 
   // Words on screen follow the voice: Urdu by default (Roman Urdu if that is the app's language), or English.
   const t = inEnglish ? strings.en : lang === "ro" ? strings.ro : strings.ur;
@@ -68,16 +69,14 @@ export default function Tour({ lang, onGo, onDone }: { lang: Lang; onGo: (screen
   // loading, so look a few times before giving up and showing it unringed.
   useEffect(() => {
     let alive = true;
-    setRect(null);
     onGo(stop.screen);
     if (!stop.target) return undefined;
     const target = stop.target;
     let tries = 0;
     const look = async () => {
-      const found = await measureTarget(target);
+      const seen = await measureTarget(target);
       if (!alive) return;
-      const onGlass = found && found.y >= 0 && found.y + found.height <= window.height;
-      if (onGlass) setRect(found);
+      if (seen && seen.y >= 0 && seen.y + seen.height <= window.height) setFound({ step, rect: seen });
       else if (++tries < 8) timer = setTimeout(look, 300);
     };
     let timer = setTimeout(look, 350);
@@ -94,6 +93,7 @@ export default function Tour({ lang, onGo, onDone }: { lang: Lang; onGo: (screen
   }, [pulse]);
 
   const last = step === TOUR_STEPS - 1;
+  const rect = found && found.step === step ? found.rect : null;
   const hole = rect && {
     x: Math.max(rect.x - PAD, 0), y: Math.max(rect.y - PAD, 0),
     width: Math.min(rect.width + 2 * PAD, window.width), height: rect.height + 2 * PAD,

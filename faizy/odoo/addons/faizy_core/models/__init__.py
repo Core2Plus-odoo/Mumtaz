@@ -24,3 +24,4 @@ from . import faizy_place_osm
 from . import faizy_household
 from . import faizy_profile
 from . import faizy_contact
+from . import faizy_payment

@@ -14,6 +14,7 @@ from . import test_app_household
 from . import test_app_about
 from . import test_app_contact
 from . import test_app_geo
+from . import test_app_payment
 from . import test_public_places
 from . import test_public_places_osm
 from . import test_abroad

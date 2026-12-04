@@ -24,7 +24,7 @@ export default function PinPicker({ api, t, align, pin, city, onChange, moveKey 
   // Search a moment after the customer stops typing, not on every letter.
   useEffect(() => {
     const query = text.trim();
-    if (query.length < 3) { setPlaces(null); setFailed(false); return undefined; }
+    if (query.length < 3) return undefined;
     let alive = true;
     const timer = setTimeout(async () => {
       setBusy(true);
@@ -46,6 +46,10 @@ export default function PinPicker({ api, t, align, pin, city, onChange, moveKey 
     setPlaces(null);
   };
 
+  // Results only count while there is enough text to search for.
+  const searching = text.trim().length >= 3;
+  const shown = searching ? places : null;
+
   return (
     <View style={s.gap}>
       <View style={s.box}>
@@ -58,9 +62,9 @@ export default function PinPicker({ api, t, align, pin, city, onChange, moveKey 
           </Pressable>
         ) : null}
       </View>
-      {places && places.length > 0 && (
+      {shown && shown.length > 0 && (
         <View style={s.list}>
-          {places.map((place, index) => (
+          {shown.map((place, index) => (
             <Pressable key={index} accessibilityRole="button" onPress={() => pick(place)}
               style={({ pressed }) => [s.item, pressed && { backgroundColor: color.surface }]}>
               <Ionicons name="location-outline" size={18} color={color.navy} />
@@ -72,8 +76,8 @@ export default function PinPicker({ api, t, align, pin, city, onChange, moveKey 
           ))}
         </View>
       )}
-      {places && places.length === 0 && !busy ? <Text style={[s.detail, align]}>{t.placeNone}</Text> : null}
-      {failed ? <Text style={[s.detail, align]}>{t.placeFailed}</Text> : null}
+      {shown && shown.length === 0 && !busy ? <Text style={[s.detail, align]}>{t.placeNone}</Text> : null}
+      {failed && searching ? <Text style={[s.detail, align]}>{t.placeFailed}</Text> : null}
       <MapPicker pin={pin} city={city} onChange={onChange} moveKey={moveKey + jumps} />
     </View>
   );

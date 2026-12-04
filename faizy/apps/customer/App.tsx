@@ -445,6 +445,31 @@ function Main() {
     setInfo(t.deleteDone);
   });
 
+  // Paying for a plan: choose it, pay from your own Easypaisa or bank app, send
+  // the transaction ID. The Faizy team confirms it; nothing starts before that.
+  const [pay, setPay] = useState<{ method: "easypaisa" | "bank" | ""; ref: string }>({ method: "", ref: "" });
+  const choosePlan = (planId: number) => run(async () => {
+    await api.choosePlan(planId);
+    setPay({ method: "", ref: "" });
+    setProfile(await api.profile());
+    scroller.current?.scrollTo({ y: 0, animated: true });
+  });
+  const sendPaid = (id: number, only: "easypaisa" | "bank" | "") => run(async () => {
+    const method = pay.method || only;
+    const fields: Record<string, string> = {};
+    if (!method) fields.method = "invalid";
+    if (pay.ref.trim().length < 4) fields.transaction_ref = "required";
+    if (!method || Object.keys(fields).length) throw new ApiError(400, "fields", fields);
+    await api.paymentPaid(id, method, pay.ref.trim());
+    setPay({ method: "", ref: "" });
+    setProfile(await api.profile());
+    setInfo(t.paySent);
+  });
+  const cancelPayment = (id: number) => run(async () => {
+    await api.paymentCancel(id);
+    setProfile(await api.profile());
+  });
+
   const addPhone = () => run(async () => {
     const phone = fullPhone(extra.dial, extra.phone);
     if (!phone) throw new ApiError(400, "fields", { phone: "required" });
@@ -1380,6 +1405,53 @@ function Main() {
                   </View>
                 ))}
               </View>
+              {profile.pending_payment && (() => {
+                const due = profile.pending_payment;
+                const details = profile.payment;
+                const only = details?.easypaisa && !details.bank ? "easypaisa" : details?.bank && !details.easypaisa ? "bank" : "";
+                const method = pay.method || only;
+                return (
+                  <View style={[s.card, { gap: 10, borderColor: color.orange, borderWidth: 1 }]}>
+                    <Text style={[s.section, align]}>{due.plan}</Text>
+                    <Text style={[s.cardTitle, align]}>{due.currency} {due.amount.toLocaleString("en")}</Text>
+                    {due.state === "awaiting" && details && (
+                      <>
+                        <Text style={[s.body16, align]}>{t.payHow}</Text>
+                        <Line icon="pricetag-outline" label={t.payReference} value={due.reference} rtl={rtl} align={align} />
+                        {details.easypaisa && details.bank && (
+                          <View style={[s.wrap, rtl && s.rowRtl]}>
+                            <Chip label="Easypaisa" on={method === "easypaisa"} onPress={() => setPay({ ...pay, method: "easypaisa" })} />
+                            <Chip label={t.payBank} on={method === "bank"} onPress={() => setPay({ ...pay, method: "bank" })} />
+                          </View>
+                        )}
+                        {method === "easypaisa" && details.easypaisa && (
+                          <>
+                            <Line icon="phone-portrait-outline" label="Easypaisa" value={details.easypaisa.number} rtl={rtl} align={align} />
+                            <Line icon="person-outline" label={t.payAccountName} value={details.easypaisa.title} rtl={rtl} align={align} last />
+                          </>
+                        )}
+                        {method === "bank" && details.bank && (
+                          <>
+                            <Line icon="business-outline" label={t.payBank} value={details.bank.bank} rtl={rtl} align={align} />
+                            <Line icon="person-outline" label={t.payAccountName} value={details.bank.title} rtl={rtl} align={align} />
+                            <Line icon="card-outline" label="IBAN" value={details.bank.iban} rtl={rtl} align={align} last />
+                          </>
+                        )}
+                        <Field icon="receipt-outline" label={t.payTransaction} value={pay.ref} onChange={(ref) => setPay({ ...pay, ref })} align={align} rtl={rtl} hint={t.payTransactionHint} />
+                        <Notice text={error} rtl={rtl} />
+                        <Btn label={t.payDone} icon="checkmark" onPress={() => sendPaid(due.id, only)} busy={busy} rtl={rtl} />
+                        <LinkBtn label={t.payCancel} onPress={() => cancelPayment(due.id)} small />
+                      </>
+                    )}
+                    {due.state === "submitted" && (
+                      <Notice text={t.payChecking} icon="time-outline" rtl={rtl} soft />
+                    )}
+                    {due.state === "rejected" && (
+                      <Notice text={t.payRejected + (due.reject_reason ? " " + due.reject_reason : "")} rtl={rtl} />
+                    )}
+                  </View>
+                );
+              })()}
               <Text style={[s.section, align]}>{t.plans}</Text>
               {profile.plans.map((plan) => (
                 <View key={plan.id} style={[s.card, { gap: 6 }]}>
@@ -1394,6 +1466,11 @@ function Main() {
                   <Text style={[s.label, align]}>
                     {plan.prices && plan.prices.length ? plan.prices.map((p) => `${p.currency} ${p.amount}`).join(" · ") : t.priceOnWhatsapp}
                   </Text>
+                  {plan.credits ? <Text style={[s.muted, align]}>{plan.credits} {t.planCredits}</Text> : null}
+                  {profile.payment?.ready && plan.prices && plan.prices.length > 0 && profile.household?.is_owner !== false
+                    && profile.pending_payment?.state !== "submitted" && (
+                    <Btn label={t.planChoose} icon="arrow-forward" onPress={() => choosePlan(plan.id)} busy={busy} rtl={rtl} outline />
+                  )}
                   <LinkBtn label={t.askThisPlan} onPress={() => whatsapp(profile.wa_change_plan)} small />
                 </View>
               ))}

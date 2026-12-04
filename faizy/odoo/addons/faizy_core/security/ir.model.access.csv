@@ -83,3 +83,5 @@ access_faizy_customer_phone_user,faizy.customer.phone.user,model_faizy_customer_
 access_faizy_customer_phone_ops,faizy.customer.phone.ops,model_faizy_customer_phone,faizy_core.group_faizy_ops,1,1,1,1
 access_faizy_service_wish_user,faizy.service.wish.user,model_faizy_service_wish,faizy_core.group_faizy_user,1,1,0,0
 access_faizy_service_wish_ops,faizy.service.wish.ops,model_faizy_service_wish,faizy_core.group_faizy_ops,1,1,1,1
+access_faizy_payment_user,faizy.payment.user,model_faizy_payment,faizy_core.group_faizy_user,1,0,0,0
+access_faizy_payment_ops,faizy.payment.ops,model_faizy_payment,faizy_core.group_faizy_ops,1,1,0,0

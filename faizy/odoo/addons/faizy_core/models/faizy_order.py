@@ -402,7 +402,9 @@ class FaizyOrder(models.Model):
                 continue
 
             subscription = order.partner_id.faizy_subscription_id
-            if order.partner_id.faizy_free_activities <= 0 and not subscription:
+            # A service that needs delivery uses two Care Credits (decision §59).
+            credits = order.service_id.credits_used or 1
+            if order.partner_id.faizy_free_activities < credits and not subscription:
                 raise UserError(
                     self.env._(
                         "%(customer)s has used their free Care Credits and has no "
@@ -411,11 +413,12 @@ class FaizyOrder(models.Model):
                     )
                 )
 
-            source = (
-                subscription.consume_activity(order=order)
-                if subscription
-                else order._consume_free_activity()
-            )
+            for _credit in range(credits):
+                source = (
+                    subscription.consume_activity(order=order)
+                    if subscription
+                    else order._consume_free_activity()
+                )
             order.write({"consumed_activity": True, "activity_source": source})
             order._notify_whatsapp("booking_confirmation")
 

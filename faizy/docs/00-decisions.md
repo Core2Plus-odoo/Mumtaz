@@ -1895,6 +1895,42 @@ sees it once. An older server that does not send the flag falls back to the
 phone's own memory. "Play the app tour" on Home still replays it on request.
 faizy_core 19.0.1.39.0.
 
+## 59. Choosing and paying for a plan in the app; delivery jobs use two credits (4 Dec 2026)
+
+Umer approved this flow in chat on 4 Dec 2026 ("Okay" to "Shall I build it this
+way?"). There is no payment gateway and none is added.
+
+- **Two credits for delivery.** `faizy.service.needs_delivery`; a service that
+  needs a rider uses two Care Credits at Confirm Booking, the rest use one
+  (`credits_used`). Set once, by migration and on install, for: med, groc, eid,
+  gift, food_famous, food_sweets, food_bakery, food_nimco, shopping, flowers,
+  pickup, product_request. That list is Claude's reading of "needs delivery";
+  operations change it per service. A customer with fewer free credits than the
+  job needs, and no plan, is refused at Confirm Booking as before.
+- **Where customers pay.** Settings → Faizy → "Where customers pay": Easypaisa
+  number and name, bank, title and IBAN, on the company. Empty means that method is
+  not offered. Umer enters these himself.
+- **The flow.** Profile → Plans → "Choose this plan" creates a `faizy.payment`
+  (reference FPY-…) for the plan's published rupee price; nothing starts. The app
+  shows where to pay and the reference; the customer pays from their own app and
+  sends the transaction ID ("I have paid"). It appears under Customers → Payments
+  to Verify. Operations check the statement and press Confirm (plan starts, email
+  sent) or Reject with a reason (shown in the app, email sent).
+- **Prepaid months.** A plan bought this way is one paid month, marked to end at
+  the period end, so the nightly billing run never invoices it or grants another
+  month without a payment. Renewing before the month ends starts the new month when
+  the old one ends and carries unused credits over; renewing after it has ended
+  starts fresh.
+- **Guards.** Offered only when `faizy.show_plan_prices` is "on" (Umer's switch) and
+  at least one payment method is set; only the account owner can choose; one open
+  payment per customer; a payment being checked blocks choosing again; only Faizy /
+  Operations can confirm or reject.
+- **Not in this step.** No screenshot upload (the app has no image picker yet; the
+  transaction ID is the proof and staff can attach a screenshot in the ERP); no
+  accounting entry is created on Confirm (tax treatment is with the accountant);
+  per-job payment for customers without a plan; card payment from abroad.
+
+faizy_core 19.0.1.40.0, faizy_website 19.0.1.42.0, app 1.7.0.
 ## 60. Public "Karachi Favourites" pages on the website (4 Dec 2026)
 
 Umer asked whether Faizy should add places and reviews "like Yelp". Decided with
