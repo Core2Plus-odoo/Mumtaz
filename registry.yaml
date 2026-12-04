@@ -951,12 +951,12 @@ modules:
     disposition: relocate-candidate
     path: faizy/odoo/addons/faizy_website
     title: "Faizy Website & Portal"
-    version: "19.0.1.41.2"
+    version: "19.0.1.41.3"
     license: "LGPL-3"
     application: false
     depends_local: ["faizy_core", "faizy_pilot"]
     depends_standard: ["website", "portal"]
-    python_lines: 5604
+    python_lines: 5628
     test_files: 18
     access_csv: true
     note: "Faizy is a separate venture."
