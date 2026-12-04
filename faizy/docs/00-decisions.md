@@ -2131,3 +2131,21 @@ Not verified: a typed AI conversation through the new text agent (needs producti
 The Urdu wording has not been reviewed by a native speaker.
 
 faizy_website 19.0.1.41.6.
+
+## 66. Ask Faizy: the AI chat follows the panel language (4 Dec 2026)
+
+Found on the live site after deploy 20: with the panel in English, "Chat with AI"
+greeted in Urdu and showed Urdu buttons, and the accept notice had English text with
+Urdu buttons. Cause: both ElevenLabs agents default to Urdu and the widget was not
+told which language the visitor was using.
+
+- The widget now gets `override-language` from the panel language (en or ur). Both
+  agents already allowed a language override.
+- On both agents (settings, not code): the English greeting matches the Urdu one, the
+  default accept notice is in Urdu, and an English set of notice and button wording is
+  used when the conversation is in English.
+
+Not verified until deployed: the override on the live widget. The Urdu notice wording
+has not been reviewed by a native speaker.
+
+faizy_website 19.0.1.41.7.
