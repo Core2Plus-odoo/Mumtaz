@@ -168,6 +168,19 @@ class FaizyWebsite(http.Controller):
         "pharmacy": "Pharmacy", "grocery": "GroceryStore",
     }
 
+    # Icon (Font Awesome 4, shipped with the website) and accent per type.
+    PLACE_LOOKS = {
+        "restaurant": ("fa-cutlery", "#f0567a"),
+        "sweets": ("fa-gift", "#f7b209"),
+        "bakery": ("fa-birthday-cake", "#e08410"),
+        "nimco": ("fa-lemon-o", "#12b3a6"),
+        "flowers": ("fa-leaf", "#7c5cff"),
+        "pharmacy": ("fa-medkit", "#12b76a"),
+        "grocery": ("fa-shopping-basket", "#2e90fa"),
+        "shopping": ("fa-shopping-bag", "#1e2842"),
+    }
+    AREA_LOOK = ("fa-map-marker", "#f69e22")
+
     @staticmethod
     def _places_domain(env):
         value = env["ir.config_parameter"].sudo().get_param("faizy.service_cities") or "Karachi"
@@ -246,6 +259,7 @@ class FaizyWebsite(http.Controller):
         values = {
             "occasions": occasions, "chosen": chosen, "q": (q or "").strip()[:80], "place_url": self._place_url,
             "total": self._count_places(), "categories": self._place_categories(request.env),
+            "looks": self.PLACE_LOOKS,
             "areas": self._place_areas(request.env)[:60], "results": None, "groups": [], "fz_pager": None,
         }
         values["has_osm"] = values["total"] > len(picks)
@@ -285,13 +299,20 @@ class FaizyWebsite(http.Controller):
 
     def _places_pager(self, count, page, url):
         last = max(1, -(-count // self.PLACES_PER_PAGE))
+        # First, last and two either side of the current page; None is a gap.
+        shown = sorted({1, last} | {n for n in range(page - 2, page + 3) if 1 <= n <= last})
+        pages = []
+        for n in shown:
+            if pages and pages[-1] and n - pages[-1][0] > 1:
+                pages.append(None)
+            pages.append((n, url(n)))
         return {
-            "page": page, "last": last,
+            "page": page, "last": last, "pages": pages,
             "prev": url(page - 1) if 1 < page <= last else None,
             "next": url(page + 1) if page < last else None,
         }
 
-    def _places_listing(self, extra, page, base, heading, lead, title, eyebrow):
+    def _places_listing(self, extra, page, base, heading, lead, title, eyebrow, current=None):
         page = self._page_number(page)
         count = self._count_places(extra)
         last = max(1, -(-count // self.PLACES_PER_PAGE))
@@ -304,7 +325,8 @@ class FaizyWebsite(http.Controller):
             "fz_pager": self._places_pager(count, page, lambda n: base if n == 1 else "%s/page/%d" % (base, n)),
             "place_url": self._place_url, "categories": self._place_categories(request.env),
             "has_osm": bool(self._count_places(extra + [("source", "=", "osm")])),
-            "city": places[0].city,
+            "city": places[0].city, "looks": self.PLACE_LOOKS, "current": current,
+            "hero_look": self.PLACE_LOOKS.get(current) or self.AREA_LOOK,
         })
 
     @http.route(
@@ -319,6 +341,7 @@ class FaizyWebsite(http.Controller):
         return self._places_listing(
             [("category", "=", category)], page, "/places/c/%s" % category,
             heading=label, title="%s in Karachi" % label, eyebrow="Karachi Favourites",
+            current=category,
             lead="Tell Faizy what you want and from where. A Faizy buys it like any customer and "
                  "delivers it to your family, with the receipt and a photo.",
         )
@@ -400,6 +423,7 @@ class FaizyWebsite(http.Controller):
             "occasions": place.collection_ids._shown_today(),
             "whatsapp_url": self._whatsapp_url(self.PLACE_ORDER_OPENER % place.display_name),
             "maps_url": maps_url, "ld_blocks": self._place_ld(place, canonical),
+            "looks": self.PLACE_LOOKS,
             "category_label": dict(place._fields["category"].selection).get(place.category),
             "area_url": area and "/places/a/%s" % area["slug"],
         })
