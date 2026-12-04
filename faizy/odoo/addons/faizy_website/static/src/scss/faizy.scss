@@ -2780,9 +2780,51 @@ $fz2-deep:  #131a2e;
   .fz-cat-tile, .fz-place-go { transition: none; }
   .fz-cat-tile:hover { transform: none; }
 }
+.fz-faq { display: flex; flex-direction: column; gap: 0.6rem; max-width: 52rem; }
+.fz-faq-item {
+  background: #fffdfa; border: 1px solid rgba(30, 40, 66, 0.08); border-radius: 1rem; padding: 0.95rem 1.2rem;
+  summary { font-weight: 600; cursor: pointer; color: $fz-black; }
+  summary:focus-visible { outline: 2px solid $fz-orange; outline-offset: 4px; border-radius: 0.3rem; }
+  p { margin-top: 0.6rem; color: $fz-ink-600; }
+  &[open] { border-color: rgba(246, 158, 34, 0.45); }
+}
+.fz-abroad-clock .fa { color: $fz-orange; }
 .fz-place-photo { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 1.25rem; }
 .fz-place-facts {
   display: grid; grid-template-columns: minmax(6rem, auto) 1fr; gap: 0.6rem 1.2rem;
   dt { color: rgba(10, 10, 10, 0.55); font-weight: 500; .fa { width: 1.1rem; text-align: center; color: var(--fz-cat, #{$fz-orange}); } }
   dd { margin: 0; min-width: 0; }
 }
+
+
+// ════════════════════════════════════════════════════════════════════════
+//  "Ask Faizy" button (website assistant)
+// ════════════════════════════════════════════════════════════════════════
+
+.fz-ask {
+  // unquote(): the old Sass compiler tries to work out max() and min() itself and fails on env() and calc().
+  position: fixed; z-index: 1040; right: 1rem; bottom: 1rem;
+  right: unquote("max(1rem, env(safe-area-inset-right, 0px))");
+  bottom: unquote("max(1rem, env(safe-area-inset-bottom, 0px))");
+  display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;
+  max-width: 20rem; max-width: unquote("min(20rem, calc(100vw - 2rem))");
+}
+.fz-ask-button {
+  display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; justify-content: center;
+  padding: 0.7rem 1.2rem; border: 0; border-radius: 999px;
+  background: $fz-orange; color: $fz-black; font-weight: 600; line-height: 1.2;
+  box-shadow: 0 12px 28px -12px rgba(10, 10, 10, 0.45);
+  transition: transform 0.2s ease, background 0.2s ease;
+  &:hover { background: $fz-orange-600; transform: translateY(-2px); }
+  &:focus-visible { outline: 3px solid $fz-black; outline-offset: 3px; }
+  &.is-loading { opacity: 0.7; cursor: progress; }
+}
+.fz-ask-sub { flex-basis: 100%; font-size: 0.72rem; font-weight: 500; opacity: 0.8; }
+.fz-ask-note {
+  margin: 0; padding: 0.75rem 1rem; border-radius: 1rem; background: #fff; color: $fz-black;
+  border: 1px solid rgba(30, 40, 66, 0.12); box-shadow: 0 12px 28px -16px rgba(10, 10, 10, 0.35); font-size: 0.9rem;
+}
+.fz-ask-whatsapp { display: none; font-weight: 600; font-size: 0.9rem; }
+.fz-ask.has-note .fz-ask-whatsapp { display: inline-block; }
+@media (prefers-reduced-motion: reduce) { .fz-ask-button { transition: none; &:hover { transform: none; } } }
+@media print { .fz-ask { display: none; } }
