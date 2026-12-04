@@ -3,6 +3,13 @@
      the website editor without a module upgrade putting them back. -->
 <odoo noupdate="1">
 
+    <record id="menu_faizy_places" model="website.menu">
+        <field name="name">Karachi Favourites</field>
+        <field name="url">/places</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">15</field>
+    </record>
+
     <record id="menu_faizy_pricing" model="website.menu">
         <field name="name">Plans</field>
         <field name="url">/pricing</field>

@@ -2653,3 +2653,28 @@ $fz2-deep:  #131a2e;
       background: #fde7c6; color: $fz2-navy; }
   }
 }
+
+
+// ════════════════════════════════════════════════════════════════════════
+//  Places to order from (public directory)
+// ════════════════════════════════════════════════════════════════════════
+
+.fz-places-search {
+  display: flex; gap: 0.6rem; flex-wrap: wrap; max-width: 40rem;
+  .form-control { flex: 1 1 14rem; min-width: 0; border-radius: 999px; padding-inline: 1.3rem; }
+}
+.fz-places-filter { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.fz-pill {
+  display: inline-block; padding: 0.4rem 1rem; border-radius: 999px; font-weight: 500; font-size: 0.92rem;
+  background: #fff; color: $fz-black; border: 1px solid rgba(10, 10, 10, 0.12); text-decoration: none;
+  &:hover { border-color: $fz-orange; color: $fz-black; }
+  &.is-on { background: $fz-black; color: #fff; border-color: $fz-black; }
+}
+.fz-places-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 1rem; }
+.fz-place-card { display: block; text-decoration: none; padding: 1.25rem 1.35rem; height: auto; }
+.fz-place-photo { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 1.25rem; }
+.fz-place-facts {
+  display: grid; grid-template-columns: minmax(6rem, auto) 1fr; gap: 0.6rem 1.2rem;
+  dt { color: rgba(10, 10, 10, 0.55); font-weight: 500; }
+  dd { margin: 0; min-width: 0; }
+}
