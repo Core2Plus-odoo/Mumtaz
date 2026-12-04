@@ -2672,6 +2672,12 @@ $fz2-deep:  #131a2e;
 }
 .fz-places-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 1rem; }
 .fz-place-card { display: block; text-decoration: none; padding: 1.25rem 1.35rem; height: auto; }
+.fz-place-card { position: relative; }
+.fz-place-pick {
+  display: inline-block; margin-bottom: 0.5rem; padding: 0.1rem 0.6rem; border-radius: 999px;
+  background: rgba(246, 158, 34, 0.16); color: $fz-black; font-size: 0.75rem; font-weight: 600;
+}
+.fz-places-pager { display: flex; align-items: center; justify-content: center; gap: 1rem; flex-wrap: wrap; }
 .fz-place-photo { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 1.25rem; }
 .fz-place-facts {
   display: grid; grid-template-columns: minmax(6rem, auto) 1fr; gap: 0.6rem 1.2rem;
