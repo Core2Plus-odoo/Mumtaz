@@ -1676,6 +1676,140 @@
     </template>
 
     <!-- Account deletion: the public page Google Play links to. -->
+    <!-- Places Faizy can order from (decision §60). Public, for search engines:
+         no shop phone numbers, no ratings, no prices. -->
+    <template id="places" name="Faizy — Places to order from">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Order from Karachi's famous shops</t>
+            <t t-set="website_meta_description">Karachi food spots, sweets, bakeries, brands and markets that Faizy can buy from and deliver to your family, with the receipt and a photo.</t>
+
+            <div id="wrap" class="faizy-page">
+                <section class="fz-hero" style="padding-bottom: clamp(2rem, 5vw, 3rem);">
+                    <div class="container position-relative">
+                        <p class="fz-eyebrow mb-2">Karachi Favourites</p>
+                        <h1 class="fz-display mb-3" style="font-size: clamp(2rem, 5.5vw, 3.5rem);">
+                            Order from Karachi's famous shops, from wherever you live
+                        </h1>
+                        <p class="fz-hero-sub fz-lead mb-4" style="max-width: 46rem;">
+                            Tell Faizy what you want and from where. A Faizy buys it like any customer,
+                            delivers it to your family, and sends you the receipt and a photo.
+                        </p>
+                        <form action="/places" method="get" class="fz-places-search" role="search">
+                            <input type="hidden" name="occasion" t-if="chosen" t-att-value="chosen.code"/>
+                            <label class="visually-hidden" for="fz-places-q">Search a shop, dish or area</label>
+                            <input id="fz-places-q" type="search" name="q" t-att-value="q" class="form-control form-control-lg"
+                                   placeholder="Search a shop, dish or area"/>
+                            <button type="submit" class="btn btn-faizy btn-lg">Search</button>
+                        </form>
+                    </div>
+                </section>
+
+                <section class="fz-section fz-section--tight">
+                    <div class="container">
+                        <div class="fz-places-filter" t-if="occasions">
+                            <a t-attf-href="/places#{q and '?q=%s' % q or ''}" t-attf-class="fz-pill #{not chosen and 'is-on' or ''}">Everything</a>
+                            <a t-foreach="occasions" t-as="occ" t-attf-href="/places?occasion=#{occ.code}#{q and '&amp;q=%s' % q or ''}"
+                               t-attf-class="fz-pill #{chosen == occ and 'is-on' or ''}" t-out="occ.name"/>
+                        </div>
+                        <p class="text-muted mt-3 mb-0" t-if="q or chosen">
+                            <t t-out="count"/> of <t t-out="total"/> places<t t-if="q"> for "<t t-out="q"/>"</t><t t-if="chosen"> in <t t-out="chosen.name"/></t>.
+                            <a href="/places">Show all</a>
+                        </p>
+
+                        <div t-if="not groups" class="fz-card mt-4">
+                            <h2 class="h5 mb-2">Nothing matches that yet</h2>
+                            <p class="text-muted mb-0">Try the area or the dish, or <a href="/whatsapp">tell us the shop on WhatsApp</a>. If it is in Karachi, we will check whether a Faizy can buy from it.</p>
+                        </div>
+
+                        <div t-foreach="groups" t-as="group" class="mt-5">
+                            <h2 class="h3 mb-1" t-out="group['service'].name"/>
+                            <p class="text-muted mb-3" t-if="group['service'].description" t-out="group['service'].description"/>
+                            <div class="fz-places-grid">
+                                <a t-foreach="group['places']" t-as="place" t-att-href="place_url(place)" class="fz-card fz-card--hover fz-place-card">
+                                    <h3 class="h5 mb-1" t-out="place.name"/>
+                                    <p class="text-muted small mb-2"><t t-out="place.area or place.city"/><t t-if="place.area">, <t t-out="place.city"/></t></p>
+                                    <p class="mb-0" t-if="place.speciality">Known for <strong t-out="place.speciality"/></p>
+                                </a>
+                            </div>
+                        </div>
+
+                        <p class="small text-muted mt-5 mb-0">
+                            These shops are not Faizy partners and have not endorsed Faizy. We buy from them
+                            like any customer. Shop names belong to their owners.
+                        </p>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <template id="place" name="Faizy — A place to order from">
+        <t t-call="website.layout">
+            <t t-set="additional_title"><t t-out="place.name"/>, <t t-out="place.area or place.city"/></t>
+            <t t-set="website_meta_description">Order from <t t-out="place.name"/> in <t t-out="place.area or place.city"/> through Faizy and have it delivered to your family in <t t-out="place.city"/>.</t>
+
+            <div id="wrap" class="faizy-page">
+                <section class="fz-hero" style="padding-bottom: clamp(2rem, 5vw, 3rem);">
+                    <div class="container position-relative">
+                        <p class="fz-eyebrow mb-2"><a href="/places" class="text-reset">Karachi Favourites</a> · <t t-out="place.service_id.name"/></p>
+                        <div class="row align-items-center g-4">
+                            <div t-attf-class="col-12 #{place.image and 'col-lg-8' or ''}">
+                                <h1 class="fz-display mb-2" style="font-size: clamp(2rem, 5.5vw, 3.5rem);" t-out="place.name"/>
+                                <p class="fz-hero-sub fz-lead mb-4"><t t-out="place.area or place.city"/><t t-if="place.area">, <t t-out="place.city"/></t></p>
+                                <a t-if="whatsapp_url" t-att-href="whatsapp_url" rel="noopener" class="btn btn-faizy btn-lg me-2 mb-2">Order through Faizy on WhatsApp</a>
+                                <a href="/start" class="btn btn-faizy-ghost btn-lg mb-2">Get started</a>
+                            </div>
+                            <div class="col-12 col-lg-4" t-if="place.image">
+                                <img t-attf-src="/places/#{place.id}/image" t-att-alt="place.name" class="fz-place-photo" loading="lazy"/>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="fz-section fz-section--tight">
+                    <div class="container">
+                        <div class="row g-4">
+                            <div class="col-12 col-lg-7">
+                                <div class="fz-card">
+                                    <h2 class="h5 mb-3">About this place</h2>
+                                    <dl class="fz-place-facts mb-0">
+                                        <t t-if="place.speciality"><dt>Known for</dt><dd t-out="place.speciality"/></t>
+                                        <dt>Where</dt><dd><t t-out="place.area or place.city"/><t t-if="place.area">, <t t-out="place.city"/></t> · <a t-att-href="maps_url" rel="noopener nofollow" target="_blank">Find it on Google Maps</a></dd>
+                                        <t t-if="place.opening_hours"><dt>Open</dt><dd><t t-out="place.opening_hours"/> <span class="text-muted">(as the shop told us)</span></dd></t>
+                                        <t t-if="occasions"><dt>Good for</dt><dd><a t-foreach="occasions" t-as="occ" t-attf-href="/places?occasion=#{occ.code}" class="fz-pill me-1 mb-1" t-out="occ.name"/></dd></t>
+                                    </dl>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-5">
+                                <div class="fz-card">
+                                    <h2 class="h5 mb-3">How ordering works</h2>
+                                    <div class="fz-plan-feature"><i class="fa fa-check mt-1" style="color:#F69E22;" aria-hidden="true"/><span>Tell us what you want from <t t-out="place.name"/> and who it is for.</span></div>
+                                    <div class="fz-plan-feature"><i class="fa fa-check mt-1" style="color:#F69E22;" aria-hidden="true"/><span>The Faizy team confirms the price with you on WhatsApp before buying.</span></div>
+                                    <div class="fz-plan-feature mb-0"><i class="fa fa-check mt-1" style="color:#F69E22;" aria-hidden="true"/><span>A Faizy buys it, delivers it in <t t-out="place.city"/>, and sends you the receipt and a photo.</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div t-if="nearby" class="mt-5">
+                            <h2 class="h4 mb-3">More in <t t-out="place.service_id.name"/></h2>
+                            <div class="fz-places-grid">
+                                <a t-foreach="nearby" t-as="other" t-att-href="place_url(other)" class="fz-card fz-card--hover fz-place-card">
+                                    <h3 class="h6 mb-1" t-out="other.name"/>
+                                    <p class="text-muted small mb-0"><t t-out="other.area or other.city"/><t t-if="other.speciality"> · <t t-out="other.speciality"/></t></p>
+                                </a>
+                            </div>
+                        </div>
+
+                        <p class="small text-muted mt-5 mb-0">
+                            <t t-out="place.name"/> is not a Faizy partner and has not endorsed Faizy. We buy there
+                            like any customer. The shop's name belongs to its owner.
+                        </p>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
     <template id="delete_account" name="Faizy — Delete your account">
         <t t-call="website.layout">
             <t t-set="additional_title">Delete your account</t>

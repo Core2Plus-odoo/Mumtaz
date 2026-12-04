@@ -1894,3 +1894,26 @@ by `POST /api/care/tour/seen` when the tour ends or is skipped. Each family logi
 sees it once. An older server that does not send the flag falls back to the
 phone's own memory. "Play the app tour" on Home still replays it on request.
 faizy_core 19.0.1.39.0.
+
+## 60. Public "Karachi Favourites" pages on the website (4 Dec 2026)
+
+Umer asked whether Faizy should add places and reviews "like Yelp". Decided with
+him: not a general review site (no content to start with, other sites' reviews
+cannot be republished, open reviews need moderation, and it is not what Faizy
+earns from). What fits is the directory Faizy already keeps, made public.
+
+- `/places` lists every published place in a served city, grouped by service,
+  with a search box and occasion filters. `/places/<id>/<slug>` is one place:
+  name, area, what it is known for, opening hours when the shop confirmed them,
+  occasions, a Google Maps search link, "Order through Faizy on WhatsApp" with the
+  place name pre-filled, and other places of the same kind. The id-only address
+  redirects to the full one. All place pages are in the sitemap; "Karachi
+  Favourites" is added to the header menu.
+- Never shown: the shop's phone number and contact name (staff only), prices,
+  ratings or reviews. Every page says the shop is not a Faizy partner.
+- Reviews are step two and are not built: they will come only from customers
+  whose order from that place was completed through Faizy, approved by the team.
+  No review, rating or order count is invented in the meantime.
+
+Same data as the app's directory (`faizy.place`); no new model. faizy_website
+19.0.1.41.1.
