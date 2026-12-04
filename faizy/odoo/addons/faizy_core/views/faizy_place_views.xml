@@ -4,11 +4,23 @@
         <field name="name">faizy.place.list</field>
         <field name="model">faizy.place</field>
         <field name="arch" type="xml">
-            <list editable="bottom">
+            <list editable="bottom" decoration-muted="source == 'osm'">
+                <header>
+                    <button name="action_osm_import" type="object" string="Import from OpenStreetMap"
+                            display="always" groups="faizy_core.group_faizy_manager"
+                            confirm="This adds Karachi shops and food places from OpenStreetMap and refreshes the ones imported before. Places the team added or took over are not changed. It can take a few minutes. Continue?"/>
+                </header>
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
+                <field name="source" optional="show"/>
                 <field name="service_id"/>
+                <field name="category" optional="show"/>
+                <field name="kind" optional="hide"/>
                 <field name="area"/>
+                <field name="address" optional="hide"/>
+                <field name="cuisine" optional="hide"/>
+                <field name="website" widget="url" optional="hide"/>
+                <field name="osm_ref" optional="hide"/>
                 <field name="city"/>
                 <field name="speciality"/>
                 <field name="collection_ids" widget="many2many_tags"/>
@@ -36,11 +48,17 @@
                 <field name="area"/>
                 <field name="service_id"/>
                 <field name="collection_ids"/>
+                <filter name="team" string="Added by Faizy" domain="[('source', '=', 'team')]"/>
+                <filter name="osm" string="From OpenStreetMap" domain="[('source', '=', 'osm')]"/>
+                <separator/>
                 <filter name="no_pin" string="No map pin" domain="[('latitude', '=', 0), ('longitude', '=', 0)]"/>
                 <filter name="hidden" string="Hidden from the app" domain="[('published', '=', False)]"/>
                 <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
                 <group>
                     <filter name="by_service" string="Shown under" context="{'group_by': 'service_id'}"/>
+                    <filter name="by_category" string="Category" context="{'group_by': 'category'}"/>
+                    <filter name="by_area" string="Area" context="{'group_by': 'area'}"/>
+                    <filter name="by_source" string="Source" context="{'group_by': 'source'}"/>
                 </group>
             </search>
         </field>

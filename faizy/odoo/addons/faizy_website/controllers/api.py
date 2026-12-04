@@ -1542,7 +1542,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
         """
         places = request.env["faizy.place"].sudo().search(
             [("published", "=", True), ("service_id.active", "=", True),
-             ("city", "in", self._service_cities())],
+             ("city", "in", self._service_cities()), ("source", "=", "team")],
             order="sequence, name", limit=300,
         )
         groups = []

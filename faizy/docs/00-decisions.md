@@ -1917,3 +1917,52 @@ earns from). What fits is the directory Faizy already keeps, made public.
 
 Same data as the app's directory (`faizy.place`); no new model. faizy_website
 19.0.1.41.1.
+
+## 61. Thousands of Karachi places from OpenStreetMap; pages by type and area (4 Dec 2026)
+
+Umer asked how the places pages can earn search rankings, then said "I want maximum
+data" and chose "thousands of places, free" over richer detail on the 46 or paid
+Google data.
+
+**Source.** OpenStreetMap, through the public Overpass service: free, no key, and
+its licence (ODbL) allows republishing with credit. Google Places was not used: it
+is paid and its terms restrict storing and republishing. Other sites' listings and
+reviews are not copied.
+
+**What comes in.** Named shops and food places inside the city box (setting
+`faizy.osm_box_karachi`, default 24.74,66.90,25.12,67.42): restaurants, cafes, fast
+food, sweets, bakeries, dry fruit, flowers, pharmacies, grocery, and common shop
+types. Per place: name, type, cuisine, street address, opening hours, website,
+map position, and the phone number (staff only, never on the website). The area is
+the map's own suburb tag, or else the nearest named suburb within 3 km; beyond that
+it is left empty, not guessed.
+
+**Rules of the import** (`faizy.place._osm_import`):
+- Run by hand, by a manager (button on Places to Order From) or from the shell.
+  No schedule. A failed download changes nothing.
+- New places are added; places imported before are refreshed.
+- A place the team added or took over (`source` = Added by Faizy), hid or archived
+  is never changed. Nothing is deleted.
+- A place whose name and area match one already listed is skipped.
+
+**Honesty on the page.** Imported places are not "Faizy picks". Every imported page
+says it is listed from OpenStreetMap, has not been checked by Faizy, and that the
+team checks the shop before buying. Team places carry a "Faizy pick" mark in mixed
+lists. The OpenStreetMap credit is shown wherever imported places appear.
+
+**The app is unchanged.** `/api/care/places` returns only team places.
+
+**Website.**
+- `/places` front page: team picks as before, plus "Browse by type" and "Browse by
+  area". Search covers everything and is paged.
+- `/places/c/<type>` and `/places/a/<area>`, 48 per page, team picks first.
+- Each place page carries structured data (business type, address, map position,
+  breadcrumb). No phone, no ratings.
+- Kept out of search engines (header `X-Robots-Tag: noindex` and left out of the
+  sitemap): search result pages, and imported places with neither area nor address.
+
+**Not verified.** The sandbox cannot reach Overpass, so the importer is tested
+against sample data only. How many places Karachi really yields, and the quality
+of names and areas, will be known only after the first real run.
+
+faizy_core 19.0.1.39.1, faizy_website 19.0.1.41.2.

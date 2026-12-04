@@ -1,6 +1,9 @@
+import json
 import logging
 import re
 from urllib.parse import quote
+
+from markupsafe import Markup
 
 from odoo import fields, http
 from odoo.http import request
@@ -145,62 +148,225 @@ class FaizyWebsite(http.Controller):
     def faizy_pricing(self, currency=None, **kw):
         return request.render("faizy_website.pricing", self._pricing_values(currency))
 
-    # ── Places Faizy can order from (decision §60) ──────────────────────
+    # ── Places Faizy can order from (decisions §60 and §61) ─────────────
     #
     # The same directory the app shows, as public pages people abroad can find
-    # in a search engine. Name, area, what the place is known for and when it
-    # is open: nothing else. The shop's phone number and the name operations
-    # ask for stay inside the ERP. There are no ratings or reviews here until
-    # they can come from real completed Faizy orders.
+    # in a search engine, plus the wider list imported from OpenStreetMap.
+    # Name, area, what the place is and when it is open: nothing else. The
+    # shop's phone number and the name operations ask for stay inside the ERP.
+    # There are no ratings or reviews here until they can come from real
+    # completed Faizy orders.
 
     PLACE_ORDER_OPENER = "Assalam o Alaikum! I would like to order from %s through Faizy."
+    PLACES_PER_PAGE = 48
+    PLACE_SCHEMA_TYPES = {
+        "restaurant": "Restaurant", "bakery": "Bakery", "flowers": "Florist",
+        "pharmacy": "Pharmacy", "grocery": "GroceryStore",
+    }
 
-    def _public_places(self, extra=None):
-        value = request.env["ir.config_parameter"].sudo().get_param("faizy.service_cities") or "Karachi"
+    @staticmethod
+    def _places_domain(env):
+        value = env["ir.config_parameter"].sudo().get_param("faizy.service_cities") or "Karachi"
         cities = [c.strip() for c in value.split(",") if c.strip()] or ["Karachi"]
-        domain = [("published", "=", True), ("service_id.active", "=", True), ("city", "in", cities)]
-        return request.env["faizy.place"].sudo().search(domain + (extra or []), order="sequence, name", limit=500)
+        return [("published", "=", True), ("service_id.active", "=", True), ("city", "in", cities)]
+
+    def _public_places(self, extra=None, limit=500, offset=0):
+        # Places the team added come first: "team" sorts after "osm".
+        return request.env["faizy.place"].sudo().search(
+            self._places_domain(request.env) + (extra or []),
+            order="source desc, sequence, name, id", limit=limit, offset=offset)
+
+    def _count_places(self, extra=None):
+        return request.env["faizy.place"].sudo().search_count(self._places_domain(request.env) + (extra or []))
+
+    @staticmethod
+    def _place_slug(env, place):
+        return env["ir.http"]._slugify("%s %s" % (place.name, place.area or place.city), max_length=80) or "place"
 
     @staticmethod
     def _place_url(place):
-        slug = request.env["ir.http"]._slugify("%s %s" % (place.name, place.area or place.city), max_length=80)
-        return "/places/%s/%s" % (place.id, slug or "place")
+        return "/places/%s/%s" % (place.id, FaizyWebsite._place_slug(request.env, place))
+
+    @staticmethod
+    def _place_indexable(place):
+        """An imported place with no area and no address says too little to
+        deserve a search result. It still has its page."""
+        return place.source == "team" or bool(place.area or place.address)
+
+    @staticmethod
+    def _place_categories(env):
+        """[(key, label, count)] for categories that have places."""
+        Place = env["faizy.place"].sudo()
+        counts = dict(Place._read_group(FaizyWebsite._places_domain(env), ["category"], ["__count"]))
+        return [(key, label, counts[key]) for key, label in Place._fields["category"].selection if counts.get(key)]
+
+    @staticmethod
+    def _place_areas(env):
+        """[{slug, name, names, count}] most places first. Spellings that
+        make the same address ("Clifton", "clifton") are one area."""
+        rows = env["faizy.place"].sudo()._read_group(
+            FaizyWebsite._places_domain(env) + [("area", "!=", False)], ["area"], ["__count"])
+        areas = {}
+        for name, count in rows:
+            slug = env["ir.http"]._slugify(name, max_length=60)
+            if not slug:
+                continue
+            area = areas.setdefault(slug, {"slug": slug, "name": name, "names": [], "count": 0, "top": 0})
+            area["names"].append(name)
+            area["count"] += count
+            if count > area["top"]:
+                area["top"], area["name"] = count, name
+        return sorted(areas.values(), key=lambda a: (-a["count"], a["name"]))
 
     def _sitemap_places(env, rule, qs):  # noqa: N805 - Odoo calls it as a plain function
-        value = env["ir.config_parameter"].sudo().get_param("faizy.service_cities") or "Karachi"
-        cities = [c.strip() for c in value.split(",") if c.strip()] or ["Karachi"]
-        places = env["faizy.place"].sudo().search(
-            [("published", "=", True), ("service_id.active", "=", True), ("city", "in", cities)])
-        for place in places:
-            slug = env["ir.http"]._slugify("%s %s" % (place.name, place.area or place.city), max_length=80)
-            loc = "/places/%s/%s" % (place.id, slug or "place")
+        domain = FaizyWebsite._places_domain(env)
+        locs = ["/places/c/%s" % key for key, _label, _count in FaizyWebsite._place_categories(env)]
+        locs += ["/places/a/%s" % area["slug"] for area in FaizyWebsite._place_areas(env) if area["count"] >= 3]
+        for loc in locs:
+            if not qs or qs.lower() in loc:
+                yield {"loc": loc}
+        for place in env["faizy.place"].sudo().search(domain):
+            if not FaizyWebsite._place_indexable(place):
+                continue
+            loc = "/places/%s/%s" % (place.id, FaizyWebsite._place_slug(env, place))
             if not qs or qs.lower() in loc:
                 yield {"loc": loc}
 
     @http.route("/places", type="http", auth="public", website=True, sitemap=True)
-    def faizy_places(self, q=None, occasion=None, **kw):
-        places = self._public_places()
+    def faizy_places(self, q=None, occasion=None, page=1, **kw):
+        picks = self._public_places([("source", "=", "team")])
         occasions = request.env["faizy.place.collection"].sudo().search(
-            [("place_ids", "in", places.ids)])._shown_today()
+            [("place_ids", "in", picks.ids)])._shown_today()
         chosen = occasions.filtered(lambda c: c.code == occasion)[:1]
-        shown = places
-        if chosen:
-            shown = shown.filtered(lambda p: chosen in p.collection_ids)
         words = [w for w in (q or "").lower().split() if w][:6]
-        if words:
-            def matches(place):
-                text = " ".join(filter(None, [
-                    place.name, place.area, place.city, place.speciality, place.service_id.name])).lower()
-                return all(word in text for word in words)
-            shown = shown.filtered(matches)
-        groups = [
-            {"service": service, "places": shown.filtered(lambda p, s=service: p.service_id == s)}
-            for service in shown.mapped("service_id").sorted(lambda s: (s.sequence, s.id))
+        values = {
+            "occasions": occasions, "chosen": chosen, "q": (q or "").strip()[:80], "place_url": self._place_url,
+            "total": self._count_places(), "categories": self._place_categories(request.env),
+            "areas": self._place_areas(request.env)[:60], "results": None, "groups": [], "pager": None,
+        }
+        values["has_osm"] = values["total"] > len(picks)
+        if words or chosen:
+            extra = [("collection_ids", "in", chosen.ids)] if chosen else []
+            for word in words:
+                extra += ["|", "|", "|", "|", ("name", "ilike", word), ("area", "ilike", word),
+                          ("speciality", "ilike", word), ("kind", "ilike", word), ("cuisine", "ilike", word)]
+            page = self._page_number(page)
+            count = self._count_places(extra)
+            values.update(
+                count=count, results=self._public_places(
+                    extra, limit=self.PLACES_PER_PAGE, offset=(page - 1) * self.PLACES_PER_PAGE),
+                has_osm=bool(self._count_places(extra + [("source", "=", "osm")])),
+            )
+            values["pager"] = self._places_pager(count, page, lambda n: "/places?%s" % "&".join(filter(None, [
+                q and "q=%s" % quote(values["q"]), chosen and "occasion=%s" % chosen.code, n > 1 and "page=%d" % n])))
+            response = request.render("faizy_website.places", values)
+            response.headers["X-Robots-Tag"] = "noindex, follow"
+            return response
+        values["groups"] = [
+            {"service": service, "places": picks.filtered(lambda p, s=service: p.service_id == s)}
+            for service in picks.mapped("service_id").sorted(lambda s: (s.sequence, s.id))
         ]
-        return request.render("faizy_website.places", {
-            "groups": groups, "count": len(shown), "total": len(places), "occasions": occasions,
-            "chosen": chosen, "q": (q or "").strip()[:80], "place_url": self._place_url,
+        values["count"] = values["total"]
+        return request.render("faizy_website.places", values)
+
+    @staticmethod
+    def _page_number(page):
+        try:
+            return min(max(int(page), 1), 1000)
+        except (TypeError, ValueError):
+            return 1
+
+    def _places_pager(self, count, page, url):
+        last = max(1, -(-count // self.PLACES_PER_PAGE))
+        return {
+            "page": page, "last": last,
+            "prev": url(page - 1) if 1 < page <= last else None,
+            "next": url(page + 1) if page < last else None,
+        }
+
+    def _places_listing(self, extra, page, base, heading, lead, title, eyebrow):
+        page = self._page_number(page)
+        count = self._count_places(extra)
+        last = max(1, -(-count // self.PLACES_PER_PAGE))
+        if not count or page > last:
+            raise request.not_found()
+        places = self._public_places(extra, limit=self.PLACES_PER_PAGE, offset=(page - 1) * self.PLACES_PER_PAGE)
+        return request.render("faizy_website.places_listing", {
+            "places": places, "count": count, "heading": heading, "lead": lead, "eyebrow": eyebrow,
+            "page_title": title if page == 1 else "%s, page %d" % (title, page),
+            "pager": self._places_pager(count, page, lambda n: base if n == 1 else "%s/page/%d" % (base, n)),
+            "place_url": self._place_url, "categories": self._place_categories(request.env),
+            "has_osm": bool(self._count_places(extra + [("source", "=", "osm")])),
+            "city": places[0].city,
         })
+
+    @http.route(
+        ["/places/c/<string:category>", "/places/c/<string:category>/page/<int:page>"],
+        type="http", auth="public", website=True, sitemap=False,
+    )
+    def faizy_places_category(self, category, page=1, **kw):
+        labels = dict(request.env["faizy.place"]._fields["category"].selection)
+        if category not in labels:
+            raise request.not_found()
+        label = labels[category]
+        return self._places_listing(
+            [("category", "=", category)], page, "/places/c/%s" % category,
+            heading=label, title="%s in Karachi" % label, eyebrow="Karachi Favourites",
+            lead="Tell Faizy what you want and from where. A Faizy buys it like any customer and "
+                 "delivers it to your family, with the receipt and a photo.",
+        )
+
+    @http.route(
+        ["/places/a/<string:area>", "/places/a/<string:area>/page/<int:page>"],
+        type="http", auth="public", website=True, sitemap=False,
+    )
+    def faizy_places_area(self, area, page=1, **kw):
+        found = next((a for a in self._place_areas(request.env) if a["slug"] == area), None)
+        if not found:
+            raise request.not_found()
+        return self._places_listing(
+            [("area", "in", found["names"])], page, "/places/a/%s" % found["slug"],
+            heading="Shops and food places in %s" % found["name"],
+            title="Shops and food places in %s, Karachi" % found["name"], eyebrow="Karachi by area",
+            lead="Places in %s that a Faizy can go to for you. Tell us what you want and who it is for."
+                 % found["name"],
+        )
+
+    def _place_ld(self, place, canonical):
+        """What the page says, in the form search engines read. Nothing here
+        that the page does not show: no phone, no ratings."""
+        base = request.httprequest.url_root.rstrip("/")
+        address = {"@type": "PostalAddress", "addressLocality": place.area or place.city,
+                   "addressRegion": place.city, "addressCountry": "PK"}
+        if place.address:
+            address["streetAddress"] = place.address
+        business = {
+            "@context": "https://schema.org", "@type": self.PLACE_SCHEMA_TYPES.get(place.category, "Store"),
+            "name": place.name, "url": base + canonical, "address": address,
+        }
+        if place._has_pin():
+            business["geo"] = {"@type": "GeoCoordinates", "latitude": place.latitude, "longitude": place.longitude}
+        if place.cuisine and place.category == "restaurant":
+            business["servesCuisine"] = [part.strip() for part in place.cuisine.split(",") if part.strip()]
+        if place.image:
+            business["image"] = "%s/places/%d/image" % (base, place.id)
+        labels = dict(place._fields["category"].selection)
+        crumbs = [("Karachi Favourites", "/places")]
+        if place.category:
+            crumbs.append((labels[place.category], "/places/c/%s" % place.category))
+        crumbs.append((place.name, canonical))
+        breadcrumb = {
+            "@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": i, "name": name, "item": base + url}
+                for i, (name, url) in enumerate(crumbs, 1)
+            ],
+        }
+        # "<" escaped so a shop name can never close the script tag.
+        return [
+            Markup(json.dumps(block, ensure_ascii=False).replace("<", "\\u003c"))
+            for block in (business, breadcrumb)
+        ]
 
     @http.route(
         ["/places/<int:place_id>", "/places/<int:place_id>/<string:slug>"],
@@ -213,14 +379,26 @@ class FaizyWebsite(http.Controller):
         canonical = self._place_url(place)
         if request.httprequest.path != canonical:
             return request.redirect(canonical, code=301)
-        nearby = self._public_places([("service_id", "=", place.service_id.id), ("id", "!=", place.id)])[:6]
-        maps_query = quote(" ".join(filter(None, [place.name, place.area, place.city])))
-        return request.render("faizy_website.place", {
+        nearby = self._public_places([("category", "=", place.category), ("id", "!=", place.id)] + (
+            [("area", "=", place.area)] if place.area else [("source", "=", "team")]), limit=6)
+        if place._has_pin() and place.source == "osm":
+            maps_url = "https://www.google.com/maps/search/?api=1&query=%.6f%%2C%.6f" % (
+                place.latitude, place.longitude)
+        else:
+            maps_url = "https://www.google.com/maps/search/?api=1&query=%s" % quote(
+                " ".join(filter(None, [place.name, place.area, place.city])))
+        area = next((a for a in self._place_areas(request.env) if place.area in a["names"]), None)
+        response = request.render("faizy_website.place", {
             "place": place, "nearby": nearby, "place_url": self._place_url,
             "occasions": place.collection_ids._shown_today(),
             "whatsapp_url": self._whatsapp_url(self.PLACE_ORDER_OPENER % place.display_name),
-            "maps_url": "https://www.google.com/maps/search/?api=1&query=%s" % maps_query,
+            "maps_url": maps_url, "ld_blocks": self._place_ld(place, canonical),
+            "category_label": dict(place._fields["category"].selection).get(place.category),
+            "area_url": area and "/places/a/%s" % area["slug"],
         })
+        if not self._place_indexable(place):
+            response.headers["X-Robots-Tag"] = "noindex, follow"
+        return response
 
     @http.route("/places/<int:place_id>/image", type="http", auth="public", website=True, sitemap=False)
     def faizy_place_image(self, place_id, **kw):

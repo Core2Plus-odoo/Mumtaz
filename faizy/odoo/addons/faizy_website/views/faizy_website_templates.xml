@@ -1678,6 +1678,36 @@
     <!-- Account deletion: the public page Google Play links to. -->
     <!-- Places Faizy can order from (decision §60). Public, for search engines:
          no shop phone numbers, no ratings, no prices. -->
+    <template id="place_card" name="Faizy — Place card">
+        <a t-att-href="place_url(place)" class="fz-card fz-card--hover fz-place-card">
+            <span t-if="place.source == 'team' and show_pick" class="fz-place-pick">Faizy pick</span>
+            <h3 class="h5 mb-1" t-out="place.name"/>
+            <p class="text-muted small mb-2"><t t-out="place.area or place.city"/><t t-if="place.area">, <t t-out="place.city"/></t></p>
+            <p class="mb-0" t-if="place.speciality">Known for <strong t-out="place.speciality"/></p>
+            <p class="mb-0 small" t-elif="place.kind"><t t-out="place.kind"/><t t-if="place.cuisine"> · <t t-out="place.cuisine"/></t></p>
+        </a>
+    </template>
+
+    <template id="places_pager" name="Faizy — Places pager">
+        <nav t-if="pager and pager['last'] &gt; 1" class="fz-places-pager mt-4" aria-label="Pages">
+            <a t-if="pager['prev']" t-att-href="pager['prev']" rel="prev" class="fz-pill">Previous</a>
+            <span class="text-muted">Page <t t-out="pager['page']"/> of <t t-out="pager['last']"/></span>
+            <a t-if="pager['next']" t-att-href="pager['next']" rel="next" class="fz-pill">Next</a>
+        </nav>
+    </template>
+
+    <template id="places_source_note" name="Faizy — Places source note">
+        <p class="small text-muted mt-5 mb-0">
+            These shops are not Faizy partners and have not endorsed Faizy. We buy from them
+            like any customer. Shop names belong to their owners.
+            <t t-if="has_osm">
+                Places marked "Faizy pick" were added by the Faizy team. The others are listed from
+                <a href="https://www.openstreetmap.org/copyright" rel="noopener nofollow" target="_blank">© OpenStreetMap contributors</a>
+                and have not been checked by Faizy: ask us and we will confirm before you order.
+            </t>
+        </p>
+    </template>
+
     <template id="places" name="Faizy — Places to order from">
         <t t-call="website.layout">
             <t t-set="additional_title">Order from Karachi's famous shops</t>
@@ -1711,32 +1741,88 @@
                             <a t-foreach="occasions" t-as="occ" t-attf-href="/places?occasion=#{occ.code}#{q and '&amp;q=%s' % q or ''}"
                                t-attf-class="fz-pill #{chosen == occ and 'is-on' or ''}" t-out="occ.name"/>
                         </div>
-                        <p class="text-muted mt-3 mb-0" t-if="q or chosen">
-                            <t t-out="count"/> of <t t-out="total"/> places<t t-if="q"> for "<t t-out="q"/>"</t><t t-if="chosen"> in <t t-out="chosen.name"/></t>.
-                            <a href="/places">Show all</a>
-                        </p>
 
-                        <div t-if="not groups" class="fz-card mt-4">
-                            <h2 class="h5 mb-2">Nothing matches that yet</h2>
-                            <p class="text-muted mb-0">Try the area or the dish, or <a href="/whatsapp">tell us the shop on WhatsApp</a>. If it is in Karachi, we will check whether a Faizy can buy from it.</p>
+                        <t t-if="results is not None">
+                            <p class="text-muted mt-3 mb-0">
+                                <t t-out="count"/> of <t t-out="total"/> places<t t-if="q"> for "<t t-out="q"/>"</t><t t-if="chosen"> in <t t-out="chosen.name"/></t>.
+                                <a href="/places">Show all</a>
+                            </p>
+                            <div t-if="not results" class="fz-card mt-4">
+                                <h2 class="h5 mb-2">Nothing matches that yet</h2>
+                                <p class="text-muted mb-0">Try the area or the dish, or <a href="/whatsapp">tell us the shop on WhatsApp</a>. If it is in Karachi, we will check whether a Faizy can buy from it.</p>
+                            </div>
+                            <div class="fz-places-grid mt-4" t-if="results">
+                                <t t-foreach="results" t-as="place" t-call="faizy_website.place_card"><t t-set="show_pick" t-value="has_osm"/></t>
+                            </div>
+                            <t t-call="faizy_website.places_pager"/>
+                        </t>
+
+                        <t t-else="">
+                            <div t-if="categories" class="mt-4">
+                                <h2 class="h4 mb-3">Browse by type</h2>
+                                <div class="fz-places-filter">
+                                    <a t-foreach="categories" t-as="cat" t-attf-href="/places/c/#{cat[0]}" class="fz-pill">
+                                        <t t-out="cat[1]"/> <span class="text-muted">(<t t-out="cat[2]"/>)</span>
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div t-foreach="groups" t-as="group" class="mt-5">
+                                <h2 class="h3 mb-1" t-out="group['service'].name"/>
+                                <p class="text-muted mb-3" t-if="group['service'].description" t-out="group['service'].description"/>
+                                <div class="fz-places-grid">
+                                    <t t-foreach="group['places']" t-as="place" t-call="faizy_website.place_card"><t t-set="show_pick" t-value="False"/></t>
+                                </div>
+                            </div>
+
+                            <div t-if="areas" class="mt-5">
+                                <h2 class="h4 mb-3">Browse by area</h2>
+                                <div class="fz-places-filter">
+                                    <a t-foreach="areas" t-as="area" t-attf-href="/places/a/#{area['slug']}" class="fz-pill">
+                                        <t t-out="area['name']"/> <span class="text-muted">(<t t-out="area['count']"/>)</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </t>
+
+                        <t t-call="faizy_website.places_source_note"/>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <template id="places_listing" name="Faizy — Places by type or area">
+        <t t-call="website.layout">
+            <t t-set="additional_title" t-value="page_title"/>
+            <t t-set="website_meta_description"><t t-out="heading"/>: <t t-out="count"/> places in <t t-out="city"/> that Faizy can buy from and deliver to your family, with the receipt and a photo.</t>
+
+            <div id="wrap" class="faizy-page">
+                <section class="fz-hero" style="padding-bottom: clamp(2rem, 5vw, 3rem);">
+                    <div class="container position-relative">
+                        <p class="fz-eyebrow mb-2"><a href="/places" class="text-reset" t-out="eyebrow"/></p>
+                        <h1 class="fz-display mb-3" style="font-size: clamp(2rem, 5.5vw, 3.5rem);"><t t-out="heading"/><t t-if="'in ' not in heading"> in <t t-out="city"/></t></h1>
+                        <p class="fz-hero-sub fz-lead mb-4" style="max-width: 46rem;" t-out="lead"/>
+                        <a href="/whatsapp" rel="noopener" class="btn btn-faizy btn-lg me-2 mb-2">Order through Faizy on WhatsApp</a>
+                        <a href="/places" class="btn btn-faizy-ghost btn-lg mb-2">All Karachi Favourites</a>
+                    </div>
+                </section>
+
+                <section class="fz-section fz-section--tight">
+                    <div class="container">
+                        <p class="text-muted mb-4"><t t-out="count"/> places.</p>
+                        <div class="fz-places-grid">
+                            <t t-foreach="places" t-as="place" t-call="faizy_website.place_card"><t t-set="show_pick" t-value="has_osm"/></t>
                         </div>
+                        <t t-call="faizy_website.places_pager"/>
 
-                        <div t-foreach="groups" t-as="group" class="mt-5">
-                            <h2 class="h3 mb-1" t-out="group['service'].name"/>
-                            <p class="text-muted mb-3" t-if="group['service'].description" t-out="group['service'].description"/>
-                            <div class="fz-places-grid">
-                                <a t-foreach="group['places']" t-as="place" t-att-href="place_url(place)" class="fz-card fz-card--hover fz-place-card">
-                                    <h3 class="h5 mb-1" t-out="place.name"/>
-                                    <p class="text-muted small mb-2"><t t-out="place.area or place.city"/><t t-if="place.area">, <t t-out="place.city"/></t></p>
-                                    <p class="mb-0" t-if="place.speciality">Known for <strong t-out="place.speciality"/></p>
-                                </a>
+                        <div t-if="categories" class="mt-5">
+                            <h2 class="h5 mb-3">Other types of place</h2>
+                            <div class="fz-places-filter">
+                                <a t-foreach="categories" t-as="cat" t-attf-href="/places/c/#{cat[0]}" class="fz-pill" t-out="cat[1]"/>
                             </div>
                         </div>
-
-                        <p class="small text-muted mt-5 mb-0">
-                            These shops are not Faizy partners and have not endorsed Faizy. We buy from them
-                            like any customer. Shop names belong to their owners.
-                        </p>
+                        <t t-call="faizy_website.places_source_note"/>
                     </div>
                 </section>
             </div>
@@ -1749,13 +1835,18 @@
             <t t-set="website_meta_description">Order from <t t-out="place.name"/> in <t t-out="place.area or place.city"/> through Faizy and have it delivered to your family in <t t-out="place.city"/>.</t>
 
             <div id="wrap" class="faizy-page">
+                <script t-foreach="ld_blocks" t-as="ld" type="application/ld+json" t-out="ld"/>
                 <section class="fz-hero" style="padding-bottom: clamp(2rem, 5vw, 3rem);">
                     <div class="container position-relative">
-                        <p class="fz-eyebrow mb-2"><a href="/places" class="text-reset">Karachi Favourites</a> · <t t-out="place.service_id.name"/></p>
+                        <p class="fz-eyebrow mb-2">
+                            <a href="/places" class="text-reset">Karachi Favourites</a>
+                            <t t-if="place.source == 'team'"> · <t t-out="place.service_id.name"/></t>
+                            <t t-elif="category_label"> · <a t-attf-href="/places/c/#{place.category}" class="text-reset" t-out="category_label"/></t>
+                        </p>
                         <div class="row align-items-center g-4">
                             <div t-attf-class="col-12 #{place.image and 'col-lg-8' or ''}">
                                 <h1 class="fz-display mb-2" style="font-size: clamp(2rem, 5.5vw, 3.5rem);" t-out="place.name"/>
-                                <p class="fz-hero-sub fz-lead mb-4"><t t-out="place.area or place.city"/><t t-if="place.area">, <t t-out="place.city"/></t></p>
+                                <p class="fz-hero-sub fz-lead mb-4"><t t-if="place.source == 'osm' and place.kind"><t t-out="place.kind"/> in </t><t t-out="place.area or place.city"/><t t-if="place.area">, <t t-out="place.city"/></t></p>
                                 <a t-if="whatsapp_url" t-att-href="whatsapp_url" rel="noopener" class="btn btn-faizy btn-lg me-2 mb-2">Order through Faizy on WhatsApp</a>
                                 <a href="/start" class="btn btn-faizy-ghost btn-lg mb-2">Get started</a>
                             </div>
@@ -1774,8 +1865,11 @@
                                     <h2 class="h5 mb-3">About this place</h2>
                                     <dl class="fz-place-facts mb-0">
                                         <t t-if="place.speciality"><dt>Known for</dt><dd t-out="place.speciality"/></t>
-                                        <dt>Where</dt><dd><t t-out="place.area or place.city"/><t t-if="place.area">, <t t-out="place.city"/></t> · <a t-att-href="maps_url" rel="noopener nofollow" target="_blank">Find it on Google Maps</a></dd>
-                                        <t t-if="place.opening_hours"><dt>Open</dt><dd><t t-out="place.opening_hours"/> <span class="text-muted">(as the shop told us)</span></dd></t>
+                                        <t t-if="place.source == 'osm' and place.kind"><dt>Type</dt><dd t-out="place.kind"/></t>
+                                        <t t-if="place.cuisine"><dt>Serves</dt><dd t-out="place.cuisine"/></t>
+                                        <dt>Where</dt><dd><t t-if="place.address"><t t-out="place.address"/>, </t><a t-if="area_url" t-att-href="area_url" t-out="place.area"/><t t-else="" t-out="place.area or place.city"/><t t-if="place.area">, <t t-out="place.city"/></t> · <a t-att-href="maps_url" rel="noopener nofollow" target="_blank">Find it on Google Maps</a></dd>
+                                        <t t-if="place.opening_hours"><dt>Open</dt><dd><t t-out="place.opening_hours"/> <span class="text-muted" t-if="place.source == 'team'">(as the shop told us)</span><span class="text-muted" t-else="">(as listed on OpenStreetMap)</span></dd></t>
+                                        <t t-if="place.website and place.source == 'osm'"><dt>Website</dt><dd><a t-att-href="place.website" rel="noopener nofollow ugc" target="_blank">The shop's own website</a></dd></t>
                                         <t t-if="occasions"><dt>Good for</dt><dd><a t-foreach="occasions" t-as="occ" t-attf-href="/places?occasion=#{occ.code}" class="fz-pill me-1 mb-1" t-out="occ.name"/></dd></t>
                                     </dl>
                                 </div>
@@ -1784,18 +1878,18 @@
                                 <div class="fz-card">
                                     <h2 class="h5 mb-3">How ordering works</h2>
                                     <div class="fz-plan-feature"><i class="fa fa-check mt-1" style="color:#F69E22;" aria-hidden="true"/><span>Tell us what you want from <t t-out="place.name"/> and who it is for.</span></div>
-                                    <div class="fz-plan-feature"><i class="fa fa-check mt-1" style="color:#F69E22;" aria-hidden="true"/><span>The Faizy team confirms the price with you on WhatsApp before buying.</span></div>
+                                    <div class="fz-plan-feature"><i class="fa fa-check mt-1" style="color:#F69E22;" aria-hidden="true"/><span><t t-if="place.source == 'osm'">The Faizy team checks the shop and confirms the price with you on WhatsApp before buying.</t><t t-else="">The Faizy team confirms the price with you on WhatsApp before buying.</t></span></div>
                                     <div class="fz-plan-feature mb-0"><i class="fa fa-check mt-1" style="color:#F69E22;" aria-hidden="true"/><span>A Faizy buys it, delivers it in <t t-out="place.city"/>, and sends you the receipt and a photo.</span></div>
                                 </div>
                             </div>
                         </div>
 
                         <div t-if="nearby" class="mt-5">
-                            <h2 class="h4 mb-3">More in <t t-out="place.service_id.name"/></h2>
+                            <h2 class="h4 mb-3">More <t t-out="(category_label or 'places').lower()"/><t t-if="place.area"> in <t t-out="place.area"/></t></h2>
                             <div class="fz-places-grid">
                                 <a t-foreach="nearby" t-as="other" t-att-href="place_url(other)" class="fz-card fz-card--hover fz-place-card">
                                     <h3 class="h6 mb-1" t-out="other.name"/>
-                                    <p class="text-muted small mb-0"><t t-out="other.area or other.city"/><t t-if="other.speciality"> · <t t-out="other.speciality"/></t></p>
+                                    <p class="text-muted small mb-0"><t t-out="other.area or other.city"/><t t-if="other.speciality"> · <t t-out="other.speciality"/></t><t t-elif="other.kind"> · <t t-out="other.kind"/></t></p>
                                 </a>
                             </div>
                         </div>
@@ -1803,6 +1897,11 @@
                         <p class="small text-muted mt-5 mb-0">
                             <t t-out="place.name"/> is not a Faizy partner and has not endorsed Faizy. We buy there
                             like any customer. The shop's name belongs to its owner.
+                            <t t-if="place.source == 'osm'">
+                                This listing comes from
+                                <a href="https://www.openstreetmap.org/copyright" rel="noopener nofollow" target="_blank">© OpenStreetMap contributors</a>
+                                and has not been checked by Faizy, so details may be out of date
+                            </t>
                         </p>
                     </div>
                 </section>
