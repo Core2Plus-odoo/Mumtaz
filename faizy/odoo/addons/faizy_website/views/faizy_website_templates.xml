@@ -1043,18 +1043,35 @@
         <field name="active" eval="False"/>
     </record>
 
-    <!-- "Ask Faizy": shown only when a website assistant is configured. The
-         button costs nothing until pressed (decision 64). -->
+    <!-- "Ask Faizy": ready answers first (free), an AI conversation only when
+         the visitor asks for one (decisions 64 and 65). -->
     <template id="faizy_ask" inherit_id="website.layout" name="Faizy — Ask Faizy button">
         <xpath expr="//div[@id='wrapwrap']" position="after">
-            <div class="fz-ask" t-if="not no_footer and request.env['ir.config_parameter'].sudo().get_param('faizy.elevenlabs_web_agent_id')"
-                 data-limit="The Faizy assistant has reached today's limit. Please message the Faizy team on WhatsApp."
-                 data-unavailable="The Faizy assistant is not available right now. Please message the Faizy team on WhatsApp.">
-                <p class="fz-ask-note" hidden="hidden" role="status"/>
-                <a class="fz-ask-whatsapp" href="/whatsapp" rel="noopener">Open WhatsApp</a>
+            <div class="fz-ask" t-if="not no_footer and not request.env['ir.config_parameter'].sudo().get_param('faizy.ask_faizy_hidden')">
+                <section class="fz-ask-panel" hidden="hidden" aria-label="Ask Faizy">
+                    <header class="fz-ask-head">
+                        <strong>Ask Faizy</strong>
+                        <span class="fz-ask-head-tools">
+                            <button type="button" class="fz-ask-lang" aria-label="Change language">اردو</button>
+                            <button type="button" class="fz-ask-close" aria-label="Close"><i class="fa fa-times" aria-hidden="true"/></button>
+                        </span>
+                    </header>
+                    <div class="fz-ask-log" role="log" aria-live="polite"/>
+                    <div class="fz-ask-chips"/>
+                    <form class="fz-ask-form">
+                        <label class="visually-hidden" for="fz-ask-input">Type your question</label>
+                        <input id="fz-ask-input" class="fz-ask-input" type="text" maxlength="300" autocomplete="off" placeholder="Type your question"/>
+                        <button type="submit" class="fz-ask-send" aria-label="Send"><i class="fa fa-paper-plane" aria-hidden="true"/></button>
+                    </form>
+                    <footer class="fz-ask-foot">
+                        <button type="button" class="fz-ask-ai" data-ai="text" hidden="hidden"><i class="fa fa-comments-o" aria-hidden="true"/> Chat with AI</button>
+                        <button type="button" class="fz-ask-ai" data-ai="voice" hidden="hidden"><i class="fa fa-microphone" aria-hidden="true"/> Talk by voice</button>
+                        <a class="fz-ask-whatsapp" href="/whatsapp" rel="noopener"><i class="fa fa-whatsapp" aria-hidden="true"/> Open WhatsApp</a>
+                    </footer>
+                </section>
                 <button type="button" class="fz-ask-button">
-                    <i class="fa fa-microphone" aria-hidden="true"/> Ask Faizy
-                    <span class="fz-ask-sub">AI assistant · voice or text</span>
+                    <i class="fa fa-comments" aria-hidden="true"/> Ask Faizy
+                    <span class="fz-ask-sub">Quick answers · AI chat · voice</span>
                 </button>
             </div>
         </xpath>
