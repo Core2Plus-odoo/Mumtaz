@@ -1063,6 +1063,8 @@
                                 <li><a href="/">Home</a></li>
                                 <li><a href="/pricing">Plans</a></li>
                                 <li><a href="/start">Get started</a></li>
+                                <li><a href="/places">Karachi Favourites</a></li>
+                                <li><a href="/from">Living abroad</a></li>
                                 <li><a href="/join">Become a Faizy</a></li>
                                 <li><a href="/contactus">Contact us</a></li>
                                 <li><a href="/privacy">Privacy policy</a></li>
@@ -1766,6 +1768,7 @@
                             <button type="submit" class="btn btn-faizy btn-lg">Search</button>
                         </form>
                         <p class="fz-places-stat mt-3 mb-0" t-if="total"><strong t-out="'{:,}'.format(total)"/> places across Karachi</p>
+                        <p class="mt-2 mb-0"><a href="/from">Living abroad? See how Faizy works from your country</a></p>
                     </div>
                 </section>
 
@@ -1952,6 +1955,134 @@
                                 and has not been checked by Faizy, so details may be out of date
                             </t>
                         </p>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <template id="abroad_services" name="Faizy — What Faizy does, for the abroad pages">
+        <t t-set="accents" t-value="['#F69E22', '#7C5CFF', '#12B3A6', '#2E90FA', '#F0567A', '#12B76A']"/>
+        <div class="row g-3 g-lg-4">
+            <t t-foreach="service_categories" t-as="category">
+                <div class="col-12 col-sm-6 col-lg-4">
+                    <div class="fz-tile" t-attf-style="--fz-tile: #{accents[category_index % len(accents)]};">
+                        <div class="fz-tile-icon" t-out="category.icon"/>
+                        <h3 class="h5 mb-2" t-out="category.name"/>
+                        <p class="text-muted mb-2 small" t-if="category.tagline" t-out="category.tagline"/>
+                        <p class="small mb-0" t-out="', '.join(category.service_ids.filtered('active').mapped('name'))"/>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </template>
+
+    <template id="abroad" name="Faizy — For Pakistanis living abroad">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Look after your family in Karachi from abroad</t>
+            <t t-set="website_meta_description">Living abroad with family in Karachi? Tell Faizy what they need. A Faizy does it in person and sends you the receipt and a photo.</t>
+            <div id="wrap" class="faizy-page">
+                <section class="fz-hero" style="padding-bottom: clamp(2rem, 5vw, 3rem);">
+                    <div class="container position-relative">
+                        <p class="fz-eyebrow mb-2">For Pakistanis living abroad</p>
+                        <h1 class="fz-display mb-3" style="font-size: clamp(2rem, 5.5vw, 3.5rem);">Look after your family in Karachi, from wherever you live</h1>
+                        <p class="fz-hero-sub fz-lead mb-4" style="max-width: 46rem;">
+                            Tell Faizy what your family needs. A Faizy does it in person in Karachi
+                            and sends you the receipt and a photo.
+                        </p>
+                        <a t-if="whatsapp_url" t-att-href="whatsapp_url" rel="noopener" class="btn btn-faizy btn-lg me-2 mb-2">Message Faizy on WhatsApp</a>
+                        <a href="/start" class="btn btn-faizy-ghost btn-lg mb-2">Get started</a>
+                    </div>
+                </section>
+                <section class="fz-section fz-section--tight">
+                    <div class="container">
+                        <h2 class="fz-places-h mb-3">Where do you live?</h2>
+                        <div class="fz-cat-grid">
+                            <a t-foreach="countries" t-as="c" t-attf-href="/from/#{c['slug']}" class="fz-cat-tile">
+                                <span class="fz-cat-icon" aria-hidden="true"><i class="fa fa-globe"/></span>
+                                <span class="fz-cat-text">
+                                    <span class="fz-cat-name" t-out="c['name']"/>
+                                    <span class="fz-cat-count">Faizy from <t t-out="c['place']"/></span>
+                                </span>
+                            </a>
+                        </div>
+                        <p class="text-muted mt-3 mb-0">Somewhere else? Faizy works the same way from any country: <a href="/whatsapp" rel="noopener">message us on WhatsApp</a>.</p>
+
+                        <h2 class="fz-places-h mt-5 mb-3">What Faizy can do for your family</h2>
+                        <t t-call="faizy_website.abroad_services"/>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <template id="abroad_country" name="Faizy — From one country">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Send food, medicines and gifts to family in Karachi from <t t-out="country['place']"/></t>
+            <t t-set="website_meta_description">Living in <t t-out="country['place']"/> with family in Karachi? Tell Faizy what they need: medicines, groceries, food, gifts, visits. A Faizy does it in person and sends you the receipt and a photo.</t>
+            <div id="wrap" class="faizy-page">
+                <script t-foreach="ld_blocks" t-as="ld" type="application/ld+json" t-out="ld"/>
+                <section class="fz-hero" style="padding-bottom: clamp(2rem, 5vw, 3rem);">
+                    <div class="container position-relative">
+                        <p class="fz-eyebrow mb-2"><a href="/from" class="text-reset">Living abroad</a> · <t t-out="country['name']"/></p>
+                        <h1 class="fz-display mb-3" style="font-size: clamp(2rem, 5.5vw, 3.5rem);">Look after your family in Karachi from <t t-out="country['place']"/></h1>
+                        <p class="fz-hero-sub fz-lead mb-4" style="max-width: 46rem;">
+                            Tell Faizy what your family needs. A Faizy does it in person in Karachi
+                            and sends you the receipt and a photo.
+                        </p>
+                        <a t-if="whatsapp_url" t-att-href="whatsapp_url" rel="noopener" class="btn btn-faizy btn-lg me-2 mb-2">Message Faizy on WhatsApp</a>
+                        <a href="/start" class="btn btn-faizy-ghost btn-lg mb-2">Get started</a>
+                    </div>
+                </section>
+
+                <section class="fz-section fz-section--tight">
+                    <div class="container">
+                        <div class="row g-4">
+                            <div class="col-12 col-lg-7">
+                                <div class="fz-card fz-place-steps">
+                                    <h2 class="h5 mb-3">How it works from <t t-out="country['place']"/></h2>
+                                    <ol class="mb-0">
+                                        <li>Message Faizy on WhatsApp and say what your family needs and who it is for.</li>
+                                        <li>The Faizy team confirms the price with you on WhatsApp before anything is bought.</li>
+                                        <li>A Faizy does it in person in Karachi and sends you the receipt and a photo.</li>
+                                    </ol>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-5">
+                                <div class="fz-card fz-abroad-clock">
+                                    <h2 class="h5 mb-3"><i class="fa fa-clock-o me-1" aria-hidden="true"/> <t t-out="country['city']"/> and Karachi time</h2>
+                                    <p class="mb-2"><t t-out="country['city']"/> is <strong t-out="clock['difference']"/>.</p>
+                                    <p class="mb-2">The Faizy team messages customers between 10 am and 9 pm Karachi time. In <t t-out="country['city']"/> that is <strong><t t-out="clock['opens']"/> to <t t-out="clock['closes']"/></strong>.</p>
+                                    <p class="text-muted small mb-0">You can send your request at any hour.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h2 class="fz-places-h mt-5 mb-3">What Faizy can do for your family</h2>
+                        <t t-call="faizy_website.abroad_services"/>
+
+                        <div t-if="categories" class="mt-5">
+                            <h2 class="fz-places-h mb-1">Order from Karachi's shops</h2>
+                            <p class="text-muted mb-3"><t t-out="'{:,}'.format(place_total)"/> food spots, bakeries, pharmacies and shops in Karachi. Tell us what you want and from where.</p>
+                            <t t-call="faizy_website.places_types"/>
+                        </div>
+
+                        <div class="mt-5">
+                            <h2 class="fz-places-h mb-3">Questions from <t t-out="country['place']"/></h2>
+                            <div class="fz-faq">
+                                <details t-foreach="faq" t-as="qa" class="fz-faq-item">
+                                    <summary t-out="qa[0]"/>
+                                    <p class="mb-0" t-out="qa[1]"/>
+                                </details>
+                            </div>
+                        </div>
+
+                        <div class="mt-5">
+                            <h2 class="fz-places-sub mb-3">Faizy from other countries</h2>
+                            <div class="fz-places-filter">
+                                <a t-foreach="others" t-as="c" t-attf-href="/from/#{c['slug']}" class="fz-pill" t-out="c['name']"/>
+                            </div>
+                        </div>
                     </div>
                 </section>
             </div>

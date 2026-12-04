@@ -2780,6 +2780,15 @@ $fz2-deep:  #131a2e;
   .fz-cat-tile, .fz-place-go { transition: none; }
   .fz-cat-tile:hover { transform: none; }
 }
+.fz-faq { display: flex; flex-direction: column; gap: 0.6rem; max-width: 52rem; }
+.fz-faq-item {
+  background: #fffdfa; border: 1px solid rgba(30, 40, 66, 0.08); border-radius: 1rem; padding: 0.95rem 1.2rem;
+  summary { font-weight: 600; cursor: pointer; color: $fz-black; }
+  summary:focus-visible { outline: 2px solid $fz-orange; outline-offset: 4px; border-radius: 0.3rem; }
+  p { margin-top: 0.6rem; color: $fz-ink-600; }
+  &[open] { border-color: rgba(246, 158, 34, 0.45); }
+}
+.fz-abroad-clock .fa { color: $fz-orange; }
 .fz-place-photo { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 1.25rem; }
 .fz-place-facts {
   display: grid; grid-template-columns: minmax(6rem, auto) 1fr; gap: 0.6rem 1.2rem;

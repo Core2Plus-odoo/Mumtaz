@@ -1986,3 +1986,30 @@ Presentation only; no data, route or wording of the honesty notes changed.
   reduced-motion.
 
 faizy_website 19.0.1.41.3.
+
+## 63. Landing pages for Pakistanis living abroad (4 Dec 2026)
+
+Umer on search rankings: "We want to target expats", and chose all four country
+groups to start: Gulf, UK, USA and Canada, Australia and Europe.
+
+- `/from` (hub) and `/from/<country>` for: UAE, Saudi Arabia, Qatar, Kuwait, Oman,
+  Bahrain, UK, USA, Canada, Australia, Germany. All in the sitemap; linked from the
+  footer and from `/places`.
+- Each country page: how it works, the live service catalogue (categories and
+  services read from the ERP, not typed in), the Karachi place types with counts,
+  five questions and answers, links to the other countries.
+- **The one thing that differs by country is the clock, and it is computed.** The
+  time difference with Karachi and the team's messaging hours (10 am to 9 pm
+  Karachi time) are converted to the country's reference city on each request, so
+  they stay right across daylight-saving changes. The reference city is named.
+- The questions are also published as structured data (FAQPage, BreadcrumbList),
+  from the same list the page shows.
+- WhatsApp opens with "I live in <country> and want help for my family in Karachi."
+- Nothing is promised that is not offered: no prices, no currencies, no card
+  payment, no delivery times, no reviews, no customer numbers. The app is not
+  mentioned because it is not yet in the store.
+
+Not done here: Urdu versions; pages per need and country ("send mithai to Karachi
+from Dubai"), which should wait until these pages show which searches bring people.
+
+faizy_website 19.0.1.41.4.
