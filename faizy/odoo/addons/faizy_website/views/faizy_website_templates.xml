@@ -1749,7 +1749,7 @@
                             </p>
                             <div t-if="not results" class="fz-card mt-4">
                                 <h2 class="h5 mb-2">Nothing matches that yet</h2>
-                                <p class="text-muted mb-0">Try the area or the dish, or <a href="/whatsapp">tell us the shop on WhatsApp</a>. If it is in Karachi, we will check whether a Faizy can buy from it.</p>
+                                <p class="text-muted mb-0">Try the area or the dish, or <a t-att-href="ask_url or '/whatsapp'" rel="noopener">tell us the shop on WhatsApp</a>. If it is in Karachi, we will check whether a Faizy can buy from it.</p>
                             </div>
                             <div class="fz-places-grid mt-4" t-if="results">
                                 <t t-foreach="results" t-as="place" t-call="faizy_website.place_card"><t t-set="show_pick" t-value="has_osm"/></t>

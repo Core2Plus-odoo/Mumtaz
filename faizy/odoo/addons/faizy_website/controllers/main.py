@@ -158,6 +158,10 @@ class FaizyWebsite(http.Controller):
     # completed Faizy orders.
 
     PLACE_ORDER_OPENER = "Assalam o Alaikum! I would like to order from %s through Faizy."
+    PLACE_ASK_OPENER = (
+        "Assalam o Alaikum! I searched for \"%s\" on Faizy and did not find it. "
+        "Can Faizy get it in Karachi?"
+    )
     PLACES_PER_PAGE = 48
     PLACE_SCHEMA_TYPES = {
         "restaurant": "Restaurant", "bakery": "Bakery", "flowers": "Florist",
@@ -259,6 +263,9 @@ class FaizyWebsite(http.Controller):
             )
             values["fz_pager"] = self._places_pager(count, page, lambda n: "/places?%s" % "&".join(filter(None, [
                 q and "q=%s" % quote(values["q"]), chosen and "occasion=%s" % chosen.code, n > 1 and "page=%d" % n])))
+            # Nothing found: the WhatsApp link carries what they searched, so
+            # the team knows what to look for (UAT W02, 4 Dec 2026).
+            values["ask_url"] = values["q"] and self._whatsapp_url(self.PLACE_ASK_OPENER % values["q"])
             response = request.render("faizy_website.places", values)
             response.headers["X-Robots-Tag"] = "noindex, follow"
             return response

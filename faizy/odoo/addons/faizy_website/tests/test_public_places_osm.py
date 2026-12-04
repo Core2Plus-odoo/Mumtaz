@@ -61,6 +61,13 @@ class TestPublicPlacesOsm(HttpCase):
         self.assertIn("SYNTHETIC Map", page.text)
         self.assertIn("noindex", page.headers.get("X-Robots-Tag", ""))
 
+    def test_a_search_with_no_match_hands_the_search_to_whatsapp(self):
+        number = self.env["faizy.whatsapp.message"].sudo().contact_number()
+        text = self.url_open("/places?q=zzqqzz+halwa").text
+        self.assertIn("Nothing matches", text)
+        if number:
+            self.assertIn("zzqqzz", text.split("Nothing matches")[1].split("</div>")[0])
+
     def test_imported_place_page_says_where_it_comes_from_and_hides_the_phone(self):
         page = self.url_open(self.osm_url)
         self.assertEqual(page.status_code, 200)
