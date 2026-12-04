@@ -2090,3 +2090,44 @@ Sass compiler cannot evaluate `max()` with `env()`); it was caught only by openi
 the page. Style changes must be opened in a browser before release.
 
 faizy_website 19.0.1.41.5.
+
+## 65. Ask Faizy: ready answers first, typed AI chat second, voice only on request (4 Dec 2026)
+
+Umer tested the website assistant by voice and asked for a livelier voice, fuller
+answers and an emotional opening question; all three were changed on the ElevenLabs
+agent the same evening. He then asked whether Faizy could build its own LLM so the
+assistant "doesn't always use tokens".
+
+Measured on his 3-minute test: 1,623 credits, of which the language model was roughly
+10 to 15 percent. The voice (listening and speaking) is the cost, so a home-made
+model would save little. With about 46,000 credits left until 12 Dec, that is about
+28 such conversations, shared with the app assistant and video work. Agreed with him:
+ready answers plus text first.
+
+- **Ready answers, no AI.** Ask Faizy now opens Faizy's own chat panel. It greets,
+  asks who in Karachi the visitor most wants to look after (mother, father, whole
+  family), and answers common questions from a list built by the server from live
+  ERP data: what Faizy is, how it works, the full service list, cost, how to start,
+  cities, proof, shops, living abroad, talking to a person, and one answer per
+  active service. Typed questions are matched in the browser against English, Roman
+  Urdu and Urdu words. English and Urdu, switchable; typing in Urdu switches by
+  itself. Costs nothing per use.
+- **Typed AI chat** ("Chat with AI"): a second ElevenLabs agent,
+  "Faizy Website Assistant (text chat)" (`agent_8401m90tg9f7f44v7a0cxmse7wpp`), text
+  only, so no microphone prompt and no voice cost. Setting
+  `faizy.elevenlabs_web_text_agent_id`. Limits: 6 per visitor and 40 for all
+  visitors a day; 40 a day on the agent.
+- **Voice** ("Talk by voice"): the existing agent, now 3 per visitor and 10 for all
+  visitors a day; 10 a day on the agent.
+- The button no longer depends on an agent being configured (ready answers always
+  work). Setting `faizy.ask_faizy_hidden` hides it. Each AI button appears only when
+  its agent is configured.
+- Unmatched questions are not sent anywhere and not stored.
+
+Not done: a self-hosted open-source model. Possible later for typed chat, but slow on
+a server without a graphics card and weaker in Urdu; to be tested before any promise.
+
+Not verified: a typed AI conversation through the new text agent (needs production).
+The Urdu wording has not been reviewed by a native speaker.
+
+faizy_website 19.0.1.41.6.

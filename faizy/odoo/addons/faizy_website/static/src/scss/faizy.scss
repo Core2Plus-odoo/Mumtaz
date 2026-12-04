@@ -2807,7 +2807,7 @@ $fz2-deep:  #131a2e;
   right: unquote("max(1rem, env(safe-area-inset-right, 0px))");
   bottom: unquote("max(1rem, env(safe-area-inset-bottom, 0px))");
   display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;
-  max-width: 20rem; max-width: unquote("min(20rem, calc(100vw - 2rem))");
+  max-width: 22rem; max-width: unquote("min(22rem, calc(100vw - 2rem))");
 }
 .fz-ask-button {
   display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; justify-content: center;
@@ -2820,11 +2820,67 @@ $fz2-deep:  #131a2e;
   &.is-loading { opacity: 0.7; cursor: progress; }
 }
 .fz-ask-sub { flex-basis: 100%; font-size: 0.72rem; font-weight: 500; opacity: 0.8; }
-.fz-ask-note {
-  margin: 0; padding: 0.75rem 1rem; border-radius: 1rem; background: #fff; color: $fz-black;
-  border: 1px solid rgba(30, 40, 66, 0.12); box-shadow: 0 12px 28px -16px rgba(10, 10, 10, 0.35); font-size: 0.9rem;
+.fz-ask.is-open .fz-ask-button { display: none; }
+.fz-ask-panel {
+  display: flex; flex-direction: column; width: 22rem; max-width: 100%;
+  max-height: 34rem; max-height: unquote("min(34rem, calc(100vh - 2rem))");
+  background: #fff; color: $fz-black; border: 1px solid rgba(30, 40, 66, 0.12); border-radius: 1.25rem;
+  box-shadow: 0 24px 60px -24px rgba(10, 10, 10, 0.5); overflow: hidden;
+  &[hidden] { display: none; }
 }
-.fz-ask-whatsapp { display: none; font-weight: 600; font-size: 0.9rem; }
-.fz-ask.has-note .fz-ask-whatsapp { display: inline-block; }
+.fz-ask-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.75rem 1rem; background: $fz-black; color: #fff;
+}
+.fz-ask-head-tools { display: inline-flex; gap: 0.35rem; }
+.fz-ask-lang, .fz-ask-close {
+  border: 1px solid rgba(255, 255, 255, 0.3); background: transparent; color: #fff;
+  border-radius: 999px; padding: 0.15rem 0.7rem; font-size: 0.8rem; min-height: 2rem;
+  &:hover, &:focus-visible { background: rgba(255, 255, 255, 0.15); }
+}
+.fz-ask-log {
+  flex: 1 1 auto; min-height: 9rem; overflow-y: auto; padding: 0.9rem; background: $fz-cream-100;
+  display: flex; flex-direction: column; gap: 0.5rem;
+}
+.fz-ask-msg {
+  margin: 0; padding: 0.6rem 0.85rem; border-radius: 1rem; max-width: 92%; font-size: 0.92rem; line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.fz-ask-msg--bot { align-self: flex-start; background: #fff; border: 1px solid rgba(30, 40, 66, 0.08); }
+.fz-ask-msg--user { align-self: flex-end; background: $fz-orange-100; }
+.fz-ask-msg[dir="rtl"] { font-size: 1rem; line-height: 1.9; }
+.fz-ask-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.6rem 0.9rem 0; }
+.fz-ask-chip {
+  border: 1px solid rgba(30, 40, 66, 0.14); background: #fff; color: $fz-black; border-radius: 999px;
+  padding: 0.3rem 0.75rem; font-size: 0.82rem;
+  &:hover, &:focus-visible { border-color: $fz-orange; }
+}
+.fz-ask-form { display: flex; gap: 0.4rem; padding: 0.6rem 0.9rem; }
+.fz-ask-input {
+  flex: 1 1 auto; min-width: 0; border: 1px solid rgba(30, 40, 66, 0.18); border-radius: 999px;
+  padding: 0.5rem 0.9rem; font-size: 0.92rem;
+  &:focus-visible { outline: 2px solid $fz-orange; outline-offset: 1px; }
+}
+.fz-ask-send {
+  flex: 0 0 auto; width: 2.5rem; height: 2.5rem; border: 0; border-radius: 50%;
+  background: $fz-orange; color: $fz-black;
+  &:hover, &:focus-visible { background: $fz-orange-600; }
+}
+.fz-ask-foot {
+  display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0 0.9rem 0.8rem;
+  border-top: 1px solid rgba(30, 40, 66, 0.06); padding-top: 0.6rem;
+}
+.fz-ask-ai, .fz-ask-whatsapp {
+  display: inline-flex; align-items: center; gap: 0.35rem; border-radius: 999px; padding: 0.35rem 0.8rem;
+  font-size: 0.8rem; font-weight: 600; text-decoration: none; min-height: 2.1rem;
+  border: 1px solid rgba(30, 40, 66, 0.16); background: #fff; color: $fz-black;
+  &:hover, &:focus-visible { border-color: $fz-orange; color: $fz-black; }
+  &[hidden] { display: none; }
+  &:disabled { opacity: 0.6; cursor: progress; }
+}
+@media (max-width: 575.98px) {
+  .fz-ask.is-open { left: 0.75rem; right: 0.75rem; max-width: none; align-items: stretch; }
+  .fz-ask-panel { width: auto; }
+}
 @media (prefers-reduced-motion: reduce) { .fz-ask-button { transition: none; &:hover { transform: none; } } }
 @media print { .fz-ask { display: none; } }
