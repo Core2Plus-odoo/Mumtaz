@@ -2169,3 +2169,24 @@ Not stated, because not known: how long ElevenLabs keeps conversations. Not a le
 review; the wording should be checked by a lawyer before paid traffic is sent.
 
 faizy_website 19.0.1.42.1.
+
+## 70. Ask Faizy answers are short lines and lists (5 Dec 2026)
+
+Umer on the live panel: "too much complicated to read". The answer to "What can Faizy
+do?" was one paragraph naming all 37 services.
+
+- The services answer is now one line ("Faizy helps in 8 areas. Pick one.") with one
+  chip per area; a tap shows that area's services as a short list.
+- "How does it work?", "How do I start?" and each service answer are a short line
+  plus two or three numbered points.
+- A test fails if any ready answer's opening line grows past 330 characters.
+- The panel scrolls so a short answer is shown whole and the invitation to pick an
+  area stays in view.
+
+Area names come from the ERP and are in English in the Urdu panel too.
+
+Also that day, by setting and at Umer's choice: per-visitor limits raised to 15 AI
+chats and 6 voice calls in 24 hours (were 6 and 3). The caps for all visitors
+together (40 and 10) are unchanged.
+
+faizy_website 19.0.1.42.2.

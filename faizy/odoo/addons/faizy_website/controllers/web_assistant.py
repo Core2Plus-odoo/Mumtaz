@@ -90,8 +90,10 @@ class FaizyWebAssistant(http.Controller):
         """Questions the page can answer by itself. Every fact is read from the
         ERP or is one the website already states."""
         categories = env["faizy.service.category"].sudo().search([], order="sequence")
+        # Shown one area at a time: a single paragraph of 37 services was
+        # unreadable on a phone (decision §70).
         groups = [
-            "%s (%s)" % (c.name, ", ".join(c.service_ids.filtered("active").mapped("name")))
+            {"name": c.name, "items": c.service_ids.filtered("active").mapped("name")}
             for c in categories if c.service_ids.filtered("active")
         ]
         served, soon = self._cities(env)
@@ -113,17 +115,20 @@ class FaizyWebAssistant(http.Controller):
             {"id": "how", "chip": True,
              "q": {"en": "How does it work?", "ur": "یہ کیسے کام کرتا ہے؟"},
              "keys": ["how", "work", "process", "steps", "kaise", "kese", "tareeqa", "کیسے", "طریقہ"],
-             "a": {"en": "Three steps. One: message Faizy on WhatsApp and say what your family needs and who it is "
-                         "for. Two: the Faizy team confirms the price with you on WhatsApp before anything is bought. "
-                         "Three: a Faizy does it in person in %s and sends you the receipt and a photo." % city,
-                   "ur": "تین قدم۔ پہلا: واٹس ایپ پر فیضی کو بتائیں کہ گھر والوں کو کیا چاہیے اور کس کے لیے۔ دوسرا: فیضی "
-                         "ٹیم کچھ بھی خریدنے سے پہلے واٹس ایپ پر آپ سے قیمت کنفرم کرتی ہے۔ تیسرا: ایک فیضی %s میں خود جا "
-                         "کر کام کرتا ہے اور آپ کو رسید اور تصویر بھیجتا ہے۔" % city}},
+             "a": {"en": "Three steps:", "ur": "تین قدم:"},
+             "numbered": True,
+             "points": {"en": ["Tell Faizy on WhatsApp what your family needs.",
+                               "The team confirms the price with you first.",
+                               "A Faizy does it in %s and sends you the receipt and a photo." % city],
+                        "ur": ["واٹس ایپ پر فیضی کو بتائیں کہ گھر والوں کو کیا چاہیے۔",
+                               "ٹیم پہلے آپ سے قیمت کنفرم کرتی ہے۔",
+                               "ایک فیضی %s میں کام کر کے آپ کو رسید اور تصویر بھیجتا ہے۔" % city]}},
             {"id": "services", "chip": True,
              "q": {"en": "What can Faizy do?", "ur": "فیضی کیا کیا کر سکتا ہے؟"},
              "keys": ["services", "service", "what can", "kya kya", "kaam", "list", "خدمات", "کام", "سروس"],
-             "a": {"en": "Here is everything Faizy does today. %s." % ". ".join(groups),
-                   "ur": "فیضی آج یہ سب کام کرتا ہے۔ %s۔" % "۔ ".join(groups)}},
+             "a": {"en": "Faizy helps in %d areas. Pick one to see what is in it." % len(groups),
+                   "ur": "فیضی %d شعبوں میں مدد کرتا ہے۔ کوئی ایک چنیں۔" % len(groups)},
+             "groups": groups},
             {"id": "price", "chip": True,
              "q": {"en": "How much does it cost?", "ur": "کتنے پیسے لگتے ہیں؟"},
              "keys": ["price", "cost", "charges", "fee", "fees", "how much", "kitne", "kitna", "paisa", "paise",
@@ -135,10 +140,11 @@ class FaizyWebAssistant(http.Controller):
             {"id": "start", "chip": True,
              "q": {"en": "How do I start?", "ur": "میں کیسے شروع کروں؟"},
              "keys": ["start", "sign up", "signup", "register", "join", "account", "shuru", "شروع", "رجسٹر", "اکاؤنٹ"],
-             "a": {"en": "Two easy ways. Press the WhatsApp button at the top of this page and tell the Faizy team "
-                         "what your family needs. Or press Get started to sign up.",
-                   "ur": "دو آسان طریقے۔ اس صفحے کے اوپر واٹس ایپ کا بٹن دبائیں اور فیضی ٹیم کو بتائیں کہ گھر والوں کو "
-                         "کیا چاہیے۔ یا Get started دبا کر سائن اپ کریں۔"}},
+             "a": {"en": "Two easy ways:", "ur": "دو آسان طریقے:"},
+             "points": {"en": ["Press Open WhatsApp below and tell the team what your family needs.",
+                               "Or press Get started at the top to sign up."],
+                        "ur": ["نیچے Open WhatsApp دبائیں اور ٹیم کو بتائیں کہ گھر والوں کو کیا چاہیے۔",
+                               "یا اوپر Get started دبا کر سائن اپ کریں۔"]}},
             {"id": "city", "chip": False,
              "q": {"en": "Which cities?", "ur": "کن شہروں میں؟"},
              "keys": ["city", "cities", "where", "lahore", "islamabad", "karachi", "shehar", "شہر", "لاہور",
@@ -187,15 +193,17 @@ class FaizyWebAssistant(http.Controller):
             answers.append({
                 "id": "svc_%s" % service.code, "chip": False, "q": {"en": service.name, "ur": service.name},
                 "keys": words,
-                "a": {"en": ("Yes! Faizy can help with %s. Faizy arranges a verified expert and supervises the job. "
-                             if expert else "Yes! Faizy does %s. ") % service.name
-                            + "Message the Faizy team on WhatsApp with what you need and who it is for. They confirm "
-                              "the price with you first, then a Faizy gets it done in %s and sends you the receipt "
-                              "and a photo." % city,
-                      "ur": ("جی ہاں! فیضی %s میں مدد کرتا ہے۔ فیضی تصدیق شدہ ماہر کا انتظام کرتا ہے اور کام کی نگرانی کرتا ہے۔ "
-                             if expert else "جی ہاں! فیضی یہ کام کرتا ہے: %s۔ ") % service.name
-                            + "واٹس ایپ پر فیضی ٹیم کو بتائیں کہ کیا چاہیے اور کس کے لیے۔ وہ پہلے آپ سے قیمت کنفرم کرتے "
-                              "ہیں، پھر ایک فیضی %s میں کام کر کے آپ کو رسید اور تصویر بھیجتا ہے۔" % city},
+                "a": {"en": ("Yes! Faizy can help with %s. Faizy arranges a verified expert and supervises the job."
+                             if expert else "Yes! Faizy does %s.") % service.name,
+                      "ur": ("جی ہاں! فیضی %s میں مدد کرتا ہے۔ فیضی تصدیق شدہ ماہر کا انتظام کرتا ہے اور کام کی نگرانی کرتا ہے۔"
+                             if expert else "جی ہاں! فیضی یہ کام کرتا ہے: %s۔") % service.name},
+                "numbered": True,
+                "points": {"en": ["Tell the team on WhatsApp what you need and who it is for.",
+                                  "They confirm the price with you first.",
+                                  "A Faizy gets it done in %s and sends you the receipt and a photo." % city],
+                           "ur": ["واٹس ایپ پر ٹیم کو بتائیں کہ کیا چاہیے اور کس کے لیے۔",
+                                  "وہ پہلے آپ سے قیمت کنفرم کرتے ہیں۔",
+                                  "ایک فیضی %s میں کام کر کے آپ کو رسید اور تصویر بھیجتا ہے۔" % city]},
             })
         return answers
 

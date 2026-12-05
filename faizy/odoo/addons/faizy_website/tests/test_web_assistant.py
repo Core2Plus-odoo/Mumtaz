@@ -54,7 +54,12 @@ class TestWebAssistant(HttpCase):
         for key in ("what", "how", "services", "price", "start", "city", "proof", "shops", "abroad", "human"):
             self.assertTrue(by_id[key]["a"]["en"] and by_id[key]["a"]["ur"], key)
         service = self.env["faizy.service"].search([("active", "=", True), ("code", "=", "med")], limit=1)
-        self.assertIn(service.name, by_id["services"]["a"]["en"])
+        listed = [name for group in by_id["services"]["groups"] for name in group["items"]]
+        self.assertIn(service.name, listed)
+        self.assertLess(len(by_id["services"]["a"]["en"]), 80, "a short line, not a wall of text")
+        for entry in data["answers"]:
+            for text in entry["a"].values():
+                self.assertLess(len(text), 330, entry["id"])
         self.assertIn("dawai", by_id["svc_med"]["keys"])
         self.assertIn("verified expert", by_id["svc_repair"]["a"]["en"])
         self.assertEqual(sorted(data["modes"]), ["text", "voice"])
