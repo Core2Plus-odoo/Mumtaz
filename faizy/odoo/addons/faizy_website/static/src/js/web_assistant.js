@@ -15,7 +15,7 @@
                 father: "It is hard to be far when your father needs something done. Here is how Faizy can be there for him.",
                 family: "Looking after a whole household from far away is a lot to carry. Here is how Faizy can help.",
             },
-            more: "Ask me anything else, or pick a question.",
+            more: "Ask me anything else, or pick a question.", back: "Other questions",
             none: "I do not have a ready answer for that one. You can ask the Faizy AI assistant, or message the Faizy team on WhatsApp.",
             limit: "The Faizy AI assistant has reached today's limit. Please message the Faizy team on WhatsApp.",
             unavailable: "The Faizy AI assistant is not available right now. Please message the Faizy team on WhatsApp.",
@@ -28,7 +28,7 @@
                 father: "جب والد کو کوئی کام ہو اور آپ دور ہوں تو دل پریشان رہتا ہے۔ دیکھیں فیضی ان کے لیے کیا کر سکتا ہے۔",
                 family: "دور بیٹھ کر پورے گھر کی فکر کرنا آسان نہیں۔ دیکھیں فیضی کیسے مدد کر سکتا ہے۔",
             },
-            more: "کچھ اور پوچھیں، یا کوئی سوال چنیں۔",
+            more: "کچھ اور پوچھیں، یا کوئی سوال چنیں۔", back: "دوسرے سوال",
             none: "اس کا تیار جواب میرے پاس نہیں۔ آپ فیضی اے آئی اسسٹنٹ سے پوچھ سکتے ہیں، یا واٹس ایپ پر فیضی ٹیم کو پیغام بھیجیں۔",
             limit: "فیضی اے آئی اسسٹنٹ آج کی حد تک پہنچ گیا ہے۔ براہ کرم واٹس ایپ پر فیضی ٹیم کو پیغام بھیجیں۔",
             unavailable: "فیضی اے آئی اسسٹنٹ اس وقت دستیاب نہیں۔ براہ کرم واٹس ایپ پر فیضی ٹیم کو پیغام بھیجیں۔",
@@ -43,12 +43,22 @@
         return node;
     }
 
-    function bubble(box, who, text) {
+    // One short line, then at most a short list: never a wall of text.
+    function bubble(box, who, text, points, numbered, title) {
         var log = box.querySelector(".fz-ask-log");
-        var node = el("p", "fz-ask-msg fz-ask-msg--" + who, text);
-        if (/[؀-ۿ]/.test(text)) { node.setAttribute("dir", "rtl"); node.setAttribute("lang", "ur"); }
+        var node = el("div", "fz-ask-msg fz-ask-msg--" + who);
+        if (title) { node.appendChild(el("strong", "fz-ask-title", title)); }
+        if (text) { node.appendChild(el("span", "fz-ask-line", text)); }
+        if (points && points.length) {
+            var list = el(numbered ? "ol" : "ul", "fz-ask-list");
+            points.forEach(function (point) { list.appendChild(el("li", null, point)); });
+            node.appendChild(list);
+        }
+        if (/[؀-ۿ]/.test(text || (points || []).join(" "))) { node.setAttribute("dir", "rtl"); node.setAttribute("lang", "ur"); }
         log.appendChild(node);
-        log.scrollTop = log.scrollHeight;
+        // A short answer is shown whole; a long one from its first line.
+        log.scrollTop = node.offsetHeight < log.clientHeight
+            ? log.scrollHeight : Math.max(0, node.offsetTop - log.offsetTop - 8);
     }
 
     function chips(box, items) {
@@ -62,9 +72,29 @@
         });
     }
 
+    function reply(box, entry) {
+        bubble(box, "bot", entry.a[lang], entry.points && entry.points[lang], entry.numbered);
+        if (entry.groups) {
+            groupChips(box, entry);
+            // The chip rows just grew and pushed the invitation out of view.
+            var log = box.querySelector(".fz-ask-log");
+            log.scrollTop = log.scrollHeight;
+        }
+    }
+
     function answer(box, entry) {
         bubble(box, "user", entry.q[lang]);
-        bubble(box, "bot", entry.a[lang]);
+        reply(box, entry);
+    }
+
+    // The areas Faizy works in, one tap each, instead of one long list.
+    function groupChips(box, entry) {
+        chips(box, entry.groups.map(function (group) {
+            return { label: group.name, run: function () {
+                bubble(box, "user", group.name);
+                bubble(box, "bot", "", group.items, false, group.name);
+            } };
+        }).concat([{ label: TEXT[lang].back, run: function () { mainChips(box); } }]));
     }
 
     function mainChips(box) {
@@ -103,9 +133,7 @@
                 bubble(box, "user", TEXT[lang][who]);
                 bubble(box, "bot", TEXT[lang].feel[who]);
                 var services = data.answers.filter(function (a) { return a.id === "services"; })[0];
-                if (services) { bubble(box, "bot", services.a[lang]); }
-                bubble(box, "bot", TEXT[lang].more);
-                mainChips(box);
+                if (services) { reply(box, services); } else { mainChips(box); }
             } };
         }).concat([{ label: data.answers[0].q[lang], run: function () { answer(box, data.answers[0]); mainChips(box); } }]));
     }
