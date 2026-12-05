@@ -61,7 +61,9 @@ OSM_KINDS = {
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 # South, west, north, east: the built-up city. A setting, so it can be widened.
 KARACHI_BOX = "24.74,66.90,25.12,67.42"
-AREA_REACH_KM = 3.0
+# A place takes the name of the nearest mapped neighbourhood within this
+# distance. Karachi has about a thousand of them, so 1.5 km keeps the name true.
+AREA_REACH_KM = 1.5
 
 
 def _km(lat1, lon1, lat2, lon2):
@@ -110,7 +112,7 @@ class FaizyPlace(models.Model):
         ]
         return (
             "[out:json][timeout:170];(%s);out center tags;"
-            'node["place"~"^(suburb|neighbourhood|quarter)$"]["name"](%s);out tags;' % ("".join(parts), box)
+            'node["place"~"^(suburb|neighbourhood|quarter)$"]["name"](%s);out body;' % ("".join(parts), box)
         )
 
     @api.model
@@ -178,9 +180,10 @@ class FaizyPlace(models.Model):
         """
         elements = self._osm_fetch(city)
         areas = [
-            (e["tags"]["name:en"] if e["tags"].get("name:en") else e["tags"]["name"], e["lat"], e["lon"])
+            ((e["tags"].get("name:en") or e["tags"]["name"]).strip(), e["lat"], e["lon"])
             for e in elements
-            if e.get("type") == "node" and (e.get("tags") or {}).get("place") and "lat" in e
+            if e.get("type") == "node" and (e.get("tags") or {}).get("place")
+            and "lat" in e and "lon" in e and (e["tags"].get("name:en") or e["tags"].get("name") or "").strip()
         ]
         services = {s.code: s.id for s in self.env["faizy.service"].search([("code", "!=", False)])}
         everything = self.with_context(active_test=False).search([("city", "=", city)])
@@ -200,9 +203,15 @@ class FaizyPlace(models.Model):
                 if existing.source == "osm" and existing.active:
                     values.pop("osm_ref")
                     key = (values["name"].lower(), (values["area"] or "").lower())
-                    if key != (existing.name.strip().lower(), (existing.area or "").strip().lower()) and key in taken:
+                    old = (existing.name.strip().lower(), (existing.area or "").strip().lower())
+                    if key != old and key in taken:
                         values.pop("name")
                         values.pop("area")
+                    elif key != old:
+                        # Two branches of one shop can now land in the same
+                        # neighbourhood; the second keeps what it had.
+                        taken.discard(old)
+                        taken.add(key)
                     existing.write(values)
                     updated += 1
                 else:

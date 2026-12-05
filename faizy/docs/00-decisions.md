@@ -2170,6 +2170,26 @@ review; the wording should be checked by a lawyer before paid traffic is sent.
 
 faizy_website 19.0.1.42.1.
 
+## 68. Imported places get their neighbourhood (5 Dec 2026)
+
+Only about 1,000 of 10,623 imported places had an area, so the pages by area were
+thin. Cause, measured on production with a read-only query: the import asked
+OpenStreetMap for the neighbourhood centres with `out tags`, which returns no
+coordinates, so no place could be matched to its nearest one. Only places that
+carried an area tag themselves got one.
+
+- The centres are now asked for with coordinates (`out body`).
+- Reach is 1.5 km, down from 3 km. Karachi has 992 mapped suburbs, neighbourhoods
+  and quarters; at 1.5 km, 10,129 of 10,623 places get a name (498 areas, 344 with
+  three or more places). The name is the nearest mapped neighbourhood, an
+  approximation, not a surveyed boundary.
+- On a refresh, two branches of one shop that would land in the same neighbourhood
+  no longer collide: the second keeps the area it had.
+
+Takes effect when a manager runs the import again. Team places are untouched.
+
+faizy_core 19.0.1.40.1.
+
 ## 70. Ask Faizy answers are short lines and lists (5 Dec 2026)
 
 Umer on the live panel: "too much complicated to read". The answer to "What can Faizy
