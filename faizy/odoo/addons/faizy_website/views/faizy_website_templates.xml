@@ -745,7 +745,7 @@
                             prescriptions. This page says exactly what we hold, who
                             can see it, and how to make us delete it.
                         </p>
-                        <p class="fz-legal-updated mt-3 mb-0">Last updated 2 December 2026</p>
+                        <p class="fz-legal-updated mt-3 mb-0">Last updated 5 December 2026</p>
                     </div>
                 </section>
 
@@ -764,6 +764,7 @@
                                     <li><a href="#payments">Payments</a></li>
                                     <li><a href="#keep">How long we keep it</a></li>
                                     <li><a href="#app">The Faizy app</a></li>
+                                    <li><a href="#ask">Ask Faizy on this website</a></li>
                                     <li><a href="#rights">Your choices</a></li>
                                     <li><a href="#changes">Changes</a></li>
                                     <li><a href="#contact">Contacting us</a></li>
@@ -883,6 +884,12 @@
                                 and whether it was paid. When a provider is in place
                                 we will name it on this page.
                             </p>
+                            <p>
+                                If you pay for a plan from your own Easypaisa or bank
+                                app, we store the payment reference, the amount and the
+                                transaction ID you send us, so our team can match it to
+                                your payment. We do not see your account sign-in or PIN.
+                            </p>
 
                             <h2 id="keep">How long we keep it</h2>
                             <p class="fz-legal-plain">
@@ -963,6 +970,30 @@
                                 The app has no advertising and no tracking for advertising.
                                 Data travels encrypted (HTTPS) to our servers.
                             </p>
+
+                            <h2 id="ask">Ask Faizy on this website</h2>
+                            <p class="fz-legal-plain">
+                                The quick answers stay in your browser. A conversation
+                                with the AI assistant starts only when you press Chat
+                                with AI or Talk by voice.
+                            </p>
+                            <ul>
+                                <li><strong>Quick answers.</strong> The ready answers are matched in
+                                    your browser. What you type there is not sent to us and is not
+                                    stored.</li>
+                                <li><strong>Chat with AI and Talk by voice.</strong> These are
+                                    answered by an AI assistant, not a person. What you type or say
+                                    is processed by our provider, ElevenLabs, to understand and
+                                    answer you, and may be stored by them and reviewed by us to
+                                    improve the service. The microphone is used only during a voice
+                                    conversation you started.</li>
+                                <li><strong>You do not sign in.</strong> The assistant is not told who
+                                    you are and cannot see any account, family or request. Please do
+                                    not give it passwords, card numbers or ID numbers.</li>
+                                <li><strong>Daily limit.</strong> To keep the assistant fair for
+                                    everyone, we count how many AI conversations start from your
+                                    internet address each day. That count is deleted after a day.</li>
+                            </ul>
 
                             <h2 id="delete">Deleting your account</h2>
                             <p>

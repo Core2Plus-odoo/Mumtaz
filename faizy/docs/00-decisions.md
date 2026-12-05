@@ -2149,3 +2149,23 @@ Not verified until deployed: the override on the live widget. The Urdu notice wo
 has not been reviewed by a native speaker.
 
 faizy_website 19.0.1.41.7.
+
+## 67. Privacy policy: the website assistant and bank-transfer payments (5 Dec 2026)
+
+The website assistant went live on 4 Dec without a mention in the privacy policy.
+Added a section "Ask Faizy on this website", stating only what the code does:
+
+- Quick answers are matched in the browser; nothing typed there is sent or stored.
+- Chat with AI and Talk by voice are answered by an AI assistant through ElevenLabs,
+  which may store the conversation; we may review it to improve the service.
+- No sign-in: the assistant is not told who the visitor is and sees no account data.
+- The daily limit counts AI conversation starts per internet address; the count is
+  removed after a day (faizy.api.throttle autovacuum).
+
+Payments section: one paragraph for plan payment by Easypaisa or bank transfer (we
+store the reference, amount and the transaction ID the customer sends).
+
+Not stated, because not known: how long ElevenLabs keeps conversations. Not a legal
+review; the wording should be checked by a lawyer before paid traffic is sent.
+
+faizy_website 19.0.1.42.1.
