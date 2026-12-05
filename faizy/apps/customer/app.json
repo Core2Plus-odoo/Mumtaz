@@ -2,7 +2,7 @@
   "expo": {
     "name": "Faizy",
     "slug": "faizy-customer",
-    "version": "1.7.0",
+    "version": "1.7.1",
     "orientation": "portrait",
     "icon": "./assets/faizy-logo.png",
     "userInterfaceStyle": "light",

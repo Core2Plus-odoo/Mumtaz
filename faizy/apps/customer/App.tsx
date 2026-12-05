@@ -127,7 +127,6 @@ function Main() {
     return () => watch.remove();
   }, []);
   useEffect(() => { if (locked) unlock(); }, [locked, unlock]);
-  const [moveKey, setMoveKey] = useState(0);
   const [cities, setCities] = useState<string[]>(["Karachi"]);
   const [member, setMember] = useState<MemberForm>(emptyMember("Karachi"));
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -606,7 +605,6 @@ function Main() {
     if (permission.status !== "granted") throw new ApiError(0, "location");
     const here = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
     setDraft((current) => ({ ...current, pin: { lat: here.coords.latitude, lng: here.coords.longitude } }));
-    setMoveKey((k) => k + 1);
   });
 
   useEffect(() => { /* a saved session, if any, is tried once on start */
@@ -1042,12 +1040,13 @@ function Main() {
               <View style={[s.card, { gap: 10 }]}>
                 <View style={row}>
                   <Ionicons name="map-outline" size={20} color={color.navy} />
-                  <Text style={[s.label, align, s.flex]}>{t.pinTitle}</Text>
+                  <Text style={[s.label, align, s.flex]}>{t.whereTitle}</Text>
                   {validPin(draft.pin) && <Ionicons name="checkmark-circle" size={20} color={color.ok} />}
                 </View>
-                <Text style={[s.muted, align]}>{t.pinHint}</Text>
-                <PinPicker api={api} t={t} align={align} key={draft.city.trim().toLowerCase() || "none"} pin={draft.pin} city={draft.city} moveKey={moveKey}
-                  onChange={(pin) => setDraft((current) => ({ ...current, pin }))} />
+                {/* No map here: the map is only where a family member and their
+                    address are added. A request uses that saved pin, or the
+                    phone's own location when the customer is at the place. */}
+                <Text style={[s.muted, align]}>{validPin(draft.pin) ? t.wherePinSaved : t.wherePinNone}</Text>
                 <Btn label={t.useMyLocation} icon="locate-outline" onPress={useMyLocation} rtl={rtl} outline />
                 {draft.member && validPin(draft.pin) && (
                   <View style={[row, s.between]}>
