@@ -909,12 +909,12 @@ modules:
     disposition: relocate-candidate
     path: faizy/odoo/addons/faizy_core
     title: "Faizy Core"
-    version: "19.0.1.40.0"
+    version: "19.0.1.40.1"
     license: "LGPL-3"
     application: true
     depends_local: []
     depends_standard: ["base", "mail", "contacts", "product", "account", "l10n_pk", "crm"]
-    python_lines: 7626
+    python_lines: 7658
     test_files: 7
     access_csv: true
     note: "Faizy is a separate venture."
