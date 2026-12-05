@@ -62,6 +62,7 @@ function Talk({ api, t, lang, context, compact, where, onOpenScreen, onFillReque
 
   const start = async () => {
     setStarting(true);
+    setLines([]); // a new conversation starts with a clean transcript
     try {
       if (!(await microphoneAllowed())) { onError("mic"); return; }
       const { token } = await api.assistantToken();

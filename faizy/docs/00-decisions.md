@@ -2169,3 +2169,25 @@ Not stated, because not known: how long ElevenLabs keeps conversations. Not a le
 review; the wording should be checked by a lawyer before paid traffic is sent.
 
 faizy_website 19.0.1.42.1.
+
+## 69. App 1.7.1: no map on a new request; the speaking assistant stopped mid-sentence (5 Dec 2026)
+
+Umer's report from the phone (1.7.0): the assistant "breaks in between", and the map
+should appear only where a family member and their address are added.
+
+**Assistant.** The conversation log showed the cause: ElevenLabs ended the call with
+"Religion and Politics guardrail was triggered" when the assistant began the ordinary
+courtesy "Allah Ammi ko shifa de" after the customer said his mother was unwell. On
+all three agents (app, website voice, website text) that built-in filter is now off.
+Religion and politics as topics are still refused by the custom scope guardrail,
+which answers and carries on instead of ending the call; everyday courtesies, short
+prayers and sympathy are named there as allowed. Settings change, no app update
+needed. The app also clears the old transcript lines when a new conversation starts
+(the greeting was showing twice).
+
+**Map.** New Request no longer shows a map. It uses the family member's saved pin,
+or the phone's location through "Use my current location". The map stays on Add
+family member. It also stays on Saved places (a grave or property can only be marked
+on a map); to be confirmed with Umer.
+
+Not tested on a phone.
