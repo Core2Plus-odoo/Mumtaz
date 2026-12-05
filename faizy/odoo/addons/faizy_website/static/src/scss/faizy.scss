@@ -2846,6 +2846,9 @@ $fz2-deep:  #131a2e;
   margin: 0; padding: 0.6rem 0.85rem; border-radius: 1rem; max-width: 92%; font-size: 0.92rem; line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.fz-ask-title { display: block; font-weight: 700; margin-bottom: 0.2rem; }
+.fz-ask-line { display: block; }
+.fz-ask-list { margin: 0.3rem 0 0; padding-inline-start: 1.15rem; li { margin: 0.15rem 0; } }
 .fz-ask-msg--bot { align-self: flex-start; background: #fff; border: 1px solid rgba(30, 40, 66, 0.08); }
 .fz-ask-msg--user { align-self: flex-end; background: $fz-orange-100; }
 .fz-ask-msg[dir="rtl"] { font-size: 1rem; line-height: 1.9; }

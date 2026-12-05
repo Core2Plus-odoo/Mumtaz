@@ -105,3 +105,26 @@ class TestPlaceOsmFetch(TransactionCase):
         query = self.env["faizy.place"]._osm_query("1,2,3,4")
         for part in ('["shop"~"^(', "bakery", '["name"](1,2,3,4)', "out center tags", '"place"~"^(suburb'):
             self.assertIn(part, query)
+
+    def test_area_centres_are_asked_for_with_their_coordinates(self):
+        """Decision §68: "out tags" returns no coordinates, so no area could be matched."""
+        query = self.env["faizy.place"]._osm_query("1,2,3,4")
+        self.assertTrue(query.endswith('["name"](1,2,3,4);out body;'), query[-60:])
+
+    def test_two_branches_moving_into_one_area_do_not_collide(self):
+        Place = self.env["faizy.place"]
+        service = self.env["faizy.service"].search([("code", "=", "food_bakery")], limit=1)
+        common = {"name": "SYNTH Bakers", "city": "Karachi", "source": "osm", "service_id": service.id}
+        first = Place.create(dict(common, area="SYNTH Old One", osm_ref="node/1"))
+        second = Place.create(dict(common, area="SYNTH Old Two", osm_ref="node/5"))
+        with patch.object(type(Place), "_osm_fetch", lambda self, city: SAMPLE):
+            Place._osm_import("Karachi")
+        self.assertEqual(first.area, "SYNTH Clifton")
+        self.assertEqual(second.area, "SYNTH Old Two", "the second branch keeps what it had")
+
+    def test_a_centre_beyond_reach_gives_no_area(self):
+        Place = self.env["faizy.place"]
+        far = [dict(SAMPLE[0], lat=24.8400), SAMPLE[2]]  # about 3 km from the bakery
+        with patch.object(type(Place), "_osm_fetch", lambda self, city: far):
+            Place._osm_import("Karachi")
+        self.assertFalse(Place.search([("osm_ref", "=", "node/1")]).area)
