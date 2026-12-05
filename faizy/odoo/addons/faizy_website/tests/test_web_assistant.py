@@ -113,3 +113,9 @@ class TestWebAssistant(HttpCase):
     def test_only_json_posts_are_accepted(self):
         answer = self.url_open(START, data=json.dumps({}), headers={"Content-Type": "text/plain"})
         self.assertEqual(answer.status_code, 415)
+
+    def test_privacy_policy_covers_the_website_assistant(self):
+        page = self.url_open("/privacy").text
+        self.assertIn("Ask Faizy on this website", page)
+        self.assertIn("ElevenLabs", page)
+        self.assertIn("transaction ID", page)
