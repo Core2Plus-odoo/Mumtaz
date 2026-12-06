@@ -179,8 +179,10 @@
             widget.setAttribute("signed-url", result.body.signed_url);
             widget.setAttribute("dynamic-variables", JSON.stringify(result.body.variables || {}));
             widget.setAttribute("variant", "expanded");
-            // The AI conversation opens in the language the panel is in.
-            widget.setAttribute("override-language", lang === "ur" ? "ur" : "en");
+            // Typed chat opens in the panel's language. Voice always listens in
+            // Urdu mode: in English mode the visitor's Urdu speech was written
+            // out in Hindi script, and Urdu mode understands English too.
+            widget.setAttribute("override-language", mode === "voice" || lang === "ur" ? "ur" : "en");
             document.body.appendChild(widget);
             if (!widgetLoaded) {
                 var script = document.createElement("script");
