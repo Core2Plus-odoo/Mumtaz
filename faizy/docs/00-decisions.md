@@ -2232,3 +2232,26 @@ chats and 6 voice calls in 24 hours (were 6 and 3). The caps for all visitors
 together (40 and 10) are unchanged.
 
 faizy_website 19.0.1.42.2.
+
+## 71. Website voice assistant: echo, gender, Hindi script, long turns (6 Dec 2026)
+
+Umer's phone tests of "Talk by voice", with screenshots and a screen recording.
+
+- **It heard itself.** The phone speaker fed the assistant's voice back into the
+  microphone; the log showed 28 messages in 78 seconds, half of them its own words
+  counted as the visitor's. Settings: it no longer listens while it speaks
+  (interruptions off), waits longer for the end of a turn, background voice
+  filtering on. Cost: the visitor cannot cut in.
+- **"Sometimes male, sometimes female."** One male voice throughout, but nothing
+  told the assistant its gender, so its Urdu switched between masculine and
+  feminine forms. All three assistants now speak as a man; website voice stability
+  raised from 0.32 to 0.5.
+- **"No Hindi."** With the panel in English the voice session ran in English mode
+  and wrote the visitor's Urdu speech in Hindi script. Code: voice always starts in
+  Urdu mode, which also understands English; typed chat still follows the panel.
+  The voice prompt also names Hindi-only words to avoid.
+- **"You speak too much."** Because the visitor cannot interrupt, the voice prompt
+  now asks for two or three short sentences per turn; replies capped at 220 tokens.
+  This reverses the earlier "maximum information" instruction for voice only.
+
+Not confirmed by ear: Claude cannot hear audio. faizy_website 19.0.1.42.3.
