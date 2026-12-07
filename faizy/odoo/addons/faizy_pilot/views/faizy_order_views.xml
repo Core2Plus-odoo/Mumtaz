@@ -22,7 +22,7 @@
             </xpath>
             <xpath expr="//page[@name='completion']/group" position="after">
                 <group string="Evidence review" name="evidence_review">
-                    <field name="evidence_state" widget="badge"
+                    <field name="evidence_state" widget="badge" readonly="1"
                            decoration-success="evidence_state == 'approved'"
                            decoration-danger="evidence_state == 'rejected'"
                            decoration-warning="evidence_state == 'submitted'"/>
