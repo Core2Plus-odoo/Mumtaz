@@ -92,8 +92,15 @@ class FaizyOrder(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if _PROTECTED & set(vals):
-                raise AccessError(self.env._("Evidence review fields cannot be set directly."))
+            # The order form sends every field it shows when a record is first
+            # saved, so a brand-new order arrives carrying the untouched
+            # starting values (state "none", no reviewer). Those say nothing,
+            # so they are dropped; anything else is a client trying to set
+            # the review outcome and is refused.
+            for name in _PROTECTED & set(vals):
+                if vals[name] and vals[name] != "none":
+                    raise AccessError(self.env._("Evidence review fields cannot be set directly."))
+                del vals[name]
             if vals.get("proof_image") or vals.get("receipt_image"):
                 vals["evidence_state"] = "submitted"
         return super().create(vals_list)

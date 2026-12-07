@@ -104,6 +104,29 @@ class TestEvidenceGate(TransactionCase):
                 "title": "x", "partner_id": self.cust_a.partner_id.id, "service_id": self.service.id,
                 "city": "Karachi", "evidence_state": "approved"})
 
+    def test_a_new_order_saved_from_the_form_is_accepted(self):
+        # What the office form sends on first save: the untouched starting values.
+        order = self.env["faizy.order"].with_user(self.ops).create({
+            "title": "SYNTHETIC form order", "partner_id": self.cust_a.partner_id.id,
+            "service_id": self.service.id, "city": "Karachi",
+            "evidence_state": "none", "evidence_reviewer_id": False,
+            "evidence_reviewed_on": False, "evidence_exception_by": False})
+        self.assertEqual(order.evidence_state, "none")
+        self.assertFalse(order.evidence_reviewer_id)
+        # With a photo attached the state still comes from the server, not the form.
+        order = self.env["faizy.order"].with_user(self.ops).create({
+            "title": "SYNTHETIC form order 2", "partner_id": self.cust_a.partner_id.id,
+            "service_id": self.service.id, "city": "Karachi",
+            "evidence_state": "none", "proof_image": PNG})
+        self.assertEqual(order.evidence_state, "submitted")
+        for name, value in (("evidence_state", "submitted"), ("evidence_state", "rejected"),
+                            ("evidence_reviewer_id", self.ops.id),
+                            ("evidence_exception_by", self.ops.id)):
+            with self.assertRaises(AccessError):
+                self.env["faizy.order"].with_user(self.ops).create({
+                    "title": "x", "partner_id": self.cust_a.partner_id.id,
+                    "service_id": self.service.id, "city": "Karachi", name: value})
+
     def test_agent_cannot_approve(self):
         order = self._order(proof_image=PNG)
         with self.assertRaises(AccessError):
