@@ -32,6 +32,7 @@
                 <field name="partner_id"/>
                 <field name="kind"/>
                 <field name="name"/>
+                <field name="family_member_id" optional="show"/>
                 <field name="date" optional="hide"/>
             </list>
         </field>

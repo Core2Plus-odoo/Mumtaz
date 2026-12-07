@@ -745,7 +745,7 @@
                             prescriptions. This page says exactly what we hold, who
                             can see it, and how to make us delete it.
                         </p>
-                        <p class="fz-legal-updated mt-3 mb-0">Last updated 5 December 2026</p>
+                        <p class="fz-legal-updated mt-3 mb-0">Last updated 7 December 2026</p>
                     </div>
                 </section>
 
@@ -970,6 +970,25 @@
                                 The app has no advertising and no tracking for advertising.
                                 Data travels encrypted (HTTPS) to our servers.
                             </p>
+
+                            <h2 id="occasions">Special occasions and reminders</h2>
+                            <p class="fz-legal-plain">
+                                You can save occasions such as a birthday or an anniversary
+                                in the app. Saving them is optional.
+                            </p>
+                            <ul>
+                                <li><strong>What is saved.</strong> The name you give the occasion,
+                                    its kind, its day and month, and the family member it belongs
+                                    to if you choose one.</li>
+                                <li><strong>Who sees it.</strong> Everyone who signs in to your
+                                    family account, and the Faizy team.</li>
+                                <li><strong>Reminders.</strong> If you switch reminders on, they
+                                    are set on your own phone and shown by your phone. You can
+                                    switch them off in the app or in your phone settings, and
+                                    signing out clears them.</li>
+                                <li><strong>Removing.</strong> You can remove an occasion in the app
+                                    at any time.</li>
+                            </ul>
 
                             <h2 id="ask">Ask Faizy on this website</h2>
                             <p class="fz-legal-plain">

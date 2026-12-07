@@ -103,6 +103,65 @@ class TestAppAbout(HttpCase):
         self.assertEqual(status, 404)
         self.assertTrue(place.exists())
 
+    def _member(self, partner, name="SYNTHETIC Ammi"):
+        return self.env["faizy.family.member"].create(
+            {"partner_id": partner.id, "name": name, "relationship": "mother", "city": "Karachi"})
+
+    def test_an_occasion_can_belong_to_a_family_member(self):
+        member = self._member(self.cust.partner_id)
+        status, data = self._post(
+            "/api/care/about/dates", kind="birthday", date="2000-02-29", family_member_id=member.id)
+        self.assertEqual(status, 200, data)
+        row = data["date"]
+        self.assertEqual((row["name"], row["family_member"], row["can_remove"]), (member.name, member.name, True))
+        self.assertTrue(0 <= row["days_away"] <= 366)
+        gift = self.env.ref("faizy_core.service_gift")
+        self.assertEqual(row["arrange"], {"id": gift.id, "name": gift.name})
+        gift.active = False
+        self.assertIsNone(json.loads(self.url_open("/api/care/dates").text)["dates"][0]["arrange"])
+        gift.active = True
+        listed = json.loads(self.url_open("/api/care/dates").text)
+        self.assertEqual([d["id"] for d in listed["dates"]], [row["id"]])
+        self.assertEqual(listed["max"], 20)
+        # Somebody else's family member is refused, and nothing is saved.
+        stranger = self._member(self.other.partner_id, "SYNTHETIC Stranger")
+        status, data = self._post(
+            "/api/care/about/dates", kind="birthday", name="x", date="2000-05-01", family_member_id=stranger.id)
+        self.assertEqual((status, data["errors"]), (400, {"family_member_id": "invalid"}))
+        self.assertEqual(len(json.loads(self.url_open("/api/care/dates").text)["dates"]), 1)
+        # Removing the family member keeps the occasion, with its name.
+        member.unlink()
+        self.assertEqual(json.loads(self.url_open("/api/care/dates").text)["dates"][0]["family_member"], None)
+
+    def test_occasions_are_shared_by_the_family_and_nobody_else(self):
+        owner = self.cust.partner_id
+        status, mine = self._post("/api/care/about/dates", kind="anniversary", name="SYNTHETIC ours", date="2010-06-12")
+        self.assertEqual(status, 200, mine)
+        # A stranger sees nothing and cannot remove it.
+        self.authenticate("about.other@example.com", "about.other@example.com")
+        self.assertEqual(json.loads(self.url_open("/api/care/dates").text)["dates"], [])
+        status, _data = self._post("/api/care/about/dates/%s/delete" % mine["id"])
+        self.assertEqual(status, 404)
+        # Once that person is a login of the family, they see it but cannot remove it.
+        self.other.partner_id.faizy_household_id = owner
+        rows = json.loads(self.url_open("/api/care/dates").text)["dates"]
+        self.assertEqual([(d["id"], d["can_remove"]) for d in rows], [(mine["id"], False)])
+        status, data = self._post("/api/care/about/dates/%s/delete" % mine["id"])
+        self.assertEqual((status, data["error"]), (403, "date_not_yours"))
+        # They can add for the family's own member, and remove what they added.
+        member = self._member(owner)
+        status, theirs = self._post(
+            "/api/care/about/dates", kind="birthday", date="1990-01-05", family_member_id=member.id)
+        self.assertEqual(status, 200, theirs)
+        self.assertTrue(theirs["date"]["can_remove"])
+        # The owner sees both and may remove either.
+        self.authenticate("about.cust@example.com", "about.cust@example.com")
+        rows = json.loads(self.url_open("/api/care/dates").text)["dates"]
+        self.assertEqual({d["id"] for d in rows}, {mine["id"], theirs["id"]})
+        self.assertTrue(all(d["can_remove"] for d in rows))
+        status, _data = self._post("/api/care/about/dates/%s/delete" % theirs["id"])
+        self.assertEqual(status, 200)
+
     def test_home_shows_progress_and_the_grave_visit_service_exists(self):
         home = json.loads(self.url_open("/api/care/home").text)
         self.assertEqual(home["profile"], {"progress": 0, "rewarded": False, "reward_credits": 2})
