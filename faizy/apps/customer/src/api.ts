@@ -2,6 +2,7 @@
 // every call goes to the same JSON routes the web portal uses
 // (faizy_website/controllers/api.py). Auth is Odoo's session cookie.
 
+import type { Pending, Saved } from "./attach";
 import type { Occasion, OccasionKind } from "./occasions";
 import type { Places } from "./places";
 
@@ -34,6 +35,10 @@ export type OrderDetail = OrderSummary & {
   service: string; city: string | null; worker_name: string | null; description: string | null;
   proof_image_url: string | null; receipt_image_url: string | null; scheduled_date: string | null;
   latitude?: number | null; longitude?: number | null;
+  /** What the customer added to the request. Missing on an older server. */
+  attachments?: Saved[]; can_attach?: boolean;
+  /** True only while nobody has been given the job. */
+  can_cancel?: boolean;
 };
 export type Home = {
   partner: { id: number; name: string; first_name: string };
@@ -151,7 +156,30 @@ export function createApi(config: ApiConfig) {
     return data as T;
   }
 
+  /** Send one photo, voice note or file to a request the customer already sent. */
+  async function attach(orderId: number, item: Pending): Promise<Saved> {
+    const form = new FormData();
+    form.append("kind", item.kind);
+    // React Native sends a file from the phone when given its address like this.
+    form.append("file", { uri: item.uri, name: item.name, type: item.mime } as unknown as Blob);
+    let response: Response;
+    try {
+      response = await doFetch(base + "/api/care/orders/" + orderId + "/attachments", {
+        method: "POST", headers: { Accept: "application/json", "X-Faizy-App": "1" }, credentials: "include", body: form,
+      });
+    } catch {
+      throw new ApiError(0, "network");
+    }
+    let data: any = null;
+    try { data = JSON.parse(await response.text()); } catch { data = null; }
+    if (!response.ok || !data || !data.attachment) throw new ApiError(response.status, (data && data.error) || "server", (data && data.errors) || {});
+    return data.attachment as Saved;
+  }
+
   return {
+    attach,
+    cancelOrder: (id: number) =>
+      call<{ ok: true; credit_to_return: boolean; order: OrderDetail }>("/api/care/orders/" + id + "/cancel", {}),
     /** Emails a one-time code; sign-up needs it. Always answers ok, even for an email already on file. */
     signUpCode: (email: string) => call<{ ok: true }>("/api/care/signup/code", { email }),
     /** Emails a code to set a new password. Always answers ok, whoever the email belongs to. */

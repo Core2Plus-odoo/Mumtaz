@@ -163,6 +163,28 @@ class FaizyOrder(models.Model):
     cancellation_reason = fields.Text()
 
     # Hides the member's identity and notes from the assigned Faizy.
+    # What the customer sent with the request from the app: photos, one voice
+    # note, one file. Stored as ordinary attachments on the order (so they also
+    # show under the paperclip); `description` carries the marker and the kind.
+    REQUEST_ATTACHMENT_MARK = "faizy-request:"
+    request_attachment_ids = fields.Many2many(
+        "ir.attachment", string="From the customer", compute="_compute_request_attachments",
+        help="Photos, voice note and file the customer added to this request in the app.")
+    request_attachment_count = fields.Integer(compute="_compute_request_attachments")
+
+    def _request_attachments(self):
+        return self.env["ir.attachment"].sudo().search([
+            ("res_model", "=", "faizy.order"), ("res_id", "in", self.ids),
+            ("description", "=like", self.REQUEST_ATTACHMENT_MARK + "%"),
+        ], order="id")
+
+    def _compute_request_attachments(self):
+        found = self._request_attachments()
+        for order in self:
+            mine = found.filtered(lambda a, order=order: a.res_id == order.id)
+            order.request_attachment_ids = mine
+            order.request_attachment_count = len(mine)
+
     privacy_mode = fields.Boolean(
         string="Private",
         help="The Faizy sees the task and address but not the member's name, "
@@ -383,6 +405,41 @@ class FaizyOrder(models.Model):
         self._check_order_action_rights()
         self.write({"state": "cancelled"})
         self._notify_whatsapp("status_update")
+
+    def _customer_can_cancel(self):
+        """A customer may cancel only before anyone has been given the job."""
+        self.ensure_one()
+        return self.state == "pending" and not self.worker_id
+
+    def action_customer_cancel(self, reason=""):
+        """Cancel on the customer's own word, from the app. Called with sudo by
+        the app route after it has checked the order is theirs.
+
+        A Care Credit already used for this request is not moved by code: the
+        operations team is asked to return it, so the count never changes
+        without a person seeing it.
+        """
+        self.ensure_one()
+        if not self._customer_can_cancel():
+            raise UserError(self.env._("This request can no longer be cancelled from the app."))
+        note = self.env._("Cancelled by the customer in the app.")
+        if reason:
+            note = "%s %s" % (note, reason)
+        values = {"state": "cancelled", "cancellation_reason": note}
+        if self.is_recurring:
+            values["recurrence_next_date"] = False  # a cancelled schedule stops repeating
+        self.write(values)
+        self.message_post(body=note)
+        if self.consumed_activity:
+            # Everyone who is Operations, directly or through a higher role.
+            ops = self.env.ref("faizy_core.group_faizy_ops").sudo().all_user_ids.filtered(
+                lambda u: u.active and not u.share)[:1]
+            if ops:
+                self.activity_schedule(
+                    "mail.mail_activity_data_todo", user_id=ops.id,
+                    summary=self.env._("Return the Care Credit: customer cancelled before assignment"))
+        self._notify_whatsapp("status_update")
+        return bool(self.consumed_activity)
 
     def action_reset_to_pending(self):
         self._check_order_action_rights()

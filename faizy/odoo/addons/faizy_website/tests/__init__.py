@@ -12,6 +12,7 @@ from . import test_app_places
 from . import test_app_password
 from . import test_app_household
 from . import test_app_about
+from . import test_app_attachments
 from . import test_app_contact
 from . import test_app_geo
 from . import test_app_payment

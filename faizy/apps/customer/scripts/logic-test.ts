@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { assistantContext, FILLED_REPLY, resolveFill, showableLine } from "../src/assistantLogic.ts";
+import { addPending, clock, roomFor } from "../src/attach.ts";
 import { nameLabel, stateLabel } from "../src/catalog.ts";
 import { mapsLink, PAKISTAN, startFor, validPin } from "../src/geo.ts";
 import { errorText, strings } from "../src/i18n.ts";
@@ -242,4 +243,23 @@ test("the home screen mentions only an occasion within a week, soonest first", (
   assert.equal(soonest(list)?.id, 3);
   assert.equal(soonest([occ(1, "2000-06-12", 30)]), null);
   assert.equal(soonest([]), null);
+});
+
+test("a request takes at most five photos, one voice note and one file", () => {
+  const item = (kind: "photo" | "voice" | "file", n: number) => ({ key: kind + n, kind, uri: "file:///x", name: "x", mime: "x" });
+  let list = addPending([], [1, 2, 3, 4, 5, 6, 7].map((n) => item("photo", n)));
+  assert.equal(list.length, 5);
+  assert.equal(roomFor(list, "photo"), 0);
+  list = addPending(list, [item("voice", 1), item("voice", 2), item("file", 1), item("file", 2)]);
+  assert.deepEqual([roomFor(list, "voice"), roomFor(list, "file"), list.length], [0, 0, 7]);
+  assert.equal(clock(18), "0:18");
+  assert.equal(clock(125), "2:05");
+});
+
+test("every screen word exists in all three languages", () => {
+  const keys = Object.keys(strings.en);
+  for (const lang of ["ur", "ro"] as const) {
+    assert.deepEqual(Object.keys(strings[lang]).filter((k) => !keys.includes(k)), []);
+    assert.deepEqual(keys.filter((k) => !(k in strings[lang])), []);
+  }
 });
