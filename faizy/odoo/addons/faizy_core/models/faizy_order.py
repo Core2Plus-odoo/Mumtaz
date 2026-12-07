@@ -163,6 +163,28 @@ class FaizyOrder(models.Model):
     cancellation_reason = fields.Text()
 
     # Hides the member's identity and notes from the assigned Faizy.
+    # What the customer sent with the request from the app: photos, one voice
+    # note, one file. Stored as ordinary attachments on the order (so they also
+    # show under the paperclip); `description` carries the marker and the kind.
+    REQUEST_ATTACHMENT_MARK = "faizy-request:"
+    request_attachment_ids = fields.Many2many(
+        "ir.attachment", string="From the customer", compute="_compute_request_attachments",
+        help="Photos, voice note and file the customer added to this request in the app.")
+    request_attachment_count = fields.Integer(compute="_compute_request_attachments")
+
+    def _request_attachments(self):
+        return self.env["ir.attachment"].sudo().search([
+            ("res_model", "=", "faizy.order"), ("res_id", "in", self.ids),
+            ("description", "=like", self.REQUEST_ATTACHMENT_MARK + "%"),
+        ], order="id")
+
+    def _compute_request_attachments(self):
+        found = self._request_attachments()
+        for order in self:
+            mine = found.filtered(lambda a, order=order: a.res_id == order.id)
+            order.request_attachment_ids = mine
+            order.request_attachment_count = len(mine)
+
     privacy_mode = fields.Boolean(
         string="Private",
         help="The Faizy sees the task and address but not the member's name, "

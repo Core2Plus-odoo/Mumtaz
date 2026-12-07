@@ -15,6 +15,8 @@ import {
   Schedule, About, SavedPlace,
 } from "./src/api";
 import Assistant from "./src/Assistant";
+import Attach from "./src/Attach";
+import { Pending } from "./src/attach";
 import { assistantContext, resolveFill } from "./src/assistantLogic";
 import type { AssistantScreen, FillRequest } from "./src/assistantTypes";
 import Tour, { TourScreen } from "./src/Tour";
@@ -36,7 +38,7 @@ import { color, motion, radius, space, touch, type } from "./src/theme";
 
 type Screen =
   | "signin" | "signup" | "home" | "talk" | "new" | "review" | "sent" | "plan"
-  | "requests" | "detail" | "family" | "addFamily" | "profile" | "deleteAccount" | "places" | "schedules" | "forgot" | "about" | "occasions";
+  | "requests" | "detail" | "family" | "addFamily" | "profile" | "deleteAccount" | "places" | "schedules" | "forgot" | "about" | "occasions" | "myPlaces";
 
 const TOUR_KEY = "faizy_tour_seen";
 
@@ -67,10 +69,12 @@ type Draft = {
   service: Service | null; member: FamilyMember | null; city: string; description: string;
   urgent: boolean; requestId: string; pin: LatLng | null; savePin: boolean;
   place: Place | null; videoCall: boolean; date: string | null; repeat: "weekly" | "monthly" | null;
+  /** Photos, a voice note and a file chosen on the phone, sent after the request itself. */
+  attachments: Pending[];
 };
 
 const emptyDraft = (): Draft => ({
-  service: null, member: null, city: "", description: "", urgent: false, pin: null, savePin: true, place: null, videoCall: false, date: null, repeat: null,
+  service: null, member: null, city: "", description: "", urgent: false, pin: null, savePin: true, place: null, videoCall: false, date: null, repeat: null, attachments: [],
   requestId: Date.now().toString(36) + Math.random().toString(36).slice(2, 10),
 });
 
@@ -328,6 +332,7 @@ function Main() {
     let stale = false;
     (async () => {
       try {
+        api.requestOptions().then((options) => { if (!stale) setCategories(options.categories); }).catch(() => {});
         const loaded = (await api.dates()).dates;
         if (stale) return;
         setOccasions(loaded);
@@ -396,6 +401,7 @@ function Main() {
   });
 
   const openDetail = (id: number) => run(async () => {
+    setAdding([]);
     setDetail(await api.order(id));
     setScreen("detail");
   });
@@ -486,6 +492,7 @@ function Main() {
     });
   };
   const openAbout = () => run(async () => { takeAbout(await api.about()); setPlace(emptyPlace); setScreen("about"); });
+  const openMyPlaces = () => run(async () => { takeAbout(await api.about()); setPlace(emptyPlace); setScreen("myPlaces"); });
   const saveAbout = () => run(async () => {
     const saved = await api.saveAbout({
       ...(picks.country ? { country_code: picks.country } : {}),
@@ -663,9 +670,19 @@ function Main() {
   };
 
   // The only place a request is created, and only from the customer's tap.
+  const [sentNote, setSentNote] = useState("");
+  const [adding, setAdding] = useState<Pending[]>([]);
+  // More can be added to a request while it is open.
+  const addToDetail = () => run(async () => {
+    if (!detail || adding.length === 0) return;
+    for (const item of adding) await api.attach(detail.id, item);
+    setAdding([]);
+    setDetail(await api.order(detail.id));
+    setInfo(t.attachAdded);
+  });
   const send = () => run(async () => {
     if (!draft.service) return;
-    await api.createRequest({
+    const created = await api.createRequest({
       service_id: draft.service.id,
       family_member_id: draft.member ? draft.member.id : undefined,
       city: draft.city.trim(),
@@ -680,6 +697,13 @@ function Main() {
       ...(draft.date ? { scheduled_date: draft.date } : {}),
       ...(draft.repeat ? { repeat: draft.repeat } : {}),
     });
+    // The request is in. Attachments follow one by one; if one fails the
+    // request still stands, and the customer is told to add it from the request.
+    let failed = 0;
+    for (const item of draft.attachments) {
+      try { await api.attach(created.order.id, item); } catch { failed += 1; }
+    }
+    setSentNote(failed ? t.attachSomeFailed : "");
     setScreen("sent");
   });
 
@@ -717,7 +741,25 @@ function Main() {
   const align = { textAlign: rtl ? ("right" as const) : ("left" as const), writingDirection: rtl ? ("rtl" as const) : ("ltr" as const) };
   const row = [s.row, rtl && s.rowRtl];
   const nextOccasion = soonest(occasions);
-  const tabs = screen === "home" || screen === "requests" || screen === "family" || screen === "profile";
+  // Home shows the few services most people ask for; the rest are one tap away.
+  const homeTiles = useMemo(() => {
+    const wanted = ["Grocery & Daily", "Medicines & Pharmacy", "Bills & Utilities", "Eldercare Visits", "Gifts to Relatives"];
+    const picked = wanted.map((name) => allServices.find((x) => x.name === name)).filter((x): x is Service => Boolean(x));
+    return (picked.length >= 3 ? picked : allServices).slice(0, 5);
+  }, [allServices]);
+  const activeOrder = home?.recent_orders.find((o) => o.state !== "completed" && o.state !== "cancelled") ?? null;
+  // A new customer is walked through three steps before the full Home appears.
+  const startSteps = home ? [
+    { key: "family", done: home.family.length > 0, title: t.start1, sub: t.start1Sub, cta: t.start1Cta, go: () => openAddFamily() },
+    { key: "plan", done: !home.needs_plan, title: t.start2, sub: t.start2Sub, cta: t.start2Cta, go: () => openProfile() },
+    { key: "request", done: home.order_count > 0, title: t.start3, sub: t.start3Sub, cta: t.start3Cta, go: () => openNew() },
+  ] : [];
+  const firstTime = Boolean(home) && home!.order_count === 0 && startSteps.slice(0, 2).some((x) => !x.done);
+  const requestsTab = screen === "requests" || screen === "schedules";
+  const familyTab = screen === "family" || screen === "occasions" || screen === "myPlaces";
+  const reqSeg = screen === "schedules" ? "repeat" : "jobs";
+  const famSeg = screen === "occasions" ? "occasions" : screen === "myPlaces" ? "places" : "people";
+  const tabs = screen === "home" || requestsTab || familyTab || screen === "places" || screen === "profile";
   const top = insets.top;
   const categoryIndex = (service: Service | null) =>
     Math.max(0, categories.findIndex((c) => c.services.some((x) => x.id === service?.id)));
@@ -766,18 +808,23 @@ function Main() {
               <LangSwitch lang={lang} onChange={setLang} dark />
             </View>
             <View style={s.sheet}>
-              {screen === "signup" && (
+              {screen === "signup" && <Progress step={codeSent ? 2 : 1} of={2} label={codeSent ? t.signStep2 : t.signStep1} rtl={rtl} />}
+              {screen === "signup" && !codeSent && (
                 <>
                   <Field icon="person-outline" label={t.fullName} value={form.name} onChange={(name) => setForm({ ...form, name })} align={align} rtl={rtl} />
                   <PhoneInput label={t.whatsapp} dial={dial} onDial={setDial} value={form.phone} onChange={(phone) => setForm({ ...form, phone })} t={t} align={align} />
                 </>
               )}
-              <Field icon="mail-outline" label={t.email} value={form.email} onChange={(email) => setForm({ ...form, email })} keyboard="email-address" align={align} rtl={rtl} />
-              <Field icon="lock-closed-outline" label={t.password} value={form.password} onChange={(password) => setForm({ ...form, password })} secure align={align} rtl={rtl} hint={screen === "signup" ? t.passwordHint : undefined} />
+              {!(screen === "signup" && codeSent) && (
+                <>
+                  <Field icon="mail-outline" label={t.email} value={form.email} onChange={(email) => setForm({ ...form, email })} keyboard="email-address" align={align} rtl={rtl} />
+                  <Field icon="lock-closed-outline" label={t.password} value={form.password} onChange={(password) => setForm({ ...form, password })} secure align={align} rtl={rtl} hint={screen === "signup" ? t.passwordHint : undefined} />
+                </>
+              )}
               {screen === "signup" && codeSent && (
                 <>
-                  <Notice text={t.codeSent} icon="mail-unread-outline" rtl={rtl} />
-                  <Field icon="keypad-outline" label={t.code} value={form.code} onChange={(code) => setForm({ ...form, code })} keyboard="number-pad" align={align} rtl={rtl} />
+                  <Notice text={t.codeSentTo + " " + form.email.trim() + "\n" + t.codeSent + " " + t.codeSpam} icon="mail-unread-outline" rtl={rtl} soft />
+                  <Field icon="keypad-outline" label={t.code} value={form.code} onChange={(code) => setForm({ ...form, code: code.replace(/\D/g, "").slice(0, 6) })} keyboard="number-pad" align={align} rtl={rtl} />
                 </>
               )}
               <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />
@@ -785,7 +832,8 @@ function Main() {
               {screen === "signin" && <Btn label={t.signIn} onPress={signIn} busy={busy} rtl={rtl} />}
               {screen === "signup" && !codeSent && <Btn label={t.sendCode} icon="mail-outline" onPress={sendCode} busy={busy} rtl={rtl} />}
               {screen === "signup" && codeSent && <Btn label={t.createBtn} onPress={signUp} busy={busy} rtl={rtl} />}
-              {screen === "signup" && codeSent && <LinkBtn label={t.sendCode} onPress={sendCode} />}
+              {screen === "signup" && codeSent && <LinkBtn label={t.codeAgain} onPress={sendCode} />}
+              {screen === "signup" && codeSent && <LinkBtn label={t.codeChange} onPress={() => { setCodeSent(false); setForm({ ...form, code: "" }); }} small />}
               {screen === "signin" && <LinkBtn label={t.forgot} onPress={() => { setCodeSent(false); setForm({ ...form, password: "", code: "" }); go("forgot"); }} />}
               <LinkBtn label={screen === "signin" ? t.newHere : t.haveAccount} onPress={() => go(screen === "signin" ? "signup" : "signin")} />
             </View>
@@ -815,133 +863,114 @@ function Main() {
 
         {screen === "home" && home && (
           <>
-            <View style={[s.homeBar, { paddingTop: top + 14 }]}>
-              <View style={s.blobA} pointerEvents="none" />
-              <View style={s.blobB} pointerEvents="none" />
+            <View style={[s.brandBar, { paddingTop: top + 12 }]}>
               <View style={row}>
-                <View style={s.logoRingSmall}><Image source={logo} style={s.logoSmall} accessibilityLabel="Faizy logo" /></View>
-                <View style={s.flex}>
-                  <Text style={[s.heroHello, align]}>{greeting}</Text>
-                  <Text style={[s.heroName, align]} numberOfLines={1}>{home.partner.first_name}</Text>
-                </View>
+                <Image source={logo} style={s.brandLogo} accessibilityLabel="Faizy logo" />
+                <Text style={[s.brandTag, align, s.flex]} numberOfLines={2}>{t.tagline}</Text>
                 <View style={s.langMini}><LangSwitch lang={lang} onChange={setLang} dark mini /></View>
               </View>
+              <View style={row}>
+                <Image source={agentPhoto} style={s.brandAgent} accessibilityLabel={t.aiLabel} />
+                <View style={s.flex}>
+                  <Text style={[s.heroHello, align]} numberOfLines={1}>{greeting} {home.partner.first_name}</Text>
+                  <Text style={[s.brandLine, align]}>
+                    {firstTime ? t.welcomeLine : t.homeLine} <Text style={s.brandWord}>Faizy</Text>{firstTime ? "" : " " + t.haiNa}
+                  </Text>
+                </View>
+              </View>
+              {!firstTime && (
+                <>
+                  <Pressable ref={tourRef("talk")} collapsable={false} accessibilityRole="button" accessibilityLabel={t.talk} onPress={openTalk}
+                    style={({ pressed }) => [s.talkCta, rtl && s.rowRtl, pressed && s.pressed]}>
+                    <Ionicons name="mic" size={24} color={color.navy} />
+                    <Text style={s.talkCtaText}>{t.talk}</Text>
+                  </Pressable>
+                  <Text style={s.talkCtaSub}>{t.talkSub}</Text>
+                </>
+              )}
             </View>
             <View style={s.pad}>
-              <Pressable ref={tourRef("new")} collapsable={false} accessibilityRole="button" accessibilityLabel={t.newRequest} onPress={() => openNew()}
-                style={({ pressed }) => [s.heroCard, row, pressed && s.pressed]}>
-                <View style={s.flex}>
-                  <Text style={[s.heroCardTitle, align]}>{t.homeTitle}</Text>
-                  <View style={[s.heroCta, rtl && s.rowRtl]}>
-                    <Text style={s.heroCtaText}>{t.newRequest}</Text>
-                    <Ionicons name={rtl ? "arrow-back" : "arrow-forward"} size={16} color={color.white} />
-                  </View>
-                </View>
-                <View style={s.heroPlus}><Ionicons name="add" size={34} color={color.orange} /></View>
-              </Pressable>
-              <Field icon="search-outline" label="" placeholder={t.searchAll} value={homeQ} onChange={setHomeQ} align={align} rtl={rtl} />
-              {hits.length > 0 && (
-                <View style={s.listCard}>
-                  {hits.map((hit, i) => (
-                    <Row key={hit.kind + (hit.kind === "service" ? hit.service.id : hit.place.id)} first={i === 0} accent
-                      left={<IconCircle icon={hit.kind === "service" ? iconFor(hit.service.name) : "storefront-outline"} tint={tintFor(i)} size={36} />}
-                      title={hit.kind === "service" ? nameLabel(lang, hit.service.name) : hit.place.name}
-                      sub={hit.kind === "service" ? nameLabel(lang, hit.category) : [t.shop, hit.place.speciality, hit.place.area].filter(Boolean).join(" · ")}
-                      onPress={() => openNew(hit.kind === "service" ? { service: hit.service } : { place: hit.place, service: hit.service })}
-                      rtl={rtl} align={align} />
-                  ))}
-                </View>
-              )}
-              {!homeQ.trim() && tips.length > 0 && (
+              {firstTime && (
                 <>
-                  <Text style={[s.sectionLabel, align]}>{t.suggested}</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.tipRow, rtl && s.rowRtl]}>
-                    {tips.map((tip, i) => (
-                      <Pressable key={tip.key} accessibilityRole="button" accessibilityLabel={`${tip.kicker}: ${tip.title}`} onPress={tip.go}
-                        style={({ pressed }) => [s.tip, { backgroundColor: tintFor(i) }, pressed && s.pressed]}>
-                        <Ionicons name={tip.icon} size={22} color={inkFor(tintFor(i))} />
-                        <Text style={[s.tipKicker, { color: inkFor(tintFor(i)) }, align]} numberOfLines={2}>{tip.kicker}</Text>
-                        <Text style={[s.tipTitle, align]} numberOfLines={2}>{tip.title}</Text>
-                      </Pressable>
-                    ))}
-                  </ScrollView>
+                  <Text style={[s.muted, align]}>{t.startIntro}</Text>
+                  {startSteps.map((item, i) => {
+                    const current = startSteps.findIndex((x) => !x.done) === i;
+                    return (
+                      <View key={item.key} style={[s.card, { gap: space.lg }, current && s.cardCurrent]}>
+                        <View style={row}>
+                          <View style={[s.stepDot, (current || item.done) && s.stepDotOn]}>
+                            {item.done
+                              ? <Ionicons name="checkmark" size={18} color={color.white} />
+                              : <Text style={[s.stepDotText, current && { color: color.white }]}>{i + 1}</Text>}
+                          </View>
+                          <View style={s.flex}>
+                            <Text style={[s.cardTitle, align]}>{item.title}</Text>
+                            <Text style={[s.muted, align]}>{item.sub}</Text>
+                          </View>
+                        </View>
+                        {current && <Btn label={item.cta} icon="arrow-forward" onPress={item.go} rtl={rtl} />}
+                      </View>
+                    );
+                  })}
+                  <LinkBtn label={t.tourReplay} onPress={() => setTour(true)} />
                 </>
               )}
-              <Text style={[s.sectionLabel, align]}>{t.explore}</Text>
-              <View style={[s.duo, rtl && s.rowRtl]}>
-                <Pressable ref={tourRef("talk")} collapsable={false} accessibilityRole="button" accessibilityLabel={t.talk} onPress={openTalk}
-                  style={({ pressed }) => [s.duoTile, s.duoNavy, pressed && s.pressed]}>
-                  <View style={s.duoIcon}><Ionicons name="mic" size={22} color={color.navy} /></View>
-                  <Text style={[s.duoTitle, { color: color.white }, align]} numberOfLines={2}>{t.talk}</Text>
-                  <Text style={[s.duoSub, { color: color.onNavyMuted }, align]} numberOfLines={2}>{t.aiLabel}</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={t.places} onPress={() => openPlaces()}
-                  style={({ pressed }) => [s.duoTile, s.duoPeach, pressed && s.pressed]}>
-                  <View style={[s.duoIcon, { backgroundColor: color.white }]}><Ionicons name="storefront" size={22} color={color.orangeInk} /></View>
-                  <Text style={[s.duoTitle, align]} numberOfLines={2}>{t.places}</Text>
-                  <Text style={[s.duoSub, align]} numberOfLines={2}>{t.placesSub}</Text>
-                </Pressable>
-              </View>
-              <Notice text={error} rtl={rtl} />
-              <Text style={[s.sectionLabel, align]}>{t.atAGlance}</Text>
-              <View style={[s.card, s.stats, rtl && s.rowRtl]}>
-                <Stat value={String(home.open_count)} label={t.kpiOpen} onPress={openRequests} />
-                <View style={s.statLine} />
-                <Stat value={String(home.family.length)} label={t.family} onPress={openFamily} />
-                <View style={s.statLine} />
-                <Stat value={String(home.subscription ? home.subscription.activities_remaining : (home.free_activities ?? 0))}
-                  label={home.subscription ? t.activitiesLeft : t.freeLeft} onPress={openProfile} />
-              </View>
-              {home.recent_orders.length > 0 && (
+              {!firstTime && (
                 <>
-                  <View style={[row, s.between, { marginTop: 4 }]}>
-                    <Text style={[s.sectionLabel, align]}>{t.latest}</Text>
-                    <LinkBtn label={t.seeAll} onPress={openRequests} small />
-                  </View>
-                  {home.recent_orders.slice(0, 1).map((order) => (
-                    <OrderCard key={order.id} order={order} lang={lang} rtl={rtl} align={align} onPress={() => openDetail(order.id)} />
-                  ))}
-                </>
-              )}
-              {home.profile && home.profile.progress < 100 && (
-                <Pressable accessibilityRole="button" onPress={openAbout} style={[s.card, { gap: space.sm }]}>
-                  <View style={row}>
-                    <Ionicons name="sparkles-outline" size={20} color={color.orange} />
-                    <Text style={[s.cardTitle, align, s.flex]}>{t.aboutCard}</Text>
-                    <Text style={s.muted}>{home.profile.progress}%</Text>
-                  </View>
-                  {!home.profile.rewarded && home.profile.reward_credits > 0 && (
-                    <Text style={[s.muted, align]}>{t.aboutEarn + " " + home.profile.reward_credits}</Text>
+                  <Field icon="search-outline" label="" placeholder={t.searchAll} value={homeQ} onChange={setHomeQ} align={align} rtl={rtl} />
+                  {hits.length > 0 && (
+                    <View style={s.listCard}>
+                      {hits.map((hit, i) => (
+                        <Row key={hit.kind + (hit.kind === "service" ? hit.service.id : hit.place.id)} first={i === 0} accent
+                          left={<IconCircle icon={hit.kind === "service" ? iconFor(hit.service.name) : "storefront-outline"} tint={tintFor(i)} size={36} />}
+                          title={hit.kind === "service" ? nameLabel(lang, hit.service.name) : hit.place.name}
+                          sub={hit.kind === "service" ? nameLabel(lang, hit.category) : [t.shop, hit.place.speciality, hit.place.area].filter(Boolean).join(" · ")}
+                          onPress={() => openNew(hit.kind === "service" ? { service: hit.service } : { place: hit.place, service: hit.service })}
+                          rtl={rtl} align={align} />
+                      ))}
+                    </View>
                   )}
-                </Pressable>
+                  {!homeQ.trim() && (
+                    <>
+                      <Text style={[s.sectionLabel, align]}>{t.orChoose}</Text>
+                      <View ref={tourRef("new")} collapsable={false} style={[s.tileGrid, rtl && s.rowRtl]}>
+                        {homeTiles.map((service) => (
+                          <Pressable key={service.id} accessibilityRole="button" accessibilityLabel={nameLabel(lang, service.name)}
+                            onPress={() => openNew({ service })} style={({ pressed }) => [s.tile, pressed && s.pressed]}>
+                            <View style={s.tileIcon}><Ionicons name={iconFor(service.name)} size={20} color={color.navy} /></View>
+                            <Text style={s.tileText} numberOfLines={2}>{nameLabel(lang, service.name)}</Text>
+                          </Pressable>
+                        ))}
+                        <Pressable accessibilityRole="button" accessibilityLabel={t.allServices} onPress={() => openNew()}
+                          style={({ pressed }) => [s.tile, pressed && s.pressed]}>
+                          <View style={s.tileIcon}><Ionicons name="grid-outline" size={20} color={color.navy} /></View>
+                          <Text style={s.tileText} numberOfLines={2}>{t.allServices}</Text>
+                        </Pressable>
+                      </View>
+                    </>
+                  )}
+                  <Notice text={error} rtl={rtl} />
+                  {/* One card for the next thing that matters: a job under way, else an occasion coming up. */}
+                  {activeOrder ? (
+                    <>
+                      <Text style={[s.sectionLabel, align]}>{t.latest}</Text>
+                      <OrderCard order={activeOrder} lang={lang} rtl={rtl} align={align} onPress={() => openDetail(activeOrder.id)} />
+                    </>
+                  ) : nextOccasion ? (
+                    <Pressable accessibilityRole="button" onPress={openOccasions} style={({ pressed }) => [s.card, row, pressed && s.pressed]}>
+                      <IconCircle icon={occasionIcon(nextOccasion.kind)} tint={tintFor(2)} size={44} />
+                      <View style={s.flex}>
+                        <Text style={[s.rowSub, align]}>{t.occNext + " · " + whenLabel(t, nextOccasion.days_away)}</Text>
+                        <Text style={[s.cardTitle, align]} numberOfLines={1}>{nextOccasion.name}</Text>
+                        <Text style={[s.muted, align]} numberOfLines={1}>
+                          {t[("occ_" + nextOccasion.kind) as keyof typeof t] as string} · {dayLabel(t, nextOccasion.date)}
+                        </Text>
+                      </View>
+                      <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={color.muted} />
+                    </Pressable>
+                  ) : null}
+                </>
               )}
-              {nextOccasion && (
-                <Pressable accessibilityRole="button" onPress={openOccasions} style={({ pressed }) => [s.card, row, pressed && s.pressed]}>
-                  <IconCircle icon={occasionIcon(nextOccasion.kind)} tint={tintFor(2)} size={44} />
-                  <View style={s.flex}>
-                    <Text style={[s.rowSub, align]}>{t.occNext + " · " + whenLabel(t, nextOccasion.days_away)}</Text>
-                    <Text style={[s.cardTitle, align]} numberOfLines={1}>{nextOccasion.name}</Text>
-                    <Text style={[s.muted, align]} numberOfLines={1}>
-                      {t[("occ_" + nextOccasion.kind) as keyof typeof t] as string} · {dayLabel(t, nextOccasion.date)}
-                    </Text>
-                  </View>
-                  <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={color.muted} />
-                </Pressable>
-              )}
-              <View style={s.listCard}>
-                <Row first icon="calendar-outline" title={t.schedules} onPress={openSchedules} rtl={rtl} align={align} />
-                <Row icon="gift-outline" title={t.occTitle} onPress={openOccasions} rtl={rtl} align={align} />
-                <Row icon="person-circle-outline" title={t.aboutTitle} onPress={openAbout} rtl={rtl} align={align} />
-                <Row icon="play-circle-outline" title={t.tourReplay} onPress={() => setTour(true)} rtl={rtl} align={align} />
-                <Row icon="person-add-outline" title={t.addFamily} onPress={openAddFamily} rtl={rtl} align={align} />
-                <Row icon="logo-whatsapp" title={t.help} onPress={() => whatsapp(home.wa_new_task)} rtl={rtl} align={align} />
-              </View>
-              <View style={[s.soonRow, rtl && s.rowRtl]}>
-                <Text style={s.soonLabel}>{t.soonTitle}</Text>
-                <Tag icon="wallet-outline" text={t.wallet} soft />
-                <Tag icon="swap-horizontal-outline" text={t.remittance} soft />
-                <Tag icon="trending-up-outline" text={t.exchangeRates} soft />
-              </View>
             </View>
           </>
         )}
@@ -967,8 +996,10 @@ function Main() {
 
         {screen === "schedules" && (
           <>
-            <Header title={t.schedules} top={top} onBack={() => go("home")} rtl={rtl} align={align} />
+            <Header title={t.myRequests} top={top} rtl={rtl} align={align} />
             <View style={s.pad}>
+              <Seg rtl={rtl} value={reqSeg} onChange={(key) => (key === "repeat" ? openSchedules() : openRequests())}
+                items={[{ key: "jobs", label: t.segJobs }, { key: "repeat", label: t.segRepeat }]} />
               {schedules.length === 0 && <Empty icon="calendar-outline" text={t.schedulesEmpty} />}
               {schedules.map((item, i) => (
                 <Pressable key={item.id} accessibilityRole="button" onPress={() => openDetail(item.id)}
@@ -996,7 +1027,7 @@ function Main() {
           const shown = filterPlaces(places.groups, placeFilter);
           return (
             <>
-              <Header title={t.places} top={top} onBack={() => go("home")} rtl={rtl} align={align} />
+              <Header title={t.places} top={top} rtl={rtl} align={align} />
               <View style={s.pad}>
                 <Field icon="search-outline" label="" placeholder={t.placesSearch} value={placeFilter.q}
                   onChange={(q) => setPlaceFilter({ ...placeFilter, q })} align={align} rtl={rtl} />
@@ -1174,6 +1205,7 @@ function Main() {
                 </View>
               )}
               <Field icon="create-outline" label={draft.place ? t.whatFromHere : t.details} value={draft.description} onChange={(description) => setDraft({ ...draft, description })} multiline error={error && !draft.description.trim() ? t.err_required : undefined} align={align} rtl={rtl} />
+              <Attach items={draft.attachments} onChange={(attachments) => setDraft((current) => ({ ...current, attachments }))} t={t} rtl={rtl} align={align} />
               <View style={[s.card, { gap: 10 }]}>
                 <View style={row}>
                   <Ionicons name="calendar-outline" size={20} color={color.navy} />
@@ -1258,6 +1290,7 @@ function Main() {
             <View style={[s.pad, s.center, { paddingTop: 40 }]}>
               <View style={s.bigCheck}><Ionicons name="checkmark" size={56} color={color.white} /></View>
               <Text style={[s.h1, s.centerText]}>{t.sent}</Text>
+              <Notice text={sentNote} rtl={rtl} />
               <Btn label={t.myRequests} icon="list-outline" onPress={openRequests} busy={busy} rtl={rtl} />
               <LinkBtn label={t.home} onPress={loadHome} />
             </View>
@@ -1280,6 +1313,8 @@ function Main() {
           <>
             <Header title={t.myRequests} top={top} rtl={rtl} align={align} />
             <View style={s.pad}>
+              <Seg rtl={rtl} value={reqSeg} onChange={(key) => (key === "repeat" ? openSchedules() : openRequests())}
+                items={[{ key: "jobs", label: t.segJobs }, { key: "repeat", label: t.segRepeat }]} />
               <Notice text={error} rtl={rtl} />
               {orders.length === 0 && <Empty icon="file-tray-outline" text={t.noRequests} />}
               {orders.map((order) => (
@@ -1328,6 +1363,31 @@ function Main() {
               {detail.description && (
                 <View style={s.card}><Line icon="create-outline" label={t.details} value={detail.description} rtl={rtl} align={align} last /></View>
               )}
+              {(detail.attachments ?? []).length > 0 && (
+                <View style={[s.card, { gap: space.md }]}>
+                  <Text style={[s.section, align]}>{t.attachTitle}</Text>
+                  <View style={[s.wrap, rtl && s.rowRtl]}>
+                    {(detail.attachments ?? []).filter((a) => a.kind === "photo").map((a) => (
+                      <Image key={a.id} source={{ uri: API_BASE + a.url }} style={s.attachThumb} accessibilityLabel={a.name} />
+                    ))}
+                  </View>
+                  {(detail.attachments ?? []).filter((a) => a.kind !== "photo").map((a) => (
+                    <View key={a.id} style={row}>
+                      <Ionicons name={a.kind === "voice" ? "mic-outline" : "document-text-outline"} size={20} color={color.navy} />
+                      <Text style={[s.body16, align, s.flex]}>{a.kind === "voice" ? t.attachVoiceNote : a.name}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+              {detail.can_attach && (
+                <View style={[s.card, { gap: space.md }]}>
+                  <Text style={[s.section, align]}>{t.attachAdd}</Text>
+                  <Attach items={adding} onChange={setAdding} t={t} rtl={rtl} align={align} />
+                  {adding.length > 0 && <Btn label={t.attachAdd} icon="cloud-upload-outline" onPress={addToDetail} busy={busy} rtl={rtl} />}
+                  <Notice text={error} rtl={rtl} />
+                  <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />
+                </View>
+              )}
               <Evidence label={t.proof} uri={detail.proof_image_url} waiting={t.checking} rtl={rtl} align={align} />
               <Evidence label={t.receipt} uri={detail.receipt_image_url} waiting={t.checking} rtl={rtl} align={align} />
               <Btn label={t.help} icon="logo-whatsapp" onPress={() => whatsapp(home?.wa_new_task)} rtl={rtl} outline />
@@ -1339,10 +1399,10 @@ function Main() {
           <>
             <Header title={t.family} top={top} rtl={rtl} align={align} />
             <View style={s.pad}>
+              <Seg rtl={rtl} value={famSeg}
+                onChange={(key) => (key === "occasions" ? openOccasions() : key === "places" ? openMyPlaces() : openFamily())}
+                items={[{ key: "people", label: t.segPeople }, { key: "occasions", label: t.segOccasions }, { key: "places", label: t.segPlaces }]} />
               {home.family.length === 0 && <Empty icon="people-outline" text={t.noFamily} />}
-              <View style={s.listCard}>
-                <Row first icon="gift-outline" title={t.occTitle} onPress={openOccasions} rtl={rtl} align={align} />
-              </View>
               {home.household && !home.household.is_owner && (
                 <Notice text={t.familyOf + " " + home.household.owner_name} icon="people-outline" rtl={rtl} soft />
               )}
@@ -1456,23 +1516,8 @@ function Main() {
 
         {screen === "profile" && profile && (
           <>
-            <Header title={t.profile} top={top} rtl={rtl} align={align} />
+            <Header title={t.accountTab} top={top} rtl={rtl} align={align} />
             <View style={s.pad}>
-              <View style={[s.card, { gap: 10 }]}>
-                <Text style={[s.section, align]}>{t.language}</Text>
-                <LangSwitch lang={lang} onChange={setLang} />
-              </View>
-              <View style={[s.card, { gap: 8 }]}>
-                <View style={[row, s.between]}>
-                  <View style={[row, s.flex]}>
-                    <Ionicons name="finger-print-outline" size={22} color={color.navy} />
-                    <Text style={[s.section, align, s.flex]}>{t.appLock}</Text>
-                  </View>
-                  <Switch value={lockOn} onValueChange={toggleLock} accessibilityLabel={t.appLock}
-                    trackColor={{ true: color.orange, false: color.line }} thumbColor={color.white} />
-                </View>
-                <Text style={[s.muted, align]}>{t.appLockHint}</Text>
-              </View>
               <View style={[s.card, { gap: 6 }]}>
                 <Text style={[s.section, align]}>{t.yourPlan}</Text>
                 {profile.subscription ? (
@@ -1602,8 +1647,32 @@ function Main() {
                   <Btn label={t.addNumber} icon="add" onPress={addPhone} busy={busy} rtl={rtl} outline />
                 </View>
               )}
+              <View style={[s.card, { gap: 10 }]}>
+                <Text style={[s.section, align]}>{t.language}</Text>
+                <LangSwitch lang={lang} onChange={setLang} />
+              </View>
+              <View style={[s.card, { gap: 8 }]}>
+                <View style={[row, s.between]}>
+                  <View style={[row, s.flex]}>
+                    <Ionicons name="finger-print-outline" size={22} color={color.navy} />
+                    <Text style={[s.section, align, s.flex]}>{t.appLock}</Text>
+                  </View>
+                  <Switch value={lockOn} onValueChange={toggleLock} accessibilityLabel={t.appLock}
+                    trackColor={{ true: color.orange, false: color.line }} thumbColor={color.white} />
+                </View>
+                <Text style={[s.muted, align]}>{t.appLockHint}</Text>
+              </View>
+              <View style={s.listCard}>
+                <Row first icon="person-circle-outline" title={t.aboutTitle} onPress={openAbout} rtl={rtl} align={align} />
+                <Row icon="play-circle-outline" title={t.tourReplay} onPress={() => setTour(true)} rtl={rtl} align={align} />
+                <Row icon="logo-whatsapp" title={t.help} onPress={() => whatsapp(home?.wa_new_task ?? null)} rtl={rtl} align={align} />
+              </View>
               <Btn label={t.signOut} icon="log-out-outline" onPress={signOut} rtl={rtl} outline />
               <LinkBtn label={t.deleteAccount} onPress={() => { setDeletePassword(""); go("deleteAccount"); }} small />
+              <View style={s.brandFoot}>
+                <Image source={logo} style={s.brandFootLogo} accessibilityLabel="Faizy logo" />
+                <Text style={s.muted}>{t.tagline}</Text>
+              </View>
             </View>
           </>
         )}
@@ -1668,37 +1737,6 @@ function Main() {
                   ))}
                 </View>
               )}
-              <View style={[s.card, { gap: space.md }]}>
-                <Text style={[s.section, align]}>{t.myPlaces}</Text>
-                <Text style={[s.muted, align]}>{t.myPlacesHint}</Text>
-                {about.places.map((saved) => (
-                  <View key={saved.id} style={row}>
-                    <Ionicons name={saved.latitude != null ? "location" : "location-outline"} size={20} color={color.navy} />
-                    <View style={s.flex}>
-                      <Text style={[s.cardTitle, align]}>{saved.name}</Text>
-                      <Text style={[s.muted, align]}>{[t[("kind_" + saved.kind) as keyof typeof t] as string, saved.locality, saved.city].filter(Boolean).join(" · ")}</Text>
-                    </View>
-                    <LinkBtn small label={t.removeSaved} onPress={() => removePlace(saved.id)} />
-                  </View>
-                ))}
-                {!place.open && <Btn outline label={t.addPlace} icon="add" onPress={() => setPlace({ ...emptyPlace, open: true })} rtl={rtl} />}
-                {place.open && (
-                  <View style={{ gap: space.md }}>
-                    <View style={[s.wrap, rtl && s.rowRtl]}>
-                      {(["grave", "property", "home", "other"] as const).map((kind) => (
-                        <Chip key={kind} label={t[("kind_" + kind) as keyof typeof t] as string} on={place.kind === kind} onPress={() => setPlace({ ...place, kind })} />
-                      ))}
-                    </View>
-                    <Field icon="bookmark-outline" label={t.placeName} value={place.name} onChange={(name) => setPlace({ ...place, name })} align={align} rtl={rtl} />
-                    <Field icon="navigate-outline" label={t.placeLocality} value={place.locality} onChange={(locality) => setPlace({ ...place, locality })} align={align} rtl={rtl} />
-                    <Field icon="create-outline" label={t.placeNotes} value={place.notes} onChange={(notes) => setPlace({ ...place, notes })} multiline align={align} rtl={rtl} />
-                    <Text style={[s.label, align]}>{t.pinTitle}</Text>
-                    <PinPicker api={api} t={t} align={align} key="saved-place" pin={place.pin} city="Karachi" moveKey={0}
-                      onChange={(pin) => setPlace((current) => ({ ...current, pin }))} />
-                    <Btn label={t.savePlace} icon="checkmark" onPress={savePlace} busy={busy} rtl={rtl} />
-                  </View>
-                )}
-              </View>
               <Notice text={error} rtl={rtl} />
               <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />
             </View>
@@ -1707,8 +1745,11 @@ function Main() {
 
         {screen === "occasions" && home && (
           <>
-            <Header title={t.occTitle} top={top} onBack={() => go("home")} rtl={rtl} align={align} />
+            <Header title={t.family} top={top} rtl={rtl} align={align} />
             <View style={s.pad}>
+              <Seg rtl={rtl} value={famSeg}
+                onChange={(key) => (key === "occasions" ? openOccasions() : key === "places" ? openMyPlaces() : openFamily())}
+                items={[{ key: "people", label: t.segPeople }, { key: "occasions", label: t.segOccasions }, { key: "places", label: t.segPlaces }]} />
               <Text style={[s.muted, align]}>{t.occIntro}</Text>
               <View style={[s.card, { gap: space.sm }]}>
                 <View style={[s.between, rtl && s.rowRtl]}>
@@ -1786,6 +1827,50 @@ function Main() {
           </>
         )}
 
+        {screen === "myPlaces" && home && about && (
+          <>
+            <Header title={t.family} top={top} rtl={rtl} align={align} />
+            <View style={s.pad}>
+              <Seg rtl={rtl} value={famSeg}
+                onChange={(key) => (key === "occasions" ? openOccasions() : key === "places" ? openMyPlaces() : openFamily())}
+                items={[{ key: "people", label: t.segPeople }, { key: "occasions", label: t.segOccasions }, { key: "places", label: t.segPlaces }]} />
+              <View style={[s.card, { gap: space.md }]}>
+                <Text style={[s.section, align]}>{t.myPlaces}</Text>
+                <Text style={[s.muted, align]}>{t.myPlacesHint}</Text>
+                {about.places.map((saved) => (
+                  <View key={saved.id} style={row}>
+                    <Ionicons name={saved.latitude != null ? "location" : "location-outline"} size={20} color={color.navy} />
+                    <View style={s.flex}>
+                      <Text style={[s.cardTitle, align]}>{saved.name}</Text>
+                      <Text style={[s.muted, align]}>{[t[("kind_" + saved.kind) as keyof typeof t] as string, saved.locality, saved.city].filter(Boolean).join(" · ")}</Text>
+                    </View>
+                    <LinkBtn small label={t.removeSaved} onPress={() => removePlace(saved.id)} />
+                  </View>
+                ))}
+                {!place.open && <Btn outline label={t.addPlace} icon="add" onPress={() => setPlace({ ...emptyPlace, open: true })} rtl={rtl} />}
+                {place.open && (
+                  <View style={{ gap: space.md }}>
+                    <View style={[s.wrap, rtl && s.rowRtl]}>
+                      {(["grave", "property", "home", "other"] as const).map((kind) => (
+                        <Chip key={kind} label={t[("kind_" + kind) as keyof typeof t] as string} on={place.kind === kind} onPress={() => setPlace({ ...place, kind })} />
+                      ))}
+                    </View>
+                    <Field icon="bookmark-outline" label={t.placeName} value={place.name} onChange={(name) => setPlace({ ...place, name })} align={align} rtl={rtl} />
+                    <Field icon="navigate-outline" label={t.placeLocality} value={place.locality} onChange={(locality) => setPlace({ ...place, locality })} align={align} rtl={rtl} />
+                    <Field icon="create-outline" label={t.placeNotes} value={place.notes} onChange={(notes) => setPlace({ ...place, notes })} multiline align={align} rtl={rtl} />
+                    <Text style={[s.label, align]}>{t.pinTitle}</Text>
+                    <PinPicker api={api} t={t} align={align} key="saved-place" pin={place.pin} city="Karachi" moveKey={0}
+                      onChange={(pin) => setPlace((current) => ({ ...current, pin }))} />
+                    <Btn label={t.savePlace} icon="checkmark" onPress={savePlace} busy={busy} rtl={rtl} />
+                  </View>
+                )}
+              </View>
+              <Notice text={error} rtl={rtl} />
+              <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />
+            </View>
+          </>
+        )}
+
         {screen === "deleteAccount" && (
           <>
             <Header title={t.deleteTitle} top={top} onBack={openProfile} rtl={rtl} align={align} />
@@ -1822,9 +1907,10 @@ function Main() {
       {tabs && (
         <View style={[s.tabs, rtl && s.rowRtl, { paddingBottom: insets.bottom }]}>
           <Tab icon="home" label={t.home} on={screen === "home"} onPress={loadHome} />
-          <Tab icon="list" label={t.requests} on={screen === "requests"} onPress={openRequests} tour="tab_requests" />
-          <Tab icon="people" label={t.family} on={screen === "family"} onPress={openFamily} tour="tab_family" />
-          <Tab icon="person-circle" label={t.profile} on={screen === "profile"} onPress={openProfile} tour="tab_profile" />
+          <Tab icon="list" label={t.requests} on={requestsTab} onPress={openRequests} tour="tab_requests" />
+          <Tab icon="people" label={t.family} on={familyTab} onPress={openFamily} tour="tab_family" />
+          <Tab icon="storefront" label={t.shopsTab} on={screen === "places"} onPress={() => openPlaces()} />
+          <Tab icon="person-circle" label={t.accountTab} on={screen === "profile"} onPress={openProfile} tour="tab_profile" />
         </View>
       )}
     </View>
@@ -1996,6 +2082,20 @@ function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPres
   );
 }
 
+/** Two or three views of one tab, side by side. */
+function Seg({ items, value, onChange, rtl }: { items: { key: string; label: string }[]; value: string; onChange: (key: string) => void; rtl: boolean }) {
+  return (
+    <View style={[s.tabSeg, rtl && s.rowRtl]} accessibilityRole="tablist">
+      {items.map((item) => (
+        <Pressable key={item.key} accessibilityRole="tab" accessibilityState={{ selected: item.key === value }}
+          onPress={() => { if (item.key !== value) onChange(item.key); }} style={[s.tabSegItem, item.key === value && s.tabSegItemOn]}>
+          <Text style={[s.tabSegText, item.key === value && s.tabSegTextOn]} numberOfLines={1}>{item.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 function Tab({ icon, label, on, onPress, tour }: { icon: IconName; label: string; on: boolean; onPress: () => void; tour?: string }) {
   return (
     <Pressable ref={tour ? tourRef(tour) : undefined} collapsable={false} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} style={s.tab}>
@@ -2158,6 +2258,32 @@ const shadow = {
 };
 
 const s = StyleSheet.create({
+  // Home, version 2: the brand first. Navy and white lead; orange is the one main action.
+  brandBar: { backgroundColor: color.navy, paddingHorizontal: 20, paddingBottom: 22, gap: 16, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
+  brandLogo: { width: 40, height: 40 },
+  brandTag: { fontSize: type.caption, fontFamily: "Poppins_400Regular", color: color.onNavyMuted },
+  brandAgent: { width: 76, height: 76, borderRadius: 38, borderWidth: 3, borderColor: color.orange, backgroundColor: color.white },
+  brandLine: { fontSize: type.title, lineHeight: 27, fontFamily: "Poppins_700Bold", color: color.white },
+  brandWord: { color: color.orange },
+  talkCta: { minHeight: 60, borderRadius: 18, backgroundColor: color.orange, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
+  talkCtaText: { fontSize: 17, fontFamily: "Poppins_700Bold", color: color.navy },
+  talkCtaSub: { fontSize: type.caption, fontFamily: "Poppins_400Regular", color: color.onNavyMuted, textAlign: "center", marginTop: -8 },
+  tileGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  tile: { width: "31%", flexGrow: 1, minHeight: 98, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, backgroundColor: color.white, alignItems: "center", justifyContent: "center", gap: 8, padding: 8 },
+  tileIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: color.navySoft, alignItems: "center", justifyContent: "center" },
+  tileText: { fontSize: type.caption, lineHeight: 15, fontFamily: "Poppins_600SemiBold", color: color.navy, textAlign: "center" },
+  cardCurrent: { borderWidth: 2, borderColor: color.navy },
+  stepDot: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.navySoft, alignItems: "center", justifyContent: "center" },
+  stepDotOn: { backgroundColor: color.navy },
+  stepDotText: { fontSize: type.input, fontFamily: "Poppins_700Bold", color: color.navy },
+  attachThumb: { width: 84, height: 84, borderRadius: radius.md, backgroundColor: color.navySoft },
+  brandFoot: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
+  brandFootLogo: { width: 32, height: 32 },
+  tabSeg: { flexDirection: "row", backgroundColor: color.navySoft, borderRadius: 14, padding: 4 },
+  tabSegItem: { flex: 1, minHeight: touch, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  tabSegItemOn: { backgroundColor: color.white },
+  tabSegText: { fontSize: type.body, fontFamily: "Poppins_500Medium", color: color.muted, textAlign: "center" },
+  tabSegTextOn: { fontFamily: "Poppins_600SemiBold", color: color.navy },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
   chipOn: { backgroundColor: color.navy, borderColor: color.navy },
   chipText: { fontSize: type.body, fontFamily: "Poppins_500Medium", color: color.navy },

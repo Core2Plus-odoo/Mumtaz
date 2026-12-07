@@ -6,6 +6,7 @@ import requests
 from odoo import SUPERUSER_ID, fields, http
 from odoo.exceptions import AccessDenied, AccessError, MissingError
 from odoo.http import request
+from odoo.tools.mimetypes import guess_mimetype
 
 from .main import whatsapp_url
 from .portal import (
@@ -121,6 +122,28 @@ def _order_summary(order):
     }
 
 
+# What a customer may add to a request, and how much of it.
+ATTACH_KINDS = {
+    # kind: (how many per request, largest size in bytes, accepted content types)
+    "photo": (5, 6 * 1024 * 1024, {"image/jpeg", "image/png", "image/webp"}),
+    "voice": (1, 3 * 1024 * 1024, {
+        "audio/mp4", "video/mp4", "audio/x-m4a", "audio/aac", "audio/mpeg", "audio/3gpp", "video/3gpp",
+        "audio/ogg", "audio/webm", "video/webm", "audio/x-wav", "audio/wav"}),
+    "file": (1, 10 * 1024 * 1024, {"application/pdf"}),
+}
+
+
+def _attachment_row(order, attachment):
+    mark = order.REQUEST_ATTACHMENT_MARK
+    return {
+        "id": attachment.id,
+        "kind": (attachment.description or "")[len(mark):] or "file",
+        "name": attachment.name,
+        "size": attachment.file_size,
+        "url": "/api/care/orders/%s/attachments/%s" % (order.id, attachment.id),
+    }
+
+
 def _order_detail(order):
     """Everything the web order-detail page shows, and nothing it doesn't.
 
@@ -156,6 +179,8 @@ def _order_detail(order):
         "service_fee": order.service_fee,
         "platform_fee": order.platform_fee,
         "privacy_mode": order.privacy_mode,
+        "attachments": [_attachment_row(order, a) for a in order.sudo()._request_attachments()],
+        "can_attach": order.state not in ("completed", "cancelled"),
         "scheduled_date": (
             order.scheduled_date.isoformat() if order.scheduled_date else None
         ),
@@ -825,6 +850,108 @@ class FaizyCareAPI(FaizyCustomerPortal):
             return request.make_json_response({"error": "not_found"}, status=404)
 
         return request.make_json_response(_order_detail(order))
+
+    # ── Photos, a voice note and a file on a request ─────────────────────
+    #
+    # The app sends the request first, then each attachment to it. An upload
+    # is a multipart form, which another website could also post on the
+    # customer's cookie; the X-Faizy-App header cannot be sent cross-site
+    # without a CORS preflight, which this server never grants.
+
+    def _own_order(self, order_id):
+        order = request.env["faizy.order"].browse(order_id)
+        try:
+            order.check_access("read")
+            order.read(["name"])  # forces the record rule to run
+        except (AccessError, MissingError):
+            return None
+        return order
+
+    @http.route(
+        ["/api/care/orders/<int:order_id>/attachments"],
+        type="http", auth="user", website=True, methods=["POST"], csrf=False,
+    )
+    def api_care_order_attach(self, order_id, kind="", **kw):
+        env = request.env
+        if request.httprequest.headers.get("X-Faizy-App") != "1":
+            return request.make_json_response({"ok": False, "error": "bad_request"}, status=400)
+        if not env["faizy.api.throttle"].sudo().allow("order_attach", str(env.user.id), 30, 60):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        order = self._own_order(order_id)
+        if not order:
+            return request.make_json_response({"ok": False, "error": "not_found"}, status=404)
+        if order.state in ("completed", "cancelled"):
+            return request.make_json_response({"ok": False, "error": "request_closed"}, status=400)
+        if kind not in ATTACH_KINDS:
+            return request.make_json_response({"ok": False, "errors": {"kind": "invalid"}}, status=400)
+        most, largest, accepted = ATTACH_KINDS[kind]
+        upload = request.httprequest.files.get("file")
+        if not upload:
+            return request.make_json_response({"ok": False, "errors": {"file": "required"}}, status=400)
+        data = upload.read(largest + 1)
+        if not data:
+            return request.make_json_response({"ok": False, "errors": {"file": "required"}}, status=400)
+        if len(data) > largest:
+            return request.make_json_response({"ok": False, "error": "attachment_too_big"}, status=400)
+        # The type is read from the file itself, never from what the phone claims.
+        mimetype = guess_mimetype(data)
+        if mimetype not in accepted:
+            return request.make_json_response({"ok": False, "error": "attachment_type"}, status=400)
+        mark = order.REQUEST_ATTACHMENT_MARK
+        have = order.sudo()._request_attachments().filtered(lambda a: a.description == mark + kind)
+        if len(have) >= most:
+            return request.make_json_response({"ok": False, "error": "attachments_full"}, status=400)
+        extension = {
+            "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf",
+        }.get(mimetype) or (upload.filename or "").rsplit(".", 1)[-1].lower()[:5] or "m4a"
+        if not re.fullmatch(r"[a-z0-9]{2,5}", extension):
+            extension = "m4a"
+        label = {"photo": "Photo", "voice": "Voice note", "file": "File"}[kind]
+        attachment = env["ir.attachment"].sudo().create({
+            "name": "%s %s.%s" % (label, len(have) + 1, extension),
+            "raw": data, "mimetype": mimetype, "description": mark + kind,
+            "res_model": "faizy.order", "res_id": order.id,
+        })
+        return request.make_json_response({"ok": True, "attachment": _attachment_row(order, attachment)})
+
+    def _own_attachment(self, order_id, attachment_id):
+        order = self._own_order(order_id)
+        if not order:
+            return None, None
+        attachment = order.sudo()._request_attachments().filtered(lambda a: a.id == attachment_id)
+        return order, attachment
+
+    @http.route(
+        ["/api/care/orders/<int:order_id>/attachments/<int:attachment_id>"],
+        type="http", auth="user", website=True, methods=["GET"], csrf=False,
+    )
+    def api_care_order_attachment(self, order_id, attachment_id, **kw):
+        _order, attachment = self._own_attachment(order_id, attachment_id)
+        if not attachment:
+            return request.not_found()
+        stream = request.env["ir.binary"].sudo()._get_stream_from(attachment)
+        # A file is always downloaded, never opened in the page it came from.
+        response = stream.get_response(
+            as_attachment=attachment.mimetype == "application/pdf", max_age=0)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    @http.route(
+        ["/api/care/orders/<int:order_id>/attachments/<int:attachment_id>/delete"],
+        type="http", auth="user", website=True, methods=["POST"], csrf=False,
+    )
+    def api_care_order_attachment_delete(self, order_id, attachment_id, **kw):
+        refused = _not_json()
+        if refused:
+            return refused
+        order, attachment = self._own_attachment(order_id, attachment_id)
+        if not attachment:
+            return request.make_json_response({"ok": False, "error": "not_found"}, status=404)
+        if order.state != "pending":
+            # Once a helper has the job, what they were given stays on record.
+            return request.make_json_response({"ok": False, "error": "request_closed"}, status=400)
+        attachment.unlink()
+        return request.make_json_response({"ok": True})
 
     # ── Speaking assistant ───────────────────────────────────────────────
     #

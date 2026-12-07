@@ -2351,3 +2351,53 @@ Limits to know:
 
 faizy_core 19.0.1.41.0, faizy_website 19.0.1.43.0, app 1.8.0 (versionCode 13).
 Not tested on a real phone: the reminder itself can only be seen on a device.
+
+
+## 75. App 2.0: one brand, five tabs, and photos and voice notes on a request (8 Dec 2026)
+
+Umer: "revisit the app design and navigation, make it super easy and
+understandable", "I want to make it as a brand" (answered: the app should feel
+like Faizy), "when customer requests, he can add image, voice etc", and "I just
+want user onboarding process very smooth and convenient". Mock screens were
+shown and approved first.
+
+App (version 2.0.0, versionCode 14):
+- Five tabs: Home, Requests, Family, Shops, Account. Nothing was removed; things
+  moved to where people look for them. Requests holds jobs and repeating
+  schedules; Family holds people, occasions and saved places; Account holds the
+  plan, payments, profile, language, app lock, tour and WhatsApp help.
+- Home leads with the brand: the real logo and tagline, the approved Faizy agent
+  photo, "Faizy Hai Na!", and Talk to Faizy as the one orange action. Six
+  service tiles follow, then one card for the next thing that matters (a job
+  under way, else an occasion within a week). Orange is spent once per screen.
+- A new customer sees three steps instead of tiles: add a family member, choose
+  a plan, send the first request. It becomes the normal Home once the first two
+  are done or a request exists.
+- Sign-up is two steps: details, then a screen with only the code. The code
+  field takes six digits; "send again" and "change my details" are separate.
+- A request can carry up to 5 photos, 1 voice note (2 minutes) and 1 PDF. They
+  are chosen on the last step and uploaded after the request is created, so a
+  failed upload never loses the request. More can be added from the request
+  while it is open.
+
+Server:
+- Attachments are ordinary attachments on the order, marked "faizy-request:<kind>".
+  The office form shows them under "From the customer".
+- Upload reads the type from the file itself, never from its name; limits are
+  enforced; the upload route requires a header that another website cannot send
+  with the customer's cookie; files are served back only to the family and
+  with nosniff; a PDF is always downloaded.
+- A customer can remove an attachment only while the request is still pending.
+
+Kept on purpose:
+- The request steps (service, who, where if needed, details). The mock showed
+  one screen; the existing steps carry pin and shop logic that is already
+  proven, so attachments were added to the details step instead of rewriting it.
+- Photos come from the phone's gallery. The camera permission stays blocked, as
+  the Play listing declares; the customer takes the photo with their camera app
+  first.
+
+Not done here: playing a saved voice note back inside the request (the helper
+and office hear it; the customer hears it before sending).
+
+faizy_core 19.0.1.42.0, faizy_website 19.0.1.44.0.
