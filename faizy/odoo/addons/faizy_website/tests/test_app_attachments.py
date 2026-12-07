@@ -100,3 +100,39 @@ class TestAppAttachments(HttpCase):
         self.order.sudo().write({"state": "cancelled"})
         self.assertFalse(self._detail()["can_attach"])
         self.assertEqual(self._send("photo", PNG, "d.png")[1]["error"], "request_closed")
+
+    def _cancel(self, **body):
+        response = self.url_open(
+            "/api/care/orders/%s/cancel" % self.order.id, data=json.dumps(body),
+            headers={"Content-Type": "application/json"})
+        return response.status_code, json.loads(response.text)
+
+    def test_customer_cancels_only_before_a_helper_has_the_job(self):
+        self.assertTrue(self._detail()["can_cancel"])
+        status, body = self._cancel(reason="SYNTHETIC changed my mind")
+        self.assertEqual(status, 200, body)
+        self.assertEqual((body["order"]["state"], body["credit_to_return"]), ("cancelled", False))
+        self.assertIn("changed my mind", self.order.cancellation_reason)
+        self.assertFalse(self._detail()["can_cancel"])
+        self.assertEqual(self._cancel()[1]["error"], "cannot_cancel", "a second cancel is refused")
+
+    def test_cancel_is_refused_once_assigned_and_for_somebody_else(self):
+        self.authenticate("att_other", "att_other")
+        self.assertEqual(self._cancel()[0], 404)
+        self.assertEqual(self.order.state, "pending")
+        self.authenticate("att_cust", "att_cust")
+        self.order.sudo().write({"state": "assigned"})
+        self.assertFalse(self._detail()["can_cancel"])
+        status, body = self._cancel()
+        self.assertEqual((status, body["error"]), (400, "cannot_cancel"))
+        self.assertEqual(self.order.state, "assigned")
+
+    def test_a_used_credit_is_handed_to_the_team_not_moved_by_code(self):
+        partner = self.cust.partner_id
+        self.order.sudo().write({"consumed_activity": True})
+        before = partner.faizy_free_activities
+        status, body = self._cancel()
+        self.assertEqual((status, body["credit_to_return"]), (200, True))
+        self.assertEqual(partner.faizy_free_activities, before)
+        todo = self.env["mail.activity"].search([("res_model", "=", "faizy.order"), ("res_id", "=", self.order.id)])
+        self.assertTrue(any("Care Credit" in (a.summary or "") for a in todo))

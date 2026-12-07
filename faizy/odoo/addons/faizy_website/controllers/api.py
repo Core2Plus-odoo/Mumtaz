@@ -181,6 +181,7 @@ def _order_detail(order):
         "privacy_mode": order.privacy_mode,
         "attachments": [_attachment_row(order, a) for a in order.sudo()._request_attachments()],
         "can_attach": order.state not in ("completed", "cancelled"),
+        "can_cancel": order.sudo()._customer_can_cancel(),
         "scheduled_date": (
             order.scheduled_date.isoformat() if order.scheduled_date else None
         ),
@@ -913,6 +914,26 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "res_model": "faizy.order", "res_id": order.id,
         })
         return request.make_json_response({"ok": True, "attachment": _attachment_row(order, attachment)})
+
+    @http.route(
+        ["/api/care/orders/<int:order_id>/cancel"],
+        type="http", auth="user", website=True, methods=["POST"], csrf=False,
+    )
+    def api_care_order_cancel(self, order_id, **kw):
+        """The customer cancels their own request, only before a helper has it."""
+        refused = _not_json()
+        if refused:
+            return refused
+        order = self._own_order(order_id)
+        if not order:
+            return request.make_json_response({"ok": False, "error": "not_found"}, status=404)
+        record = order.sudo()
+        if not record._customer_can_cancel():
+            return request.make_json_response({"ok": False, "error": "cannot_cancel"}, status=400)
+        reason = ((request.get_json_data() or {}).get("reason") or "").strip()[:300]
+        credit_to_return = record.action_customer_cancel(reason)
+        return request.make_json_response(
+            {"ok": True, "credit_to_return": credit_to_return, "order": _order_detail(order)})
 
     def _own_attachment(self, order_id, attachment_id):
         order = self._own_order(order_id)

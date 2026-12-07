@@ -406,6 +406,41 @@ class FaizyOrder(models.Model):
         self.write({"state": "cancelled"})
         self._notify_whatsapp("status_update")
 
+    def _customer_can_cancel(self):
+        """A customer may cancel only before anyone has been given the job."""
+        self.ensure_one()
+        return self.state == "pending" and not self.worker_id
+
+    def action_customer_cancel(self, reason=""):
+        """Cancel on the customer's own word, from the app. Called with sudo by
+        the app route after it has checked the order is theirs.
+
+        A Care Credit already used for this request is not moved by code: the
+        operations team is asked to return it, so the count never changes
+        without a person seeing it.
+        """
+        self.ensure_one()
+        if not self._customer_can_cancel():
+            raise UserError(self.env._("This request can no longer be cancelled from the app."))
+        note = self.env._("Cancelled by the customer in the app.")
+        if reason:
+            note = "%s %s" % (note, reason)
+        values = {"state": "cancelled", "cancellation_reason": note}
+        if self.is_recurring:
+            values["recurrence_next_date"] = False  # a cancelled schedule stops repeating
+        self.write(values)
+        self.message_post(body=note)
+        if self.consumed_activity:
+            # Everyone who is Operations, directly or through a higher role.
+            ops = self.env.ref("faizy_core.group_faizy_ops").sudo().all_user_ids.filtered(
+                lambda u: u.active and not u.share)[:1]
+            if ops:
+                self.activity_schedule(
+                    "mail.mail_activity_data_todo", user_id=ops.id,
+                    summary=self.env._("Return the Care Credit: customer cancelled before assignment"))
+        self._notify_whatsapp("status_update")
+        return bool(self.consumed_activity)
+
     def action_reset_to_pending(self):
         self._check_order_action_rights()
         self.write({"state": "pending", "worker_id": False, "date_assigned": False})

@@ -914,7 +914,7 @@ modules:
     application: true
     depends_local: []
     depends_standard: ["base", "mail", "contacts", "product", "account", "l10n_pk", "crm"]
-    python_lines: 7701
+    python_lines: 7736
     test_files: 7
     access_csv: true
     note: "Faizy is a separate venture."
@@ -956,7 +956,7 @@ modules:
     application: false
     depends_local: ["faizy_core", "faizy_pilot"]
     depends_standard: ["website", "portal"]
-    python_lines: 6973
+    python_lines: 7030
     test_files: 22
     access_csv: true
     note: "Faizy is a separate venture."

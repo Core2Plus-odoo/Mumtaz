@@ -37,6 +37,8 @@ export type OrderDetail = OrderSummary & {
   latitude?: number | null; longitude?: number | null;
   /** What the customer added to the request. Missing on an older server. */
   attachments?: Saved[]; can_attach?: boolean;
+  /** True only while nobody has been given the job. */
+  can_cancel?: boolean;
 };
 export type Home = {
   partner: { id: number; name: string; first_name: string };
@@ -176,6 +178,8 @@ export function createApi(config: ApiConfig) {
 
   return {
     attach,
+    cancelOrder: (id: number) =>
+      call<{ ok: true; credit_to_return: boolean; order: OrderDetail }>("/api/care/orders/" + id + "/cancel", {}),
     /** Emails a one-time code; sign-up needs it. Always answers ok, even for an email already on file. */
     signUpCode: (email: string) => call<{ ok: true }>("/api/care/signup/code", { email }),
     /** Emails a code to set a new password. Always answers ok, whoever the email belongs to. */

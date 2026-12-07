@@ -2401,3 +2401,15 @@ Not done here: playing a saved voice note back inside the request (the helper
 and office hear it; the customer hears it before sending).
 
 faizy_core 19.0.1.42.0, faizy_website 19.0.1.44.0.
+
+Added the same night, on Umer's phone test of 2.0 (still decision 75):
+- "We should have request cancel option also before Faizy is assigned": the
+  customer can cancel their own request while it is pending and nobody has
+  been given the job. After that the app sends them to WhatsApp. A Care Credit
+  already used is not moved by code; Operations gets a to-do to return it, and
+  the app tells the customer so. A cancelled schedule stops repeating.
+- "Where can I see care coins": Home now shows the Care Credits left in one
+  line under the header; tapping it opens Account.
+- "I don't understand the use of this everything bar": the two filter rows on
+  Karachi Favourites are labelled ("What are you looking for?", "For an
+  occasion"), kinds come first, and the chips read "All kinds" and "Any".

@@ -97,7 +97,7 @@ const en = {
   deleteAccount: "Delete my account", deleteTitle: "Delete your account", deleteBody: "Your login stops working at once. Within 30 days we delete your details, family members, their addresses and care notes. Invoices and the wallet ledger are kept as long as tax law requires.", deleteConfirm: "Delete my account permanently", deleteDone: "Your account has been deleted.", fe_password_wrong: "The password is not correct.", err_not_allowed: "This account cannot be deleted from the app. Please contact us.",
   kpiOpen: "Open requests",
   places: "Karachi Favourites", placesSub: "Order from famous shops, brands and markets. We buy it and take it home.",
-  placesSearch: "Search a shop, dish or area", allOccasions: "All", allKinds: "Everything",
+  placesSearch: "Search a shop, dish or area", allOccasions: "Any", allKinds: "All kinds",
   orderFromHere: "Order from here", orderingFrom: "Ordering from", removePlace: "Remove this shop",
   placesNone: "Nothing matches. Try another word, or send a New request and name the shop.",
   placesNote: "Faizy buys for you like any customer. These shops are not Faizy partners. You get the receipt and a photo.",
@@ -145,6 +145,11 @@ const en = {
   err_request_closed: "This request is finished, so nothing more can be added.",
   signStep1: "Your details", signStep2: "Code from your email", codeSentTo: "Sent to", codeSpam: "Check your spam folder too.",
   codeAgain: "Send the code again", codeChange: "Change my details",
+  filterKind: "What are you looking for?", filterOccasion: "For an occasion",
+  cancelRequest: "Cancel this request", cancelAsk: "Cancel this request?", cancelHint: "You can cancel while we have not yet given it to a helper.",
+  cancelYes: "Yes, cancel it", cancelNo: "Keep it", cancelDone: "Your request has been cancelled.",
+  cancelDoneCredit: "Your request has been cancelled. The Faizy team will return the Care Credit it used.",
+  err_cannot_cancel: "A helper already has this request, so it cannot be cancelled here. Message us on WhatsApp.",
   err_fields: "Please check the highlighted details.", err_required: "Please fill in every field.",
 };
 export type Strings = typeof en;
@@ -245,7 +250,7 @@ const ur: Strings = {
   deleteAccount: "میرا اکاؤنٹ ختم کریں", deleteTitle: "اکاؤنٹ ختم کریں", deleteBody: "آپ کا لاگ ان فوراً بند ہو جائے گا۔ 30 دن کے اندر ہم آپ کی تفصیل، فیملی ممبرز، ان کے پتے اور دیکھ بھال کے نوٹس حذف کر دیں گے۔ انوائسز اور والٹ کا ریکارڈ ٹیکس قانون کے مطابق رکھا جاتا ہے۔", deleteConfirm: "اکاؤنٹ ہمیشہ کے لیے ختم کریں", deleteDone: "آپ کا اکاؤنٹ ختم کر دیا گیا۔", fe_password_wrong: "پاس ورڈ درست نہیں۔", err_not_allowed: "یہ اکاؤنٹ ایپ سے ختم نہیں ہو سکتا۔ ہم سے رابطہ کریں۔",
   kpiOpen: "جاری ریکویسٹس",
   places: "کراچی کی پسندیدہ دکانیں", placesSub: "مشہور دکانوں، برانڈز اور بازاروں سے منگوائیں۔ ہم خرید کر گھر پہنچاتے ہیں۔",
-  placesSearch: "دکان، کھانا یا علاقہ تلاش کریں", allOccasions: "سب", allKinds: "سب کچھ",
+  placesSearch: "دکان، کھانا یا علاقہ تلاش کریں", allOccasions: "کوئی بھی", allKinds: "تمام اقسام",
   orderFromHere: "یہاں سے منگوائیں", orderingFrom: "یہاں سے منگوا رہے ہیں", removePlace: "یہ دکان ہٹائیں",
   placesNone: "کچھ نہیں ملا۔ کوئی اور لفظ آزمائیں، یا نئی ریکویسٹ میں دکان کا نام لکھ دیں۔",
   placesNote: "فیضی آپ کے لیے عام گاہک کی طرح خریدتا ہے۔ یہ دکانیں فیضی کی پارٹنر نہیں ہیں۔ آپ کو رسید اور تصویر ملتی ہے۔",
@@ -293,6 +298,11 @@ const ur: Strings = {
   err_request_closed: "یہ ریکویسٹ مکمل ہو چکی ہے، اس لیے مزید کچھ شامل نہیں ہو سکتا۔",
   signStep1: "آپ کی تفصیل", signStep2: "ای میل میں آیا کوڈ", codeSentTo: "بھیجا گیا:", codeSpam: "اسپیم فولڈر بھی دیکھیں۔",
   codeAgain: "کوڈ دوبارہ بھیجیں", codeChange: "میری تفصیل بدلیں",
+  filterKind: "آپ کیا ڈھونڈ رہے ہیں؟", filterOccasion: "کسی موقع کے لیے",
+  cancelRequest: "یہ ریکویسٹ منسوخ کریں", cancelAsk: "یہ ریکویسٹ منسوخ کریں؟", cancelHint: "جب تک ہم نے اسے کسی ہیلپر کو نہیں دیا، آپ منسوخ کر سکتے ہیں۔",
+  cancelYes: "ہاں، منسوخ کریں", cancelNo: "رہنے دیں", cancelDone: "آپ کی ریکویسٹ منسوخ ہو گئی۔",
+  cancelDoneCredit: "آپ کی ریکویسٹ منسوخ ہو گئی۔ Faizy ٹیم استعمال ہونے والا کیئر کریڈٹ واپس کر دے گی۔",
+  err_cannot_cancel: "یہ ریکویسٹ ہیلپر کو دی جا چکی ہے، اس لیے یہاں سے منسوخ نہیں ہو سکتی۔ ہمیں واٹس ایپ پر پیغام دیں۔",
   err_fields: "براہ کرم نشان زدہ تفصیل چیک کریں۔", err_required: "براہ کرم ہر خانہ بھریں۔",
 };
 
@@ -390,7 +400,7 @@ const ro: Strings = {
   deleteAccount: "Mera account khatam karein", deleteTitle: "Account khatam karein", deleteBody: "Aap ka login foran band ho jayega. 30 din ke andar hum aap ki tafseel, family members, un ke pate aur dekh bhaal ke notes delete kar denge. Invoices aur wallet ka record tax qanoon ke mutabiq rakha jata hai.", deleteConfirm: "Account hamesha ke liye khatam karein", deleteDone: "Aap ka account khatam kar diya gaya.", fe_password_wrong: "Password theek nahi.", err_not_allowed: "Yeh account app se khatam nahi ho sakta. Hum se rabta karein.",
   kpiOpen: "Jaari requests",
   places: "Karachi ki pasandeeda dukanein", placesSub: "Mashhoor dukanon, brands aur bazaron se mangwayein. Hum khareed kar ghar pohanchate hain.",
-  placesSearch: "Dukan, khana ya ilaqa talash karein", allOccasions: "Sab", allKinds: "Sab kuch",
+  placesSearch: "Dukan, khana ya ilaqa talash karein", allOccasions: "Koi bhi", allKinds: "Tamam aqsaam",
   orderFromHere: "Yahan se mangwayein", orderingFrom: "Yahan se mangwa rahe hain", removePlace: "Yeh dukan hatayein",
   placesNone: "Kuch nahi mila. Koi aur lafz azmayein, ya Nayi request mein dukan ka naam likh dein.",
   placesNote: "Faizy aap ke liye aam gahak ki tarah khareedta hai. Yeh dukanein Faizy ki partner nahi hain. Aap ko raseed aur tasveer milti hai.",
@@ -438,6 +448,11 @@ const ro: Strings = {
   err_request_closed: "Yeh request mukammal ho chuki hai, is liye mazeed kuch shamil nahi ho sakta.",
   signStep1: "Aap ki tafseel", signStep2: "Email mein aaya code", codeSentTo: "Bheja gaya:", codeSpam: "Spam folder bhi dekhein.",
   codeAgain: "Code dobara bhejein", codeChange: "Meri tafseel badlein",
+  filterKind: "Aap kya dhoond rahe hain?", filterOccasion: "Kisi mauqe ke liye",
+  cancelRequest: "Yeh request mansookh karein", cancelAsk: "Yeh request mansookh karein?", cancelHint: "Jab tak hum ne isay kisi helper ko nahi diya, aap mansookh kar sakte hain.",
+  cancelYes: "Haan, mansookh karein", cancelNo: "Rehne dein", cancelDone: "Aap ki request mansookh ho gayi.",
+  cancelDoneCredit: "Aap ki request mansookh ho gayi. Faizy team istemal hone wala Care Credit wapas kar degi.",
+  err_cannot_cancel: "Yeh request helper ko di ja chuki hai, is liye yahan se mansookh nahi ho sakti. Humein WhatsApp par paigham dein.",
   err_fields: "Nishan zada details check karein.", err_required: "Har khana bharein.",
 };
 

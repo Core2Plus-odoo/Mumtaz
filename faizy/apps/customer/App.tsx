@@ -402,6 +402,7 @@ function Main() {
 
   const openDetail = (id: number) => run(async () => {
     setAdding([]);
+    setCancelAsk(false);
     setDetail(await api.order(id));
     setScreen("detail");
   });
@@ -680,6 +681,15 @@ function Main() {
     setDetail(await api.order(detail.id));
     setInfo(t.attachAdded);
   });
+  // A request can be cancelled by the customer only before a helper has it.
+  const [cancelAsk, setCancelAsk] = useState(false);
+  const cancelRequest = () => run(async () => {
+    if (!detail) return;
+    const done = await api.cancelOrder(detail.id);
+    setCancelAsk(false);
+    setDetail(done.order);
+    setInfo(done.credit_to_return ? t.cancelDoneCredit : t.cancelDone);
+  });
   const send = () => run(async () => {
     if (!draft.service) return;
     const created = await api.createRequest({
@@ -917,6 +927,12 @@ function Main() {
               )}
               {!firstTime && (
                 <>
+                  <Pressable accessibilityRole="button" onPress={openProfile} style={({ pressed }) => [s.card, s.creditRow, row, pressed && s.pressed]}>
+                    <Ionicons name="ticket-outline" size={20} color={color.navy} />
+                    <Text style={[s.body16, align, s.flex]}>{home.subscription ? t.activitiesLeft : t.freeLeft}</Text>
+                    <Text style={s.creditCount}>{home.subscription ? home.subscription.activities_remaining : (home.free_activities ?? 0)}</Text>
+                    <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={color.muted} />
+                  </Pressable>
                   <Field icon="search-outline" label="" placeholder={t.searchAll} value={homeQ} onChange={setHomeQ} align={align} rtl={rtl} />
                   {hits.length > 0 && (
                     <View style={s.listCard}>
@@ -1031,16 +1047,7 @@ function Main() {
               <View style={s.pad}>
                 <Field icon="search-outline" label="" placeholder={t.placesSearch} value={placeFilter.q}
                   onChange={(q) => setPlaceFilter({ ...placeFilter, q })} align={align} rtl={rtl} />
-                {places.occasions.length > 0 && (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chipRow, rtl && s.rowRtl]}>
-                    <Chip label={t.allOccasions} on={placeFilter.occasion === null} onPress={() => setPlaceFilter({ ...placeFilter, occasion: null })} />
-                    {places.occasions.map((o) => (
-                      <Chip key={o.code} label={nameLabel(lang, o.name)} icon={(o.icon as IconName) ?? "sparkles-outline"}
-                        on={placeFilter.occasion === o.code}
-                        onPress={() => setPlaceFilter({ ...placeFilter, occasion: placeFilter.occasion === o.code ? null : o.code })} />
-                    ))}
-                  </ScrollView>
-                )}
+                <Text style={[s.label, align]}>{t.filterKind}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chipRow, rtl && s.rowRtl]}>
                   <Chip label={t.allKinds} on={placeFilter.service === null} onPress={() => setPlaceFilter({ ...placeFilter, service: null })} />
                   {places.groups.map((g) => (
@@ -1049,6 +1056,19 @@ function Main() {
                       onPress={() => setPlaceFilter({ ...placeFilter, service: placeFilter.service === g.service.id ? null : g.service.id })} />
                   ))}
                 </ScrollView>
+                {places.occasions.length > 0 && (
+                  <>
+                  <Text style={[s.label, align]}>{t.filterOccasion}</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chipRow, rtl && s.rowRtl]}>
+                    <Chip label={t.allOccasions} on={placeFilter.occasion === null} onPress={() => setPlaceFilter({ ...placeFilter, occasion: null })} />
+                    {places.occasions.map((o) => (
+                      <Chip key={o.code} label={nameLabel(lang, o.name)} icon={(o.icon as IconName) ?? "sparkles-outline"}
+                        on={placeFilter.occasion === o.code}
+                        onPress={() => setPlaceFilter({ ...placeFilter, occasion: placeFilter.occasion === o.code ? null : o.code })} />
+                    ))}
+                  </ScrollView>
+                  </>
+                )}
                 {countPlaces(shown) === 0 && <Empty icon="search-outline" text={t.placesNone} />}
                 {shown.map((group, gi) => {
                   const filtering = Boolean(placeFilter.q.trim()) || placeFilter.occasion !== null || placeFilter.service !== null;
@@ -1386,6 +1406,21 @@ function Main() {
                   {adding.length > 0 && <Btn label={t.attachAdd} icon="cloud-upload-outline" onPress={addToDetail} busy={busy} rtl={rtl} />}
                   <Notice text={error} rtl={rtl} />
                   <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />
+                </View>
+              )}
+              {!detail.can_attach && <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />}
+              {!detail.can_attach && <Notice text={error} rtl={rtl} />}
+              {detail.can_cancel && (
+                <View style={[s.card, { gap: space.md }]}>
+                  {!cancelAsk && <LinkBtn label={t.cancelRequest} onPress={() => { setError(""); setInfo(""); setCancelAsk(true); }} />}
+                  {cancelAsk && (
+                    <>
+                      <Text style={[s.section, align]}>{t.cancelAsk}</Text>
+                      <Text style={[s.muted, align]}>{t.cancelHint}</Text>
+                      <Btn label={t.cancelYes} icon="close-circle-outline" onPress={cancelRequest} busy={busy} rtl={rtl} outline />
+                      <LinkBtn label={t.cancelNo} onPress={() => setCancelAsk(false)} />
+                    </>
+                  )}
                 </View>
               )}
               <Evidence label={t.proof} uri={detail.proof_image_url} waiting={t.checking} rtl={rtl} align={align} />
@@ -2277,6 +2312,8 @@ const s = StyleSheet.create({
   stepDotOn: { backgroundColor: color.navy },
   stepDotText: { fontSize: type.input, fontFamily: "Poppins_700Bold", color: color.navy },
   attachThumb: { width: 84, height: 84, borderRadius: radius.md, backgroundColor: color.navySoft },
+  creditRow: { paddingVertical: 12 },
+  creditCount: { fontSize: type.title, fontFamily: "Poppins_700Bold", color: color.navy },
   brandFoot: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
   brandFootLogo: { width: 32, height: 32 },
   tabSeg: { flexDirection: "row", backgroundColor: color.navySoft, borderRadius: 14, padding: 4 },
