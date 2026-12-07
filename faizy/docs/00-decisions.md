@@ -2285,3 +2285,26 @@ as mashood@myfaizy.com, OdooBot or a personal address; the Titan mailbox only
 accepts hello@myfaizy.com as sender.
 
 faizy_website 19.0.1.42.4. Not confirmed with a real inbox.
+
+
+## 73. A new order could not be saved from the office form (7 Dec 2026)
+
+Umer sent a screenshot: creating order FZO-100059 (Grocery) as Administrator gave
+"Access Error: Evidence review fields cannot be set directly."
+
+Cause: faizy_pilot refuses any create that carries an evidence review field. The
+office form shows those fields, and on first save the form sends every field it
+shows, including the untouched starting values (state "none", no reviewer). So
+every new order typed into the form was refused. Orders from the app and the
+website were not affected because they never send those fields.
+
+Change:
+- On create, an evidence review field holding its empty starting value is dropped.
+  Any real value (submitted, approved, rejected, a reviewer, an exception name) is
+  still refused, as before. Writes are unchanged.
+- The state badge on the form is marked read-only, so the form no longer sends it.
+
+The evidence gate is not loosened: "none" is the lowest state and still blocks
+completion.
+
+faizy_pilot 19.0.1.1.1.

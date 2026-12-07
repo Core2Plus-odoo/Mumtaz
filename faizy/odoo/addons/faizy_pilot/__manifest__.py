@@ -1,6 +1,6 @@
 {
     'name': 'Faizy Pilot: Evidence Gate',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.1.1',
     'category': 'Services',
     'summary': 'Completion evidence gate: reviewed proof and receipt before an order completes or is billed',
     'description': """
