@@ -6,6 +6,9 @@ import { assistantContext, FILLED_REPLY, resolveFill, showableLine } from "../sr
 import { nameLabel, stateLabel } from "../src/catalog.ts";
 import { mapsLink, PAKISTAN, startFor, validPin } from "../src/geo.ts";
 import { errorText, strings } from "../src/i18n.ts";
+import {
+  arrangeNote, dayLabel, dayMonth, occasionDate, reminderPlan, reminderText, soonest, sortOccasions, whenLabel,
+} from "../src/occasions.ts";
 import { fullPhone } from "../src/phone.ts";
 import { countPlaces, filterPlaces, nextDays, noFilter, placeMapsLink, smartSearch } from "../src/places.ts";
 
@@ -179,4 +182,64 @@ test("the picked country code is added to a local number once", () => {
   assert.equal(fullPhone("AE", "00971501234567"), "00971501234567");
   assert.equal(fullPhone("", "0501234567"), "0501234567", "Other adds nothing");
   assert.equal(fullPhone("AE", "  "), "");
+});
+
+const occ = (id: number, date: string, days_away: number, kind: "birthday" | "remembrance" = "birthday") => ({
+  id, kind, name: "Ammi", date, next_date: null, days_away, family_member_id: null, family_member: null, can_remove: true,
+});
+
+test("an occasion needs a day that exists in its month", () => {
+  assert.equal(occasionDate(12, 6), "2000-06-12");
+  assert.equal(occasionDate(29, 2), "2000-02-29");
+  assert.equal(occasionDate(30, 2), null);
+  assert.equal(occasionDate(31, 4), null);
+  assert.equal(occasionDate(0, 5), null);
+  assert.equal(occasionDate(NaN, 5), null);
+  assert.equal(occasionDate(5, 0), null);
+  assert.deepEqual(dayMonth("1958-11-03"), { day: 3, month: 11 });
+  assert.equal(dayMonth("soon"), null);
+});
+
+test("each occasion gets a reminder three days before and on the day, every year", () => {
+  const plan = reminderPlan([occ(4, "1960-06-12", 40)]);
+  assert.deepEqual(plan.map((r) => [r.key, r.lead, r.day, r.month]), [
+    ["occasion-4-3", 3, 9, 6], ["occasion-4-0", 0, 12, 6],
+  ]);
+});
+
+test("reminders cross a month or a year end, and a leap day falls back to 28 February", () => {
+  assert.deepEqual(reminderPlan([occ(1, "2000-03-01", 5)]).map((r) => [r.day, r.month]), [[26, 2], [1, 3]]);
+  assert.deepEqual(reminderPlan([occ(2, "1990-01-02", 5)]).map((r) => [r.day, r.month]), [[30, 12], [2, 1]]);
+  assert.deepEqual(reminderPlan([occ(3, "2000-02-29", 5)]).map((r) => [r.day, r.month]), [[25, 2], [28, 2]]);
+  assert.deepEqual(reminderPlan([{ ...occ(9, "bad", 5) }]), []);
+});
+
+test("the reminder says when, who and what in every language, and sells nothing", () => {
+  for (const lang of ["en", "ur", "ro"] as const) {
+    const t = strings[lang];
+    assert.equal(t.months.split(",").length, 12);
+    const early = reminderText(t, occ(1, "1960-06-12", 3, "remembrance"), 3);
+    const today = reminderText(t, occ(1, "1960-06-12", 0, "remembrance"), 0);
+    assert.ok(early.title.includes("Ammi") && early.title.includes("3"));
+    assert.ok(today.title.startsWith(t.occToday));
+    assert.ok(today.body.includes(t.occ_remembrance) && today.body.includes("12"));
+    assert.doesNotMatch(early.title + early.body + today.body, /\{n\}/);
+    // A day of remembrance never carries the gift line; a birthday with a gift service does.
+    const gift = { id: 5, name: "Gifts to Relatives" };
+    assert.ok(!reminderText(t, { ...occ(1, "1960-06-12", 3, "remembrance"), arrange: gift }, 3).body.includes(t.occTapGift));
+    assert.ok(reminderText(t, { ...occ(1, "1960-06-12", 3), arrange: gift }, 3).body.endsWith(t.occTapGift));
+    assert.ok(!reminderText(t, occ(1, "1960-06-12", 3), 3).body.includes(t.occTapGift));
+    assert.ok(arrangeNote(t, occ(1, "1960-06-12", 3)).includes("Ammi"));
+  }
+  assert.equal(whenLabel(strings.en, 1), "Tomorrow");
+  assert.equal(whenLabel(strings.en, 5), "In 5 days");
+  assert.equal(dayLabel(strings.en, "1960-06-12"), "12 Jun");
+});
+
+test("the home screen mentions only an occasion within a week, soonest first", () => {
+  const list = [occ(1, "2000-06-12", 30), occ(2, "2000-01-05", 4), occ(3, "2000-01-03", 2)];
+  assert.deepEqual(sortOccasions(list).map((o) => o.id), [3, 2, 1]);
+  assert.equal(soonest(list)?.id, 3);
+  assert.equal(soonest([occ(1, "2000-06-12", 30)]), null);
+  assert.equal(soonest([]), null);
 });

@@ -2,6 +2,7 @@
 // every call goes to the same JSON routes the web portal uses
 // (faizy_website/controllers/api.py). Auth is Odoo's session cookie.
 
+import type { Occasion, OccasionKind } from "./occasions";
 import type { Places } from "./places";
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
@@ -192,6 +193,11 @@ export function createApi(config: ApiConfig) {
       call<{ ok: true; earned_credits: number; about: About }>("/api/care/about", values),
     addPlace: (values: NewPlace) => call<{ ok: true; place: SavedPlace }>("/api/care/about/places", values),
     deletePlace: (id: number) => call<{ ok: true }>("/api/care/about/places/" + id + "/delete", {}),
+    /** Special occasions the family asked Faizy to remember. */
+    dates: () => call<{ dates: Occasion[]; max: number }>("/api/care/dates"),
+    addDate: (values: { kind: OccasionKind; name: string; date: string; family_member_id?: number }) =>
+      call<{ ok: true; id: number; date: Occasion }>("/api/care/about/dates", values),
+    deleteDate: (id: number) => call<{ ok: true }>("/api/care/about/dates/" + id + "/delete", {}),
     deleteAccount: (password: string) => call<{ ok: true }>("/api/care/account/delete", { password }),
     saveProfile: (values: { name?: string; phone?: string }) => call<{ ok: true }>("/api/care/profile", values),
     geoSearch: (q: string, near: { lat: number; lng: number }) =>

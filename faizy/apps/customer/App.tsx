@@ -28,11 +28,15 @@ import { IconName, iconFor, inkFor, STEPS, tintFor, toneFor } from "./src/icons"
 import { countPlaces, filterPlaces, nextDays, noFilter, Place, placeMapsLink, smartSearch, PlaceFilter, Places, PlaceService } from "./src/places";
 import { DEFAULT_DIAL, DIALS, flag, fullPhone, OTHER } from "./src/phone";
 import { askPhone, lockEnabled, phoneCanLock, RELOCK_AFTER_MS, setLockEnabled } from "./src/lock";
+import {
+  arrangeNote, dayLabel, daysIn, Occasion, OCCASION_KINDS, occasionDate, occasionIcon, OccasionKind, soonest, sortOccasions, whenLabel,
+} from "./src/occasions";
+import { clearReminders, onReminderTap, remindersAvailable, remindersEnabled, setRemindersEnabled, syncReminders } from "./src/reminders";
 import { color, motion, radius, space, touch, type } from "./src/theme";
 
 type Screen =
   | "signin" | "signup" | "home" | "talk" | "new" | "review" | "sent" | "plan"
-  | "requests" | "detail" | "family" | "addFamily" | "profile" | "deleteAccount" | "places" | "schedules" | "forgot" | "about";
+  | "requests" | "detail" | "family" | "addFamily" | "profile" | "deleteAccount" | "places" | "schedules" | "forgot" | "about" | "occasions";
 
 const TOUR_KEY = "faizy_tour_seen";
 
@@ -179,6 +183,11 @@ function Main() {
   const [step, setStep] = useState(1);
   const [homeQ, setHomeQ] = useState("");
   const [schedules, setSchedules] = useState<Schedule[]>([]);
+  // Special occasions the family saved, and whether this phone reminds its owner.
+  const emptyOccasion = { open: false, kind: "birthday" as OccasionKind, name: "", memberId: null as number | null, day: "", month: 0 };
+  const [occasions, setOccasions] = useState<Occasion[]>([]);
+  const [occasion, setOccasion] = useState(emptyOccasion);
+  const [remindOn, setRemindOn] = useState(false);
   // Each screen and step eases in; skipped when the phone asks for less motion.
   const enter = useRef(new Animated.Value(1)).current;
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -301,7 +310,85 @@ function Main() {
     setLockOn(true);
   });
 
-  const signOut = () => run(async () => { await api.signOut(); setHome(null); setScreen("signin"); });
+  const signOut = () => run(async () => {
+    await api.signOut();
+    // The next person to use this phone must not get this family's reminders.
+    await clearReminders();
+    setOccasions([]);
+    setHome(null); setScreen("signin");
+  });
+
+  // The family's occasions are fetched quietly once signed in, so the home
+  // screen can mention the next one and this phone's reminders stay current
+  // (another family login may have added one). They are set again when the
+  // language changes, so the reminder speaks the language the app is in.
+  const signedInAs = home?.partner.id;
+  useEffect(() => {
+    if (!signedInAs) return;
+    let stale = false;
+    (async () => {
+      try {
+        const loaded = (await api.dates()).dates;
+        if (stale) return;
+        setOccasions(loaded);
+        setRemindOn(await remindersEnabled());
+        await syncReminders(loaded, strings[lang]);
+      } catch { /* an older server has no occasions yet; nothing to show */ }
+    })();
+    return () => { stale = true; };
+  }, [api, signedInAs, lang]);
+
+  const takeOccasions = async (loaded: Occasion[]) => {
+    setOccasions(loaded);
+    await syncReminders(loaded, strings[lang]);
+  };
+  const openOccasions = () => run(async () => {
+    await takeOccasions((await api.dates()).dates);
+    setRemindOn(await remindersEnabled());
+    setOccasion(emptyOccasion);
+    setScreen("occasions");
+  });
+  const saveOccasion = () => run(async () => {
+    const date = occasionDate(Number(occasion.day), occasion.month);
+    const name = occasion.name.trim();
+    const errors: Record<string, string> = {};
+    if (!name && !occasion.memberId) errors.name = "required";
+    if (!date) errors.date = "invalid";
+    if (!date || Object.keys(errors).length) throw new ApiError(400, "fields", errors);
+    await api.addDate({
+      kind: occasion.kind, name, date, ...(occasion.memberId ? { family_member_id: occasion.memberId } : {}),
+    });
+    await takeOccasions((await api.dates()).dates);
+    setOccasion(emptyOccasion);
+    setInfo(t.occSaved);
+  });
+  const removeOccasion = (id: number) => run(async () => {
+    await api.deleteDate(id);
+    await takeOccasions((await api.dates()).dates);
+    setInfo(t.occRemoved);
+  });
+  // From an occasion straight to a request: the gift (or visit) service, the
+  // family member and a note are filled in; the customer checks and sends it.
+  const arrangeFor = (item: Occasion) => openNew({
+    ...(item.arrange ? { service: { ...item.arrange, description: null } } : {}),
+    member: home?.family.find((m) => m.id === item.family_member_id),
+    description: arrangeNote(t, item),
+  });
+  // Tapping a reminder opens the occasions, once signed in and unlocked.
+  const tapped = useRef(false);
+  const [tapSeen, setTapSeen] = useState(0);
+  useEffect(() => onReminderTap(() => { tapped.current = true; setTapSeen((n) => n + 1); }), []);
+  useEffect(() => {
+    if (!tapped.current || !signedInAs || locked) return;
+    tapped.current = false;
+    openOccasions();
+  }, [tapSeen, signedInAs, locked]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggleRemind = (on: boolean) => run(async () => {
+    const now = await setRemindersEnabled(on);
+    setRemindOn(now);
+    if (now) await syncReminders(occasions, strings[lang]);
+    else if (on) throw new ApiError(400, "remind_off");
+  });
 
   const openRequests = () => run(async () => {
     setOrders((await api.orders()).orders);
@@ -314,7 +401,7 @@ function Main() {
   });
 
   // `from`: a shop tapped in the directory, a search hit, or a suggestion.
-  type Start = { place?: Place; service?: PlaceService; member?: FamilyMember; repeat?: "weekly" | "monthly" };
+  type Start = { place?: Place; service?: PlaceService; member?: FamilyMember; repeat?: "weekly" | "monthly"; description?: string };
   const openNew = (from?: Start) => run(async () => {
     const options = await api.requestOptions();
     if (options.needs_plan) { setScreen("plan"); return; }
@@ -328,7 +415,7 @@ function Main() {
     setDraft({
       ...emptyDraft(), city: served.length === 1 ? served[0] : "",
       service: wanted ? (listed ?? wanted) : null, place: from?.place ?? null,
-      member, pin: memberPin(member), repeat: from?.repeat ?? null,
+      member, pin: memberPin(member), repeat: from?.repeat ?? null, description: from?.description ?? "",
     });
     setOpenCat(null);
     setStep(wanted ? 2 : 1);
@@ -629,6 +716,7 @@ function Main() {
 
   const align = { textAlign: rtl ? ("right" as const) : ("left" as const), writingDirection: rtl ? ("rtl" as const) : ("ltr" as const) };
   const row = [s.row, rtl && s.rowRtl];
+  const nextOccasion = soonest(occasions);
   const tabs = screen === "home" || screen === "requests" || screen === "family" || screen === "profile";
   const top = insets.top;
   const categoryIndex = (service: Service | null) =>
@@ -827,8 +915,22 @@ function Main() {
                   )}
                 </Pressable>
               )}
+              {nextOccasion && (
+                <Pressable accessibilityRole="button" onPress={openOccasions} style={({ pressed }) => [s.card, row, pressed && s.pressed]}>
+                  <IconCircle icon={occasionIcon(nextOccasion.kind)} tint={tintFor(2)} size={44} />
+                  <View style={s.flex}>
+                    <Text style={[s.rowSub, align]}>{t.occNext + " · " + whenLabel(t, nextOccasion.days_away)}</Text>
+                    <Text style={[s.cardTitle, align]} numberOfLines={1}>{nextOccasion.name}</Text>
+                    <Text style={[s.muted, align]} numberOfLines={1}>
+                      {t[("occ_" + nextOccasion.kind) as keyof typeof t] as string} · {dayLabel(t, nextOccasion.date)}
+                    </Text>
+                  </View>
+                  <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={color.muted} />
+                </Pressable>
+              )}
               <View style={s.listCard}>
                 <Row first icon="calendar-outline" title={t.schedules} onPress={openSchedules} rtl={rtl} align={align} />
+                <Row icon="gift-outline" title={t.occTitle} onPress={openOccasions} rtl={rtl} align={align} />
                 <Row icon="person-circle-outline" title={t.aboutTitle} onPress={openAbout} rtl={rtl} align={align} />
                 <Row icon="play-circle-outline" title={t.tourReplay} onPress={() => setTour(true)} rtl={rtl} align={align} />
                 <Row icon="person-add-outline" title={t.addFamily} onPress={openAddFamily} rtl={rtl} align={align} />
@@ -1238,6 +1340,9 @@ function Main() {
             <Header title={t.family} top={top} rtl={rtl} align={align} />
             <View style={s.pad}>
               {home.family.length === 0 && <Empty icon="people-outline" text={t.noFamily} />}
+              <View style={s.listCard}>
+                <Row first icon="gift-outline" title={t.occTitle} onPress={openOccasions} rtl={rtl} align={align} />
+              </View>
               {home.household && !home.household.is_owner && (
                 <Notice text={t.familyOf + " " + home.household.owner_name} icon="people-outline" rtl={rtl} soft />
               )}
@@ -1594,6 +1699,87 @@ function Main() {
                   </View>
                 )}
               </View>
+              <Notice text={error} rtl={rtl} />
+              <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />
+            </View>
+          </>
+        )}
+
+        {screen === "occasions" && home && (
+          <>
+            <Header title={t.occTitle} top={top} onBack={() => go("home")} rtl={rtl} align={align} />
+            <View style={s.pad}>
+              <Text style={[s.muted, align]}>{t.occIntro}</Text>
+              <View style={[s.card, { gap: space.sm }]}>
+                <View style={[s.between, rtl && s.rowRtl]}>
+                  <View style={[row, s.flex]}>
+                    <Ionicons name="notifications-outline" size={22} color={color.navy} />
+                    <Text style={[s.section, align, s.flex]}>{t.occRemind}</Text>
+                  </View>
+                  {remindersAvailable && (
+                    <Switch value={remindOn} onValueChange={toggleRemind} accessibilityLabel={t.occRemind}
+                      trackColor={{ true: color.orange, false: color.line }} thumbColor={color.white} />
+                  )}
+                </View>
+                <Text style={[s.muted, align]}>{remindersAvailable ? t.occRemindHint : t.occRemindWeb}</Text>
+              </View>
+              {occasions.length === 0 && !occasion.open && <Empty icon="gift-outline" text={t.occEmpty} />}
+              {sortOccasions(occasions).map((item, i) => (
+                <View key={item.id} style={[s.card, { gap: space.sm }]}>
+                  <View style={row}>
+                  <IconCircle icon={occasionIcon(item.kind)} tint={tintFor(i)} size={44} />
+                  <View style={s.flex}>
+                    <Text style={[s.cardTitle, align]} numberOfLines={1}>{item.name}</Text>
+                    <Text style={[s.muted, align]} numberOfLines={1}>
+                      {[t[("occ_" + item.kind) as keyof typeof t] as string, dayLabel(t, item.date)].join(" · ")}
+                    </Text>
+                    <Text style={[s.rowSub, align, { color: item.days_away <= 7 ? color.ok : color.muted }]}>{whenLabel(t, item.days_away)}</Text>
+                  </View>
+                  </View>
+                  <View style={[row, { justifyContent: "space-between" }]}>
+                    <LinkBtn small label={item.kind === "remembrance" ? t.occArrangeVisit : t.occArrangeGift} onPress={() => arrangeFor(item)} />
+                    {item.can_remove && <LinkBtn small label={t.removeSaved} onPress={() => removeOccasion(item.id)} />}
+                  </View>
+                </View>
+              ))}
+              {!occasion.open && <Btn label={t.occAdd} icon="add" onPress={() => { setError(""); setInfo(""); setOccasion({ ...emptyOccasion, open: true }); }} rtl={rtl} />}
+              {occasion.open && (
+                <View style={[s.card, { gap: space.md }]}>
+                  <Text style={[s.section, align]}>{t.occAdd}</Text>
+                  <View style={[s.wrap, rtl && s.rowRtl]}>
+                    {OCCASION_KINDS.map((kind) => (
+                      <Chip key={kind} icon={occasionIcon(kind)} label={t[("occ_" + kind) as keyof typeof t] as string}
+                        on={occasion.kind === kind} onPress={() => setOccasion({ ...occasion, kind })} />
+                    ))}
+                  </View>
+                  {home.family.length > 0 && (
+                    <>
+                      <Text style={[s.label, align]}>{t.occWhose}</Text>
+                      <View style={[s.wrap, rtl && s.rowRtl]}>
+                        {home.family.map((member) => (
+                          <Person key={member.id} name={member.name} on={occasion.memberId === member.id}
+                            onPress={() => setOccasion(occasion.memberId === member.id
+                              ? { ...occasion, memberId: null }
+                              : { ...occasion, memberId: member.id, name: occasion.name.trim() ? occasion.name : member.name })} />
+                        ))}
+                      </View>
+                    </>
+                  )}
+                  <Field icon="create-outline" label={t.occName} value={occasion.name} onChange={(name) => setOccasion({ ...occasion, name })}
+                    hint={t.occNameHint} align={align} rtl={rtl} />
+                  <Text style={[s.label, align]}>{t.occMonth}</Text>
+                  <View style={[s.wrap, rtl && s.rowRtl]}>
+                    {t.months.split(",").map((label, i) => (
+                      <Chip key={label} label={label} on={occasion.month === i + 1} onPress={() => setOccasion({ ...occasion, month: i + 1 })} />
+                    ))}
+                  </View>
+                  <Field icon="calendar-number-outline" label={t.occDay} value={occasion.day} keyboard="number-pad"
+                    onChange={(day) => setOccasion({ ...occasion, day: day.replace(/\D/g, "").slice(0, 2) })}
+                    hint={occasion.month ? "1 – " + daysIn(occasion.month) : undefined} align={align} rtl={rtl} />
+                  <Btn label={t.occSave} icon="checkmark" onPress={saveOccasion} busy={busy} rtl={rtl} />
+                  <LinkBtn label={t.cancel} onPress={() => setOccasion(emptyOccasion)} />
+                </View>
+              )}
               <Notice text={error} rtl={rtl} />
               <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />
             </View>

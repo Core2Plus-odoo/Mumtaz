@@ -1,4 +1,5 @@
 from odoo import api, fields, models
+from odoo.exceptions import ValidationError
 
 PROFESSIONS = [
     ("employee", "Employed"),
@@ -41,8 +42,10 @@ class FaizyProfileOption(models.Model):
 
 class FaizyCustomerDate(models.Model):
     """A date the customer asked us to remember: a birthday, an anniversary,
-    the day a loved one passed away. Opt-in, entered by the customer, and used
-    for one quiet reminder a year; never for promotion."""
+    the day a loved one passed away. Opt-in, entered by the customer or a
+    family login. The app reminds them on their own phone, and from the
+    reminder they can ask Faizy to arrange a gift or a visit (Umer, 7 Dec
+    2026). Never used for any other message."""
 
     _name = "faizy.customer.date"
     _description = "Faizy date to remember"
@@ -55,6 +58,9 @@ class FaizyCustomerDate(models.Model):
         required=True, default="birthday")
     name = fields.Char(string="Whose / what", required=True)
     date = fields.Date(required=True, help="Only the day and month are used each year.")
+    family_member_id = fields.Many2one(
+        "faizy.family.member", string="Family member", ondelete="set null", index=True,
+        help="Set when the date belongs to somebody saved in the customer's family.")
     next_date = fields.Date(string="Next", compute="_compute_next_date", store=True)
     days_away = fields.Integer(compute="_compute_days_away")
 
@@ -78,6 +84,13 @@ class FaizyCustomerDate(models.Model):
         today = fields.Date.context_today(self)
         for rec in self:
             rec.days_away = (rec.next_date - today).days if rec.next_date else 0
+
+    @api.constrains("family_member_id", "partner_id")
+    def _check_family_member(self):
+        for rec in self:
+            member = rec.family_member_id
+            if member and member.partner_id != rec.partner_id._faizy_customer():
+                raise ValidationError(self.env._("That family member belongs to another customer."))
 
     @api.model
     def _cron_roll_forward(self):
@@ -130,6 +143,14 @@ class ResPartner(models.Model):
     faizy_next_offer = fields.Char(
         string="Worth suggesting", compute="_compute_faizy_profile",
         help="Services that fit what this customer told us and has not ordered yet. A prompt for staff, not a promise.")
+
+    def _faizy_family_dates(self):
+        """Dates to remember are shared by the family: whoever in it added
+        them, every login of that family sees them and is reminded."""
+        self.ensure_one()
+        owner = self._faizy_customer()
+        return self.env["faizy.customer.date"].search(
+            [("partner_id", "in", (owner | owner.faizy_household_login_ids).ids)])
 
     def _faizy_profile_answers(self):
         """The five questions and whether each is answered."""
