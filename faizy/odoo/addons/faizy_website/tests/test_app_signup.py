@@ -210,13 +210,57 @@ class TestAppSignupEmailCode(HttpCase):
         status, data = self._json("/api/care/signup", dict(self.BODY, email="synthetic.other@example.com", code=code))
         self.assertEqual(status, 400)
 
-    def test_an_existing_customer_gets_the_same_answer_and_no_email(self):
+    def test_an_existing_customer_gets_the_same_answer(self):
+        """Was "and no email" until decision §72: silence left people waiting for a code."""
         self.env["res.partner"].create({"name": "SYNTHETIC Known", "email": self.EMAIL})
         self.assertEqual(self._ask(), (200, {"ok": True}))
-        self.assertFalse(self._mail())
+        self.assertEqual(len(self._mail()), 1, "a customer the team saved gets their code")
 
     def test_closed_and_invalid_email(self):
         self.assertEqual(self._ask("not-an-email")[0], 400)
         self.env["ir.config_parameter"].sudo().set_param(PARAM, "off")
         self.assertEqual(self._ask()[0], 403)
         self.assertFalse(self._mail())
+
+    # ── an address Faizy already knows (decision §72) ────────────────────
+
+    def test_an_address_with_a_login_gets_a_note_not_silence(self):
+        self._ask()
+        self._json("/api/care/signup", dict(self.BODY, code=self._code()))
+        self._mail().unlink()
+        self.assertEqual(self._ask(), (200, {"ok": True}), "the app is told the same thing")
+        mail = self._mail()
+        self.assertEqual(mail.subject, "You are already with Faizy")
+        self.assertIn("Forgot password", mail.body_html)
+        self.assertFalse(self.env["faizy.signup.code"].sudo().search([("email", "=", self.EMAIL)]))
+
+    def test_a_customer_the_team_saved_gets_the_code_and_their_own_record(self):
+        saved = self.env["res.partner"].create({
+            "name": "SYNTHETIC Saved By Team", "email": self.EMAIL, "phone": self.BODY["phone"],
+        })
+        self.assertEqual(self._ask(), (200, {"ok": True}))
+        status, data = self._json("/api/care/signup", dict(self.BODY, code=self._code()))
+        self.assertEqual(status, 200, data)
+        user = self._users()
+        self.assertEqual(user.partner_id, saved, "the login is on the record the team had")
+        self.assertEqual(saved.name, "SYNTHETIC Saved By Team", "their record keeps its name")
+        self.assertTrue(saved.is_faizy_customer)
+        self.assertTrue(user.has_group("base.group_portal"))
+        self.assertEqual(
+            self.env["res.partner"].with_context(active_test=False).search_count([("email", "=ilike", self.EMAIL)]), 1)
+
+    def test_a_vendor_or_a_shared_address_is_not_claimed(self):
+        vendor = self.env["res.partner"].create({
+            "name": "SYNTHETIC Vendor", "email": self.EMAIL, "is_faizy_vendor": True,
+        })
+        self._ask()
+        self.assertEqual(self._mail().subject, "You are already with Faizy")
+        status, data = self._json("/api/care/signup", dict(self.BODY, code="000000"))
+        self.assertIn(status, (400, 409))
+        self.assertFalse(self._users())
+        self.assertFalse(vendor.user_ids)
+        vendor.is_faizy_vendor = False
+        self.env["res.partner"].create({"name": "SYNTHETIC Twin", "email": self.EMAIL})
+        self._mail().unlink()
+        self._ask()
+        self.assertEqual(self._mail().subject, "You are already with Faizy", "two records: left to the team")
