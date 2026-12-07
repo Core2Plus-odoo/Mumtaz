@@ -187,6 +187,8 @@ function Main() {
   const [step, setStep] = useState(1);
   const [homeQ, setHomeQ] = useState("");
   const [schedules, setSchedules] = useState<Schedule[]>([]);
+  // Account opens on a short list; plan, details and numbers each have their own page.
+  const [acct, setAcct] = useState<"main" | "plan" | "details" | "numbers">("main");
   // Special occasions the family saved, and whether this phone reminds its owner.
   const emptyOccasion = { open: false, kind: "birthday" as OccasionKind, name: "", memberId: null as number | null, day: "", month: 0 };
   const [occasions, setOccasions] = useState<Occasion[]>([]);
@@ -521,8 +523,9 @@ function Main() {
   const removePlace = (id: number) => run(async () => { await api.deletePlace(id); takeAbout(await api.about()); });
   const toggle = (list: number[], id: number) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
-  const openProfile = () => run(async () => {
+  const openProfile = (view: "main" | "plan" = "main") => run(async () => {
     const p = await api.profile();
+    setAcct(view);
     setProfile(p);
     setProfileForm({ name: p.name, phone: p.phone ?? "" });
     setScreen("profile");
@@ -761,7 +764,7 @@ function Main() {
   // A new customer is walked through three steps before the full Home appears.
   const startSteps = home ? [
     { key: "family", done: home.family.length > 0, title: t.start1, sub: t.start1Sub, cta: t.start1Cta, go: () => openAddFamily() },
-    { key: "plan", done: !home.needs_plan, title: t.start2, sub: t.start2Sub, cta: t.start2Cta, go: () => openProfile() },
+    { key: "plan", done: !home.needs_plan, title: t.start2, sub: t.start2Sub, cta: t.start2Cta, go: () => openProfile("plan") },
     { key: "request", done: home.order_count > 0, title: t.start3, sub: t.start3Sub, cta: t.start3Cta, go: () => openNew() },
   ] : [];
   const firstTime = Boolean(home) && home!.order_count === 0 && startSteps.slice(0, 2).some((x) => !x.done);
@@ -805,7 +808,7 @@ function Main() {
       <ScrollView ref={scroller} contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled"
         refreshControl={tabs ? (
           <RefreshControl refreshing={false} tintColor={color.navy} colors={[color.navy]}
-            onRefresh={screen === "requests" ? openRequests : screen === "family" ? openFamily : screen === "profile" ? openProfile : loadHome} />
+            onRefresh={screen === "requests" ? openRequests : screen === "family" ? openFamily : screen === "profile" ? () => openProfile(acct === "plan" ? "plan" : "main") : loadHome} />
         ) : undefined}>
         <Animated.View style={{ opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }}>
 
@@ -927,7 +930,7 @@ function Main() {
               )}
               {!firstTime && (
                 <>
-                  <Pressable accessibilityRole="button" onPress={openProfile} style={({ pressed }) => [s.card, s.creditRow, row, pressed && s.pressed]}>
+                  <Pressable accessibilityRole="button" onPress={() => openProfile("plan")} style={({ pressed }) => [s.card, s.creditRow, row, pressed && s.pressed]}>
                     <Ionicons name="ticket-outline" size={20} color={color.navy} />
                     <Text style={[s.body16, align, s.flex]}>{home.subscription ? t.activitiesLeft : t.freeLeft}</Text>
                     <Text style={s.creditCount}>{home.subscription ? home.subscription.activities_remaining : (home.free_activities ?? 0)}</Text>
@@ -1551,8 +1554,11 @@ function Main() {
 
         {screen === "profile" && profile && (
           <>
-            <Header title={t.accountTab} top={top} rtl={rtl} align={align} />
+            <Header title={acct === "plan" ? t.yourPlan : acct === "details" ? t.account : acct === "numbers" ? t.otherNumbers : t.accountTab}
+              top={top} onBack={acct === "main" ? undefined : () => { setError(""); setInfo(""); setAcct("main"); }} rtl={rtl} align={align} />
             <View style={s.pad}>
+              {acct === "plan" && (
+                <>
               <View style={[s.card, { gap: 6 }]}>
                 <Text style={[s.section, align]}>{t.yourPlan}</Text>
                 {profile.subscription ? (
@@ -1568,6 +1574,7 @@ function Main() {
                   </>
                 )}
               </View>
+              {profile.wallet.lines.length > 0 && (
               <View style={[s.card, { gap: 8 }]}>
                 <View style={[row, s.between]}>
                   <View style={row}>
@@ -1589,6 +1596,7 @@ function Main() {
                   </View>
                 ))}
               </View>
+              )}
               {profile.pending_payment && (() => {
                 const due = profile.pending_payment;
                 const details = profile.payment;
@@ -1658,6 +1666,10 @@ function Main() {
                   <LinkBtn label={t.askThisPlan} onPress={() => whatsapp(profile.wa_change_plan)} small />
                 </View>
               ))}
+                </>
+              )}
+              {acct === "details" && (
+                <>
               <View style={[s.card, { gap: 12 }]}>
                 <Text style={[s.section, align]}>{t.account}</Text>
                 <Field icon="person-outline" label={t.fullName} value={profileForm.name} onChange={(name) => setProfileForm({ ...profileForm, name })} align={align} rtl={rtl} />
@@ -1668,6 +1680,10 @@ function Main() {
                 <Notice text={error} rtl={rtl} />
                 <Btn label={t.save} icon="checkmark" onPress={saveProfile} busy={busy} rtl={rtl} outline />
               </View>
+                </>
+              )}
+              {acct === "numbers" && (
+                <>
               {profile.household?.is_owner !== false && (
                 <View style={[s.card, { gap: 12 }]}>
                   <Text style={[s.section, align]}>{t.otherNumbers}</Text>
@@ -1682,6 +1698,39 @@ function Main() {
                   <Btn label={t.addNumber} icon="add" onPress={addPhone} busy={busy} rtl={rtl} outline />
                 </View>
               )}
+                </>
+              )}
+              {acct === "main" && (
+                <>
+                  <View style={[s.card, row]}>
+                    <View style={s.avatar}><Text style={s.avatarText}>{(profile.name || "?").slice(0, 1).toUpperCase()}</Text></View>
+                    <View style={s.flex}>
+                      <Text style={[s.cardTitle, align]} numberOfLines={1}>{profile.name}</Text>
+                      <Text style={[s.muted, align]} numberOfLines={1}>{profile.email}</Text>
+                    </View>
+                  </View>
+                  {profile.pending_payment && profile.pending_payment.state !== "submitted" && (
+                    <Pressable accessibilityRole="button" onPress={() => setAcct("plan")}>
+                      <Notice text={t.payWaiting} icon="card-outline" rtl={rtl} />
+                    </Pressable>
+                  )}
+                  <Text style={[s.sectionLabel, align]}>{t.grpPlan}</Text>
+                  <View style={s.listCard}>
+                    <Row first icon="ticket-outline" title={t.yourPlan}
+                      sub={profile.subscription
+                        ? `${profile.subscription.plan} · ${t.activitiesLeft}: ${profile.subscription.activities_remaining}`
+                        : `${t.noPlan} · ${t.freeLeft}: ${profile.free_activities}`}
+                      onPress={() => setAcct("plan")} rtl={rtl} align={align} />
+                  </View>
+                  <Text style={[s.sectionLabel, align]}>{t.grpYou}</Text>
+                  <View style={s.listCard}>
+                    <Row first icon="person-outline" title={t.account} sub={profile.phone || undefined} onPress={() => setAcct("details")} rtl={rtl} align={align} />
+                    {profile.household?.is_owner !== false && (
+                      <Row icon="call-outline" title={t.otherNumbers} onPress={() => setAcct("numbers")} rtl={rtl} align={align} />
+                    )}
+                    <Row icon="person-circle-outline" title={t.aboutTitle} onPress={openAbout} rtl={rtl} align={align} />
+                  </View>
+                  <Text style={[s.sectionLabel, align]}>{t.grpApp}</Text>
               <View style={[s.card, { gap: 10 }]}>
                 <Text style={[s.section, align]}>{t.language}</Text>
                 <LangSwitch lang={lang} onChange={setLang} />
@@ -1698,8 +1747,7 @@ function Main() {
                 <Text style={[s.muted, align]}>{t.appLockHint}</Text>
               </View>
               <View style={s.listCard}>
-                <Row first icon="person-circle-outline" title={t.aboutTitle} onPress={openAbout} rtl={rtl} align={align} />
-                <Row icon="play-circle-outline" title={t.tourReplay} onPress={() => setTour(true)} rtl={rtl} align={align} />
+                <Row first icon="play-circle-outline" title={t.tourReplay} onPress={() => setTour(true)} rtl={rtl} align={align} />
                 <Row icon="logo-whatsapp" title={t.help} onPress={() => whatsapp(home?.wa_new_task ?? null)} rtl={rtl} align={align} />
               </View>
               <Btn label={t.signOut} icon="log-out-outline" onPress={signOut} rtl={rtl} outline />
@@ -1708,6 +1756,8 @@ function Main() {
                 <Image source={logo} style={s.brandFootLogo} accessibilityLabel="Faizy logo" />
                 <Text style={s.muted}>{t.tagline}</Text>
               </View>
+                </>
+              )}
             </View>
           </>
         )}
@@ -1908,7 +1958,7 @@ function Main() {
 
         {screen === "deleteAccount" && (
           <>
-            <Header title={t.deleteTitle} top={top} onBack={openProfile} rtl={rtl} align={align} />
+            <Header title={t.deleteTitle} top={top} onBack={() => openProfile()} rtl={rtl} align={align} />
             <View style={s.pad}>
               <View style={[s.card, { gap: 10 }]}>
                 <Ionicons name="warning-outline" size={28} color={color.navy} />
@@ -1945,7 +1995,7 @@ function Main() {
           <Tab icon="list" label={t.requests} on={requestsTab} onPress={openRequests} tour="tab_requests" />
           <Tab icon="people" label={t.family} on={familyTab} onPress={openFamily} tour="tab_family" />
           <Tab icon="storefront" label={t.shopsTab} on={screen === "places"} onPress={() => openPlaces()} />
-          <Tab icon="person-circle" label={t.accountTab} on={screen === "profile"} onPress={openProfile} tour="tab_profile" />
+          <Tab icon="person-circle" label={t.accountTab} on={screen === "profile"} onPress={() => openProfile()} tour="tab_profile" />
         </View>
       )}
     </View>
