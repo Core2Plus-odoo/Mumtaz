@@ -745,7 +745,7 @@
                             prescriptions. This page says exactly what we hold, who
                             can see it, and how to make us delete it.
                         </p>
-                        <p class="fz-legal-updated mt-3 mb-0">Last updated 7 December 2026</p>
+                        <p class="fz-legal-updated mt-3 mb-0">Last updated 8 December 2026</p>
                     </div>
                 </section>
 
@@ -988,6 +988,24 @@
                                     signing out clears them.</li>
                                 <li><strong>Removing.</strong> You can remove an occasion in the app
                                     at any time.</li>
+                            </ul>
+
+                            <h2 id="attachments">Photos, voice notes and files on a request</h2>
+                            <p class="fz-legal-plain">
+                                In the app you can add photos, a voice note or a PDF file
+                                to a request. Adding them is optional.
+                            </p>
+                            <ul>
+                                <li><strong>What is saved.</strong> The photos, voice note or file you
+                                    choose, stored with that request on our servers.</li>
+                                <li><strong>Who sees it.</strong> The Faizy team and the helper doing
+                                    the job, and the people who sign in to your family account.</li>
+                                <li><strong>Microphone and photos.</strong> The app records only while
+                                    you press the voice button, and reads only the photos or file
+                                    you pick.</li>
+                                <li><strong>Removing.</strong> You can remove what you added while the
+                                    request is still waiting. After that it stays with the request's
+                                    record.</li>
                             </ul>
 
                             <h2 id="ask">Ask Faizy on this website</h2>

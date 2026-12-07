@@ -193,6 +193,11 @@
                     <notebook>
                         <page string="Details" name="details">
                             <field name="description" placeholder="What exactly is needed?"/>
+                            <group string="From the customer" name="request_attachments"
+                                   invisible="request_attachment_count == 0">
+                                <field name="request_attachment_count" invisible="1"/>
+                                <field name="request_attachment_ids" widget="many2many_binary" readonly="1" nolabel="1" colspan="2"/>
+                            </group>
                         </page>
                         <page string="Completion" name="completion"
                               invisible="state not in ('in_progress', 'completed')">
