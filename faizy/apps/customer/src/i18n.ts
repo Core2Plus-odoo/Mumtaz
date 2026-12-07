@@ -150,6 +150,7 @@ const en = {
   cancelYes: "Yes, cancel it", cancelNo: "Keep it", cancelDone: "Your request has been cancelled.",
   cancelDoneCredit: "Your request has been cancelled. The Faizy team will return the Care Credit it used.",
   err_cannot_cancel: "A helper already has this request, so it cannot be cancelled here. Message us on WhatsApp.",
+  payWaiting: "A plan payment is waiting. Tap to finish it.", grpPlan: "Plan", grpYou: "You", grpApp: "App",
   err_fields: "Please check the highlighted details.", err_required: "Please fill in every field.",
 };
 export type Strings = typeof en;
@@ -303,6 +304,7 @@ const ur: Strings = {
   cancelYes: "ہاں، منسوخ کریں", cancelNo: "رہنے دیں", cancelDone: "آپ کی ریکویسٹ منسوخ ہو گئی۔",
   cancelDoneCredit: "آپ کی ریکویسٹ منسوخ ہو گئی۔ Faizy ٹیم استعمال ہونے والا کیئر کریڈٹ واپس کر دے گی۔",
   err_cannot_cancel: "یہ ریکویسٹ ہیلپر کو دی جا چکی ہے، اس لیے یہاں سے منسوخ نہیں ہو سکتی۔ ہمیں واٹس ایپ پر پیغام دیں۔",
+  payWaiting: "پلان کی ادائیگی باقی ہے۔ مکمل کرنے کے لیے ٹیپ کریں۔", grpPlan: "پلان", grpYou: "آپ", grpApp: "ایپ",
   err_fields: "براہ کرم نشان زدہ تفصیل چیک کریں۔", err_required: "براہ کرم ہر خانہ بھریں۔",
 };
 
@@ -453,6 +455,7 @@ const ro: Strings = {
   cancelYes: "Haan, mansookh karein", cancelNo: "Rehne dein", cancelDone: "Aap ki request mansookh ho gayi.",
   cancelDoneCredit: "Aap ki request mansookh ho gayi. Faizy team istemal hone wala Care Credit wapas kar degi.",
   err_cannot_cancel: "Yeh request helper ko di ja chuki hai, is liye yahan se mansookh nahi ho sakti. Humein WhatsApp par paigham dein.",
+  payWaiting: "Plan ki adaigi baqi hai. Mukammal karne ke liye tap karein.", grpPlan: "Plan", grpYou: "Aap", grpApp: "App",
   err_fields: "Nishan zada details check karein.", err_required: "Har khana bharein.",
 };
 
