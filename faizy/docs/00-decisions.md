@@ -2255,3 +2255,33 @@ Umer's phone tests of "Talk by voice", with screenshots and a screen recording.
   This reverses the earlier "maximum information" instruction for voice only.
 
 Not confirmed by ear: Claude cannot hear audio. faizy_website 19.0.1.42.3.
+
+## 72. Sign-up code: an address Faizy already knows no longer gets silence (7 Dec 2026)
+
+Umer: "Users not receiving OTP while registering with app."
+
+Measured on production, read-only:
+- The mail server signs in fine (SMTP test ok); no sign-up code email is among the
+  failed mails.
+- The one sign-up code request of the day returned 200, yet no code was on file a
+  few minutes later and no customer was created. That is what the route did by
+  design for an address already on record: answer "ok" and send nothing.
+- Production holds 4 logins (3 staff, 1 customer) and 15 contacts with an email
+  and no login. Anyone testing with one of those addresses waited for a code that
+  was never sent. A customer the team had saved could not register at all.
+
+Change:
+- An address that already has a login, or that the team must sort out (two
+  contacts, a company, a vendor, a Faizy, a family login), gets a short email:
+  already with Faizy, sign in or use Forgot password, or message the team. The app
+  is still told the same "ok", and the mail goes only to the address itself, so the
+  route still does not reveal who is a customer.
+- A single customer contact the team saved, with no login, now gets the code. Signing
+  up with it puts the login on that same record: no duplicate, their name kept,
+  only an empty phone or country filled in.
+
+Also seen, not changed: 42 staff notification mails failed because they were sent
+as mashood@myfaizy.com, OdooBot or a personal address; the Titan mailbox only
+accepts hello@myfaizy.com as sender.
+
+faizy_website 19.0.1.42.4. Not confirmed with a real inbox.

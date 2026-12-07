@@ -280,7 +280,8 @@ class FaizyCareAPI(FaizyCustomerPortal):
 
         Answers the same whether or not the email is already a customer, so
         the route cannot be used to find out who is one. An address already
-        on file is sent nothing.
+        on file gets a short note instead of a code, unless it is a customer
+        the team saved who has no sign-in yet: they get the code.
         """
         if not self._app_signup_enabled():
             return request.make_json_response(
@@ -308,12 +309,20 @@ class FaizyCareAPI(FaizyCustomerPortal):
             .search_count([("email", "=ilike", email)], limit=1)
         )
         invite = env["faizy.family.member"]._open_invite_for(email) if not known else None
-        if invite:
+        claim = self._claimable_contact(email) if known else None
+        if known and not claim:
+            # Somebody who is already with Faizy used to get silence here and
+            # waited for a code that never came (decision §72). The mail goes
+            # only to the address itself, so it tells a stranger nothing.
+            self._send_already_with_faizy(email)
+        elif invite:
             # This email is saved on somebody's family: the code joins that
             # family instead of opening a second account (decision §45). The
             # app gets the same answer; only the email says what will happen.
             self._send_join_code(invite, email)
-        elif not known:
+        else:
+            # A new address, or one the team saved on a customer who has no
+            # sign-in yet: the code proves it is theirs.
             code = env["faizy.signup.code"].sudo().issue(email)
             company = env.company.sudo()
             mail = env["mail.mail"].sudo().create({
@@ -334,6 +343,51 @@ class FaizyCareAPI(FaizyCustomerPortal):
             # for staff to see; the caller gets the same answer either way.
             mail.send(raise_exception=False)
         return request.make_json_response({"ok": True})
+
+    def _claimable_contact(self, email):
+        """The one customer contact the team saved with `email` and who has no sign-in yet.
+
+        Signing up with that address, proven by its code, gives that contact
+        their login. Anything less clear-cut is left to the team: two contacts
+        with the address, a company, a vendor, a Faizy, somebody's family login.
+        """
+        env = request.env
+        Partner = env["res.partner"].sudo().with_context(active_test=False)
+        partners = Partner.search([("email", "=ilike", email)], limit=2)
+        if len(partners) != 1:
+            return None
+        partner = partners
+        if (
+            not partner.active or partner.is_company or partner.parent_id
+            or partner.is_faizy_vendor or partner.faizy_household_id
+            or env["res.users"].sudo().with_context(active_test=False).search_count(
+                ["|", ("partner_id", "=", partner.id), ("login", "=ilike", email)], limit=1)
+            or env["faizy.worker"].sudo().with_context(active_test=False).search_count(
+                [("partner_id", "=", partner.id)], limit=1)
+        ):
+            return None
+        return partner
+
+    def _send_already_with_faizy(self, email):
+        env = request.env
+        company = env.company.sudo()
+        mail = env["mail.mail"].sudo().create({
+            "subject": env._("You are already with Faizy"),
+            "email_to": email,
+            "email_from": company.email_formatted or company.email or False,
+            "auto_delete": True,
+            "body_html": env._(
+                "<p>Someone asked for a Faizy sign-up code for this email address.</p>"
+                "<p>This address is already with Faizy, so no code was sent. If you have a "
+                "Faizy account, open the app and sign in; if you forgot the password, tap "
+                "<strong>Forgot password?</strong> on the sign-in screen.</p>"
+                "<p>If you cannot sign in, message the Faizy team on WhatsApp: "
+                "<a href=\"%(url)s\">%(url)s</a>. If you did not ask for this, you can ignore "
+                "this email.</p>",
+                url=whatsapp_url("") or "https://myfaizy.com",
+            ),
+        })
+        mail.send(raise_exception=False)
 
     # ── one family, several logins (decision §45) ────────────────────────
     # The account owner saves a family member's email. When that person signs
@@ -615,14 +669,17 @@ class FaizyCareAPI(FaizyCustomerPortal):
         env = request.env
         Users = env["res.users"].sudo().with_context(active_test=False)
         Partner = env["res.partner"].sudo().with_context(active_test=False)
+        # A contact the team saved with this email and no sign-in: the code
+        # just proved the address, so the login goes on that contact (§72).
+        claim = (not invite and self._claimable_contact(email)) or Partner
         if (
             Users.search_count([("login", "=ilike", email)], limit=1)
-            or Partner.search_count([("email", "=ilike", email)], limit=1)
-            or Partner.search_count([("phone", "in", [phone, raw_phone])], limit=1)
+            or Partner.search_count([("email", "=ilike", email), ("id", "not in", claim.ids)], limit=1)
+            or Partner.search_count([("phone", "in", [phone, raw_phone]), ("id", "not in", claim.ids)], limit=1)
             # A number belongs to one family: one saved as another customer's
             # extra number or on another family's member is taken too. The
             # family being joined may already hold it (decision §53).
-            or not Partner._faizy_phone_free(phone, invite.partner_id if invite else None)
+            or not Partner._faizy_phone_free(phone, claim or (invite.partner_id if invite else None))
         ):
             # One answer for all three, so the route does not say which of
             # the email or the number is already a customer.
@@ -635,17 +692,26 @@ class FaizyCareAPI(FaizyCustomerPortal):
         ) if country_code else env["res.country"]
 
         owner = invite.partner_id.sudo() if invite else env["res.partner"]
-        partner = env["res.partner"].sudo().create({
-            "name": name,
-            "phone": phone,
-            "email": email,
-            "country_id": country.id or False,
-            # A family login is not a second customer: it shares the owner's.
-            "is_faizy_customer": not owner,
-            "faizy_household_id": owner.id or False,
-        })
+        if claim:
+            partner = claim
+            # The team's record stays as they wrote it; only gaps are filled.
+            partner.write({
+                "is_faizy_customer": True,
+                **({} if partner.phone else {"phone": phone}),
+                **({} if partner.country_id or not country else {"country_id": country.id}),
+            })
+        else:
+            partner = env["res.partner"].sudo().create({
+                "name": name,
+                "phone": phone,
+                "email": email,
+                "country_id": country.id or False,
+                # A family login is not a second customer: it shares the owner's.
+                "is_faizy_customer": not owner,
+                "faizy_household_id": owner.id or False,
+            })
         env["res.users"].sudo().with_context(no_reset_password=True).create({
-            "name": name,
+            "name": partner.name if claim else name,
             "login": email,
             "email": email,
             "password": password,
@@ -658,6 +724,9 @@ class FaizyCareAPI(FaizyCustomerPortal):
                 "%(name)s joined this family from the mobile app with their own sign-in (%(email)s).",
                 name=name, email=email,
             ))
+        elif claim:
+            partner.message_post(body=env._(
+                "Got their own sign-in from the mobile app, on the record the team already had."))
         else:
             partner.message_post(body=env._("Signed up from the mobile app."))
 
