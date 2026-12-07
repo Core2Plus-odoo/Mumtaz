@@ -2308,3 +2308,46 @@ The evidence gate is not loosened: "none" is the lowest state and still blocks
 completion.
 
 faizy_pilot 19.0.1.1.1.
+
+
+## 74. Special occasions in the app, with reminders on the phone (7 Dec 2026)
+
+Umer: "In mobile app we need to add special occasions for members and their
+family to remember and we notify them for it", then "wife birthday, anniversary
+etc so that we can remind and person can ask us to arrange gift".
+
+Found first: the server already held "dates to remember" (`faizy.customer.date`,
+decision §50) with add and delete routes, but the app had no screen for them and
+nothing ever reminded anyone.
+
+Built:
+- A date can belong to a saved family member (`family_member_id`, optional).
+- Dates are shared by the family: every login of the family sees them. The person
+  who added one, or the account owner, can remove it. Limit 20 per family.
+- `GET /api/care/dates` lists them; each row says what Faizy can arrange for it
+  (Gifts to Relatives for a birthday, anniversary or other; Grave Visit for a
+  day of remembrance), only when that service is on.
+- App: a "Special occasions" screen (from Home and from Family), a "Coming up"
+  card on Home for anything within 7 days, and "Ask Faizy to arrange a gift",
+  which opens a new request with the service, the family member and a note
+  filled in. Nothing is sent until the customer sends the request.
+- Reminders are set on the phone itself (expo-notifications, local, yearly):
+  3 days before and on the day, 10:00 by the phone's clock. No push service,
+  no server, no cost, works offline. The customer switches them on; the phone
+  asks for notification permission then. Tapping a reminder opens the occasions.
+  Signing out clears them.
+
+Chosen on purpose:
+- Phone reminders, not email or WhatsApp: no new outgoing customer message
+  needed approval, and WhatsApp sending is still off.
+- A reminder for a day of remembrance carries no gift line.
+- 29 February is reminded on 28 February, which exists every year.
+
+Limits to know:
+- A phone only learns of an occasion added on another phone when the app is next
+  opened on it.
+- The reminder uses the language the app was in when it was last opened.
+- The notification icon is the app icon; no separate small icon was made.
+
+faizy_core 19.0.1.41.0, faizy_website 19.0.1.43.0, app 1.8.0 (versionCode 13).
+Not tested on a real phone: the reminder itself can only be seen on a device.

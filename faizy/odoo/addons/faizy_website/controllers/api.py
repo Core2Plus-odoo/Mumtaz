@@ -1293,11 +1293,30 @@ class FaizyCareAPI(FaizyCustomerPortal):
                 for s in me._faizy_suggested_services()[:3]
             ],
             "places": [self._place_row(p) for p in me.faizy_place_ids],
-            "dates": [
-                {"id": d.id, "kind": d.kind, "name": d.name, "date": fields.Date.to_string(d.date),
-                 "next_date": fields.Date.to_string(d.next_date) if d.next_date else None}
-                for d in me.faizy_date_ids
-            ],
+            "dates": [self._date_row(d, me) for d in me._faizy_family_dates()],
+        }
+
+    # What Faizy can arrange for each kind of occasion: one tap from the
+    # reminder to a request, already filled in. Only a service that is on.
+    _DATE_SERVICE = {
+        "birthday": "faizy_core.service_gift", "anniversary": "faizy_core.service_gift",
+        "other": "faizy_core.service_gift", "remembrance": "faizy_core.service_grave_visit",
+    }
+
+    def _date_row(self, record, me):
+        member = record.family_member_id
+        service = request.env.ref(self._DATE_SERVICE[record.kind], raise_if_not_found=False)
+        service = service.sudo() if service else None
+        return {
+            "arrange": {"id": service.id, "name": service.name} if service and service.active else None,
+            "id": record.id, "kind": record.kind, "name": record.name,
+            "date": fields.Date.to_string(record.date),
+            "next_date": fields.Date.to_string(record.next_date) if record.next_date else None,
+            "days_away": record.days_away,
+            "family_member_id": member.id or None,
+            "family_member": member.name or None,
+            # The person who added it, or the account owner, may remove it.
+            "can_remove": record.partner_id == me or not me.faizy_household_id,
         }
 
     @staticmethod
@@ -1421,6 +1440,19 @@ class FaizyCareAPI(FaizyCustomerPortal):
         place.unlink()
         return request.make_json_response({"ok": True})
 
+    # ── Special occasions (dates to remember) ────────────────────────────
+    # A birthday, an anniversary, the day a loved one passed away. Shared by
+    # the family: every login of the family sees them, and each phone reminds
+    # its own owner (the app schedules the reminder on the phone itself).
+
+    @http.route(["/api/care/dates"], type="http", auth="user", website=True, methods=["GET"], csrf=False)
+    def api_care_dates(self, **kw):
+        me = request.env.user.partner_id.sudo()
+        return request.make_json_response({
+            "dates": [self._date_row(d, me) for d in me._faizy_family_dates()],
+            "max": self._DATES_MAX,
+        })
+
     @http.route(["/api/care/about/dates"], type="http", auth="user", website=True, methods=["POST"], csrf=False)
     def api_care_about_date_add(self, **kw):
         env = request.env
@@ -1432,11 +1464,23 @@ class FaizyCareAPI(FaizyCustomerPortal):
         post = request.get_json_data() or {}
         me = env.user.partner_id.sudo()
         Dates = env["faizy.customer.date"].sudo()
-        if Dates.search_count([("partner_id", "=", me.id)]) >= self._DATES_MAX:
+        if len(me._faizy_family_dates()) >= self._DATES_MAX:
             return request.make_json_response({"ok": False, "error": "dates_full"}, status=400)
         name = (post.get("name") or "").strip()[:80]
         kind = post.get("kind") or "other"
         errors = {}
+        member = env["faizy.family.member"].sudo()
+        if post.get("family_member_id"):
+            try:
+                member_id = int(post["family_member_id"])
+            except (TypeError, ValueError):
+                member_id = 0
+            member = member.search(
+                [("id", "=", member_id), ("partner_id", "=", me._faizy_customer().id)], limit=1)
+            if not member:
+                errors["family_member_id"] = "invalid"
+            elif not name:
+                name = member.name
         if not name:
             errors["name"] = "required"
         if kind not in dict(Dates._fields["kind"].selection):
@@ -1449,8 +1493,9 @@ class FaizyCareAPI(FaizyCustomerPortal):
             errors["date"] = "invalid"
         if errors:
             return request.make_json_response({"ok": False, "errors": errors}, status=400)
-        record = Dates.create({"partner_id": me.id, "name": name, "kind": kind, "date": day})
-        return request.make_json_response({"ok": True, "id": record.id})
+        record = Dates.create({
+            "partner_id": me.id, "name": name, "kind": kind, "date": day, "family_member_id": member.id or False})
+        return request.make_json_response({"ok": True, "id": record.id, "date": self._date_row(record, me)})
 
     @http.route(["/api/care/about/dates/<int:date_id>/delete"], type="http", auth="user", website=True,
                 methods=["POST"], csrf=False)
@@ -1458,8 +1503,11 @@ class FaizyCareAPI(FaizyCustomerPortal):
         refused = _not_json()
         if refused:
             return refused
-        record = request.env["faizy.customer.date"].sudo().search(
-            [("id", "=", date_id), ("partner_id", "=", request.env.user.partner_id.id)], limit=1)
+        me = request.env.user.partner_id.sudo()
+        record = me._faizy_family_dates().filtered(lambda d: d.id == date_id)
+        if record and record.partner_id != me and me.faizy_household_id:
+            # A family login removes only what it added; the owner may remove any.
+            return request.make_json_response({"ok": False, "error": "date_not_yours"}, status=403)
         if not record:
             return request.make_json_response({"ok": False, "error": "not_found"}, status=404)
         record.unlink()
