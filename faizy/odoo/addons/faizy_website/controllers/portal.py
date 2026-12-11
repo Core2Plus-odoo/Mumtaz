@@ -22,6 +22,14 @@ WA_NEW_TASK = "Assalam o Alaikum! I'd like to ask for help with something."
 # dropped, and deliberately high enough that a real family never meets it.
 MAX_OPEN_ORDERS = 15
 
+# Why a delivery slot was refused, in the words the customer reads.
+DELIVERY_ERRORS = {
+    "delivery_date_required": "Choose a delivery day. Deliveries are scheduled from the next day.",
+    "delivery_too_soon": "That day is too soon. Deliveries are scheduled from the next day, and orders after the cut-off go to the day after.",
+    "delivery_too_far": "That day is too far ahead. Choose a nearer day.",
+    "delivery_window_required": "Choose a delivery time: 10am to 3pm or 3pm to 9pm.",
+}
+
 
 class FaizyCustomerPortal(CustomerPortal):
     """The customer's own view of their account.
@@ -404,6 +412,17 @@ class FaizyCustomerPortal(CustomerPortal):
                     errors["scheduled_date"] = "Choose today or a day after it."
                     preferred = False
 
+        # Anything a rider goes out for is booked for a day and a window, from
+        # the next day, so a day's stops can be planned as one route (decision
+        # §76). Urgent delivery is only ever a request: a person accepts it.
+        Order = request.env["faizy.order"]
+        delivery = bool(service and service.needs_delivery)
+        window = (post.get("delivery_window") or "").strip() or False
+        urgent_delivery = delivery and bool(post.get("urgent_delivery") or post.get("urgent"))
+        if delivery and not urgent_delivery and "scheduled_date" not in errors:
+            for key, reason in Order._faizy_check_delivery_slot(preferred, window).items():
+                errors[key] = DELIVERY_ERRORS[reason]
+
         open_orders = request.env["faizy.order"].search_count(
             [("partner_id", "=", partner.id),
              ("state", "not in", ("completed", "cancelled"))]
@@ -447,6 +466,14 @@ class FaizyCustomerPortal(CustomerPortal):
             "state": "pending",
             "client_request_id": request_id or False,
         }
+        if urgent_delivery:
+            values.update({"priority": "1", "urgent_delivery": "requested", "scheduled_date": False})
+        elif delivery:
+            values.update({
+                "priority": "0",
+                "delivery_window": window,
+                "scheduled_date": Order._faizy_delivery_datetime(preferred, window),
+            })
         if place:
             values.update(place._pickup_values())
         if post.get("video_call"):

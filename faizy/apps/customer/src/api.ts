@@ -2,6 +2,7 @@
 // every call goes to the same JSON routes the web portal uses
 // (faizy_website/controllers/api.py). Auth is Odoo's session cookie.
 
+import type { DeliveryRules } from "./delivery";
 import type { Pending, Saved } from "./attach";
 import type { Occasion, OccasionKind } from "./occasions";
 import type { Places } from "./places";
@@ -30,6 +31,7 @@ export type OrderSummary = {
   id: number; name: string; title: string; state: string; state_label: string | null;
   is_urgent: boolean; family_member: string | null; created_at: string | null; service?: string | null;
   place?: string | null; video_call?: boolean; repeat?: "weekly" | "monthly" | null;
+  delivery_window?: string | null; urgent_delivery?: "requested" | "accepted" | "declined" | null;
 };
 export type OrderDetail = OrderSummary & {
   service: string; city: string | null; worker_name: string | null; description: string | null;
@@ -39,6 +41,8 @@ export type OrderDetail = OrderSummary & {
   attachments?: Saved[]; can_attach?: boolean;
   /** True only while nobody has been given the job. */
   can_cancel?: boolean;
+  /** True until the cut-off the day before a delivery, while nobody has the job. */
+  can_reschedule?: boolean; urgent_delivery_charge?: number | null;
 };
 export type Home = {
   partner: { id: number; name: string; first_name: string };
@@ -91,12 +95,15 @@ export type NewMember = {
   latitude?: number; longitude?: number;
   care_needs?: CareNeed[]; care_notes?: string; care_consent?: boolean;
 };
-export type Service = { id: number; name: string; description: string | null };
+/** `needs_delivery`: a rider goes out, so it is booked for a day and a window. Missing on an older server. */
+export type Service = { id: number; name: string; description: string | null; needs_delivery?: boolean };
 export type Category = { id: number; name: string; services: Service[] };
-export type RequestOptions = { needs_plan: boolean; categories: Category[]; family: FamilyMember[]; cities?: string[]; cities_soon?: string[] };
+export type RequestOptions = { needs_plan: boolean; categories: Category[]; family: FamilyMember[]; cities?: string[]; cities_soon?: string[]; delivery?: DeliveryRules };
 export type NewRequest = {
   service_id: number; family_member_id?: number; city: string; description: string;
   scheduled_date?: string; urgent?: boolean; privacy_mode?: boolean; client_request_id: string;
+  /** For a delivery: the window with its day, or a request for urgent delivery instead. */
+  delivery_window?: string; urgent_delivery?: boolean;
   latitude?: number; longitude?: number; save_location?: boolean;
   place_id?: number; video_call?: boolean; repeat?: "weekly" | "monthly";
 };
@@ -204,6 +211,8 @@ export function createApi(config: ApiConfig) {
     home: () => call<Home>("/api/care/home"),
     orders: (page = 1) => call<{ orders: OrderSummary[] }>("/api/care/orders?page=" + page),
     order: (id: number) => call<OrderDetail>("/api/care/orders/" + id),
+    rescheduleOrder: (id: number, scheduled_date: string, delivery_window: string) =>
+      call<{ ok: true; order: OrderDetail }>("/api/care/orders/" + id + "/reschedule", { scheduled_date, delivery_window }),
     places: () => call<Places>("/api/care/places"),
     schedules: () => call<{ schedules: Schedule[] }>("/api/care/schedules"),
     requestOptions: () => call<RequestOptions>("/api/care/request/options"),

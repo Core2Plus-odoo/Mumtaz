@@ -115,6 +115,8 @@ def _order_summary(order):
         "place": order.pickup_name or None,
         "video_call": bool(order.wants_video_call),
         "repeat": order.repeat_wish or None,
+        "delivery_window": order.delivery_window or None,
+        "urgent_delivery": order.urgent_delivery or None,
         "fmb_id": order.fmb_id or None,
         "created_at": order.create_date.isoformat() if order.create_date else None,
         "amount_total": order.amount_total,
@@ -182,6 +184,10 @@ def _order_detail(order):
         "attachments": [_attachment_row(order, a) for a in order.sudo()._request_attachments()],
         "can_attach": order.state not in ("completed", "cancelled"),
         "can_cancel": order.sudo()._customer_can_cancel(),
+        "can_reschedule": order.sudo()._customer_can_reschedule(),
+        "urgent_delivery_charge": (
+            order.urgent_delivery_charge if order.urgent_delivery == "accepted" and order.urgent_delivery_charge else None
+        ),
         "scheduled_date": (
             order.scheduled_date.isoformat() if order.scheduled_date else None
         ),
@@ -208,6 +214,8 @@ def _catalog():
                     "name": service.name,
                     "icon": service.icon or category.icon or None,
                     "description": service.description or None,
+                    # A rider goes out: booked for a day and a window, not "now" (§76).
+                    "needs_delivery": bool(service.needs_delivery),
                 }
                 for service in services
             ],
@@ -934,6 +942,38 @@ class FaizyCareAPI(FaizyCustomerPortal):
         credit_to_return = record.action_customer_cancel(reason)
         return request.make_json_response(
             {"ok": True, "credit_to_return": credit_to_return, "order": _order_detail(order)})
+
+    @http.route(
+        ["/api/care/orders/<int:order_id>/reschedule"],
+        type="http", auth="user", website=True, methods=["POST"], csrf=False,
+    )
+    def api_care_order_reschedule(self, order_id, **kw):
+        """The customer moves a delivery to another day or window, until the
+        cut-off the day before and only while nobody has the job (decision §76)."""
+        refused = _not_json()
+        if refused:
+            return refused
+        order = self._own_order(order_id)
+        if not order:
+            return request.make_json_response({"ok": False, "error": "not_found"}, status=404)
+        record = order.sudo()
+        if not record._customer_can_reschedule():
+            return request.make_json_response({"ok": False, "error": "cannot_reschedule"}, status=400)
+        post = request.get_json_data() or {}
+        try:
+            day = fields.Date.to_date((post.get("scheduled_date") or "").strip() or False)
+        except ValueError:
+            day = False
+        window = (post.get("delivery_window") or "").strip() or False
+        errors = record._faizy_check_delivery_slot(day, window)
+        if errors:
+            return request.make_json_response({"ok": False, "errors": errors}, status=400)
+        record.write({
+            "delivery_window": window,
+            "scheduled_date": record._faizy_delivery_datetime(day, window),
+        })
+        record.message_post(body="The customer moved this delivery from the app.")
+        return request.make_json_response({"ok": True, "order": _order_detail(order)})
 
     def _own_attachment(self, order_id, attachment_id):
         order = self._own_order(order_id)
@@ -1881,6 +1921,7 @@ class FaizyCareAPI(FaizyCustomerPortal):
             "cities": self._service_cities(),
             "cities_soon": self._cities_soon(),
             "wa_new_task": whatsapp_url(WA_NEW_TASK),
+            "delivery": request.env["faizy.order"]._faizy_delivery_options(),
         })
 
     @http.route(["/api/care/schedules"], type="http", auth="user", website=True, methods=["GET"], csrf=False)

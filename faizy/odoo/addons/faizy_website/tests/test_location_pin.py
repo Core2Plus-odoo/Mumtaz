@@ -20,7 +20,7 @@ class TestLocationPin(HttpCase):
             {"partner_id": self.cust.partner_id.id, "name": "SYNTHETIC Abbu",
              "relationship": "father", "city": "Karachi"}
         )
-        self.service = self.env["faizy.service"].search([("active", "=", True)], limit=1)
+        self.service = self.env["faizy.service"].search([("active", "=", True), ("needs_delivery", "=", False)], limit=1)
         self.authenticate("pin_cust", "pin_cust")
         self.n = 0
 

@@ -151,6 +151,21 @@ const en = {
   cancelDoneCredit: "Your request has been cancelled. The Faizy team will return the Care Credit it used.",
   err_cannot_cancel: "A helper already has this request, so it cannot be cancelled here. Message us on WhatsApp.",
   err_fields: "Please check the highlighted details.", err_required: "Please fill in every field.",
+  // Scheduled delivery (decision 76). {cutoff} is the cut-off hour. No amount is written here:
+  // a charge is shown only as a figure the server sends.
+  deliveryTitle: "Delivery day and time",
+  deliveryNote: "Deliveries are scheduled, not instant, so we can plan one route for the day. Orders placed after {cutoff} Karachi time go to the day after.",
+  deliveryWindow: "Delivery time", windowEarly: "10am to 3pm", windowLate: "3pm to 9pm",
+  deliveryChoose: "Choose a delivery day and a delivery time.",
+  urgentDelivery: "Urgent delivery",
+  urgentDeliveryHint: "If it cannot wait. Our team confirms whether someone is free, and a delivery charge applies.",
+  urgentDeliveryCharge: "Delivery charge",
+  urgentRequested: "Requested. Our team will confirm.", urgentAccepted: "Accepted",
+  urgentDeclined: "Not possible this time. Our team will agree a day with you.",
+  reschedule: "Change day or time", rescheduleSave: "Save new time",
+  rescheduleHint: "You can change this until {cutoff} Karachi time the day before.",
+  rescheduled: "Delivery time updated.",
+  err_cannot_reschedule: "This delivery can no longer be changed here. Message us on WhatsApp.",
 };
 export type Strings = typeof en;
 
@@ -304,6 +319,19 @@ const ur: Strings = {
   cancelDoneCredit: "آپ کی ریکویسٹ منسوخ ہو گئی۔ Faizy ٹیم استعمال ہونے والا کیئر کریڈٹ واپس کر دے گی۔",
   err_cannot_cancel: "یہ ریکویسٹ ہیلپر کو دی جا چکی ہے، اس لیے یہاں سے منسوخ نہیں ہو سکتی۔ ہمیں واٹس ایپ پر پیغام دیں۔",
   err_fields: "براہ کرم نشان زدہ تفصیل چیک کریں۔", err_required: "براہ کرم ہر خانہ بھریں۔",
+  deliveryTitle: "ڈیلیوری کا دن اور وقت",
+  deliveryNote: "ڈیلیوری فوری نہیں، طے شدہ وقت پر ہوتی ہے، تاکہ ہم دن بھر کا ایک روٹ بنا سکیں۔ کراچی کے وقت کے مطابق {cutoff} کے بعد کے آرڈر ایک دن بعد جاتے ہیں۔",
+  deliveryWindow: "ڈیلیوری کا وقت", windowEarly: "صبح 10 سے دوپہر 3 بجے", windowLate: "دوپہر 3 سے رات 9 بجے",
+  deliveryChoose: "ڈیلیوری کا دن اور وقت منتخب کریں۔",
+  urgentDelivery: "فوری ڈیلیوری",
+  urgentDeliveryHint: "اگر انتظار ممکن نہ ہو۔ ہماری ٹیم تصدیق کرتی ہے کہ کوئی دستیاب ہے، اور ڈیلیوری چارج لگتا ہے۔",
+  urgentDeliveryCharge: "ڈیلیوری چارج",
+  urgentRequested: "درخواست مل گئی۔ ہماری ٹیم تصدیق کرے گی۔", urgentAccepted: "منظور",
+  urgentDeclined: "اس بار ممکن نہیں۔ ہماری ٹیم آپ کے ساتھ دن طے کرے گی۔",
+  reschedule: "دن یا وقت بدلیں", rescheduleSave: "نیا وقت محفوظ کریں",
+  rescheduleHint: "آپ یہ ایک دن پہلے کراچی کے وقت کے مطابق {cutoff} تک بدل سکتے ہیں۔",
+  rescheduled: "ڈیلیوری کا وقت بدل دیا گیا۔",
+  err_cannot_reschedule: "یہ ڈیلیوری اب یہاں سے نہیں بدلی جا سکتی۔ واٹس ایپ پر رابطہ کریں۔",
 };
 
 const ro: Strings = {
@@ -454,6 +482,19 @@ const ro: Strings = {
   cancelDoneCredit: "Aap ki request mansookh ho gayi. Faizy team istemal hone wala Care Credit wapas kar degi.",
   err_cannot_cancel: "Yeh request helper ko di ja chuki hai, is liye yahan se mansookh nahi ho sakti. Humein WhatsApp par paigham dein.",
   err_fields: "Nishan zada details check karein.", err_required: "Har khana bharein.",
+  deliveryTitle: "Delivery ka din aur waqt",
+  deliveryNote: "Delivery foran nahi, tay shuda waqt par hoti hai, taake hum din bhar ka aik route bana sakein. Karachi ke waqt ke mutabiq {cutoff} ke baad ke order aik din baad jate hain.",
+  deliveryWindow: "Delivery ka waqt", windowEarly: "Subah 10 se dopahar 3 baje", windowLate: "Dopahar 3 se raat 9 baje",
+  deliveryChoose: "Delivery ka din aur waqt chunein.",
+  urgentDelivery: "Urgent delivery",
+  urgentDeliveryHint: "Agar intezar mumkin na ho. Hamari team tasdeeq karti hai ke koi dastiyab hai, aur delivery charge lagta hai.",
+  urgentDeliveryCharge: "Delivery charge",
+  urgentRequested: "Request mil gayi. Hamari team tasdeeq karegi.", urgentAccepted: "Manzoor",
+  urgentDeclined: "Is baar mumkin nahi. Hamari team aap ke saath din tay karegi.",
+  reschedule: "Din ya waqt badlein", rescheduleSave: "Naya waqt save karein",
+  rescheduleHint: "Aap yeh aik din pehle Karachi ke waqt ke mutabiq {cutoff} tak badal sakte hain.",
+  rescheduled: "Delivery ka waqt badal diya gaya.",
+  err_cannot_reschedule: "Yeh delivery ab yahan se nahi badli ja sakti. WhatsApp par rabta karein.",
 };
 
 export const strings: Record<Lang, Strings> = { en, ur, ro };

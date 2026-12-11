@@ -67,6 +67,8 @@
                 <field name="city"/>
                 <field name="worker_id"/>
                 <field name="scheduled_date" optional="hide"/>
+                <field name="delivery_window" optional="hide"/>
+                <field name="urgent_delivery" optional="hide"/>
                 <field name="purchase_value" optional="hide" sum="Purchase"/>
                 <field name="platform_fee" optional="hide" sum="Platform fee"/>
                 <field name="vendor_commission" optional="hide" sum="Commission"/>
@@ -99,6 +101,14 @@
                             invisible="state in ('completed', 'cancelled')"/>
                     <button name="action_reset_to_pending" type="object" groups="faizy_core.group_faizy_ops" string="Reset"
                             invisible="state != 'cancelled'"/>
+                    <!-- Urgent delivery is a request until a person here accepts it (decision §76). -->
+                    <button name="action_accept_urgent_delivery" type="object" groups="faizy_core.group_faizy_ops"
+                            string="Accept Urgent Delivery" class="btn-primary"
+                            invisible="urgent_delivery != 'requested'"
+                            confirm="Someone is free to do this now, and the customer has been told the delivery charge?"/>
+                    <button name="action_decline_urgent_delivery" type="object" groups="faizy_core.group_faizy_ops"
+                            string="Decline Urgent Delivery"
+                            invisible="urgent_delivery != 'requested'"/>
                     <!-- Retry only: the normal path drafts this automatically on
                          Complete. This is for when that draft failed (e.g. a
                          missing exchange rate) and ops needs another try. -->
@@ -165,6 +175,9 @@
                             <field name="pickup_longitude" string="Pickup longitude"/>
                             <field name="pickup_map_url" widget="url" text="Open pickup in Google Maps" invisible="not pickup_map_url"/>
                             <field name="scheduled_date"/>
+                            <field name="delivery_window"/>
+                            <field name="urgent_delivery" invisible="not urgent_delivery"/>
+                            <field name="urgent_delivery_charge" invisible="not urgent_delivery"/>
                             <field name="priority" widget="priority"/>
                         </group>
                     </group>

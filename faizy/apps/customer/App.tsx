@@ -27,6 +27,7 @@ import { LatLng, mapsLink, validPin } from "./src/geo";
 import PinPicker from "./src/PinPicker";
 import { errorText, fieldErrors, isRtl, Lang, strings } from "./src/i18n";
 import { IconName, iconFor, inkFor, STEPS, tintFor, toneFor } from "./src/icons";
+import { dayLabelFor, deliveryDays, DeliveryRules, hourLabel, slotBody, slotReady } from "./src/delivery";
 import { countPlaces, filterPlaces, nextDays, noFilter, Place, placeMapsLink, smartSearch, PlaceFilter, Places, PlaceService } from "./src/places";
 import { DEFAULT_DIAL, DIALS, flag, fullPhone, OTHER } from "./src/phone";
 import { askPhone, lockEnabled, phoneCanLock, RELOCK_AFTER_MS, setLockEnabled } from "./src/lock";
@@ -69,12 +70,14 @@ type Draft = {
   service: Service | null; member: FamilyMember | null; city: string; description: string;
   urgent: boolean; requestId: string; pin: LatLng | null; savePin: boolean;
   place: Place | null; videoCall: boolean; date: string | null; repeat: "weekly" | "monthly" | null;
+  /** For a delivery: the chosen window, or a request for urgent delivery instead of a slot. */
+  window: string | null; urgentDelivery: boolean;
   /** Photos, a voice note and a file chosen on the phone, sent after the request itself. */
   attachments: Pending[];
 };
 
 const emptyDraft = (): Draft => ({
-  service: null, member: null, city: "", description: "", urgent: false, pin: null, savePin: true, place: null, videoCall: false, date: null, repeat: null, attachments: [],
+  service: null, member: null, city: "", description: "", urgent: false, pin: null, savePin: true, place: null, videoCall: false, date: null, repeat: null, window: null, urgentDelivery: false, attachments: [],
   requestId: Date.now().toString(36) + Math.random().toString(36).slice(2, 10),
 });
 
@@ -113,6 +116,7 @@ function Main() {
   const [orders, setOrders] = useState<OrderSummary[]>([]);
   const [detail, setDetail] = useState<OrderDetail | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [delivery, setDelivery] = useState<DeliveryRules | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const emptyForm = { name: "", phone: "", email: "", password: "", code: "" };
   const [form, setForm] = useState(emptyForm);
@@ -229,7 +233,7 @@ function Main() {
   const signedIn = Boolean(home);
   useEffect(() => {
     if (screen !== "home" || !signedIn) return;
-    api.requestOptions().then((o) => setCategories(o.categories)).catch(() => {});
+    api.requestOptions().then((o) => { setCategories(o.categories); setDelivery(o.delivery ?? null); }).catch(() => {});
     api.places().then(setPlaces).catch(() => {});
   }, [screen, signedIn, api]);
 
@@ -332,7 +336,7 @@ function Main() {
     let stale = false;
     (async () => {
       try {
-        api.requestOptions().then((options) => { if (!stale) setCategories(options.categories); }).catch(() => {});
+        api.requestOptions().then((options) => { if (!stale) { setCategories(options.categories); setDelivery(options.delivery ?? null); } }).catch(() => {});
         const loaded = (await api.dates()).dates;
         if (stale) return;
         setOccasions(loaded);
@@ -403,6 +407,7 @@ function Main() {
   const openDetail = (id: number) => run(async () => {
     setAdding([]);
     setCancelAsk(false);
+    setMoving(null);
     setDetail(await api.order(id));
     setScreen("detail");
   });
@@ -413,6 +418,7 @@ function Main() {
     const options = await api.requestOptions();
     if (options.needs_plan) { setScreen("plan"); return; }
     setCategories(options.categories);
+    setDelivery(options.delivery ?? null);
     const served = options.cities && options.cities.length ? options.cities : cities;
     setCities(served);
     if (options.cities_soon) setCitiesSoon(options.cities_soon);
@@ -602,11 +608,22 @@ function Main() {
   const openTalk = () => run(async () => {
     const options = await api.requestOptions();
     setCategories(options.categories);
+    setDelivery(options.delivery ?? null);
     setDraft(emptyDraft());
     setScreen("talk");
   });
 
   const allServices = useMemo(() => categories.flatMap((c) => c.services), [categories]);
+  // A delivery is booked for a day and a window, never "now" (decision 76).
+  // The flag is read from the server's own list: a shop tapped in the directory
+  // carries a service without it.
+  const listedService = draft.service ? allServices.find((x) => x.id === draft.service?.id) : undefined;
+  const isDelivery = Boolean(delivery && (listedService ?? draft.service)?.needs_delivery);
+  const deliveryChoices = useMemo(() => (delivery ? deliveryDays(delivery, 14) : []), [delivery]);
+  const slot = { date: draft.date, window: draft.window, urgent: draft.urgentDelivery };
+  const cutoffLabel = delivery ? hourLabel(delivery.cutoff_hour) : "";
+  const windowText = (id: string | null | undefined) => (id === "early" ? t.windowEarly : id === "late" ? t.windowLate
+    : (delivery?.windows.find((w) => w.id === id)?.label ?? ""));
   const context = useMemo(() => {
     const base = assistantContext(home?.partner.first_name ?? "", allServices, home?.family ?? [], Boolean(home?.needs_plan));
     if (!home) return base;
@@ -637,11 +654,15 @@ function Main() {
   const assistantFill = (values: FillRequest): string => {
     const result = resolveFill(values, allServices, home?.family ?? []);
     if (result.ok) {
+      // A delivery still needs its day and time, so it opens on the details
+      // step instead of the review screen.
+      const needsSlot = Boolean(delivery && result.service.needs_delivery);
       setDraft((current) => ({
         ...current, service: result.service, member: result.member, city: result.city,
-        description: result.details, urgent: result.urgent, pin: memberPin(result.member),
+        description: result.details, urgent: needsSlot ? false : result.urgent, pin: memberPin(result.member),
+        date: null, window: null, urgentDelivery: needsSlot && result.urgent,
       }));
-      go("review");
+      if (needsSlot) { setStep(4); go("new"); } else go("review");
     }
     return result.reply;
   };
@@ -667,6 +688,7 @@ function Main() {
 
   const review = () => {
     if (!draft.service || !draft.city.trim() || !draft.description.trim()) { setError(t.err_required); return; }
+    if (isDelivery && delivery && !slotReady(delivery, slot)) { setError(t.deliveryChoose); return; }
     go("review");
   };
 
@@ -683,6 +705,25 @@ function Main() {
   });
   // A request can be cancelled by the customer only before a helper has it.
   const [cancelAsk, setCancelAsk] = useState(false);
+  // A delivery can be moved to another day or window until the cut-off the day before.
+  const [moving, setMoving] = useState<{ date: string | null; window: string | null } | null>(null);
+  const startMove = () => run(async () => {
+    if (!detail) return;
+    const options = await api.requestOptions();
+    setDelivery(options.delivery ?? null);
+    setMoving({ date: null, window: detail.delivery_window ?? null });
+  });
+  const saveMove = () => run(async () => {
+    if (!detail || !moving || !delivery) return;
+    if (!slotReady(delivery, { date: moving.date, window: moving.window, urgent: false }) || !moving.date || !moving.window) {
+      setError(t.deliveryChoose);
+      return;
+    }
+    const done = await api.rescheduleOrder(detail.id, moving.date, moving.window);
+    setMoving(null);
+    setDetail(done.order);
+    setInfo(t.rescheduled);
+  });
   const cancelRequest = () => run(async () => {
     if (!detail) return;
     const done = await api.cancelOrder(detail.id);
@@ -697,14 +738,14 @@ function Main() {
       family_member_id: draft.member ? draft.member.id : undefined,
       city: draft.city.trim(),
       description: draft.description.trim(),
-      urgent: draft.urgent,
+      urgent: isDelivery ? false : draft.urgent,
       client_request_id: draft.requestId,
       ...(validPin(draft.pin) ? {
         latitude: draft.pin.lat, longitude: draft.pin.lng,
         save_location: Boolean(draft.member && draft.savePin),
       } : {}),
       ...(draft.place ? { place_id: draft.place.id, video_call: draft.videoCall } : {}),
-      ...(draft.date ? { scheduled_date: draft.date } : {}),
+      ...(isDelivery ? slotBody(slot) : draft.date ? { scheduled_date: draft.date } : {}),
       ...(draft.repeat ? { repeat: draft.repeat } : {}),
     });
     // The request is in. Attachments follow one by one; if one fails the
@@ -1229,14 +1270,50 @@ function Main() {
               <View style={[s.card, { gap: 10 }]}>
                 <View style={row}>
                   <Ionicons name="calendar-outline" size={20} color={color.navy} />
-                  <Text style={[s.label, align]}>{t.when}</Text>
+                  <Text style={[s.label, align]}>{isDelivery ? t.deliveryTitle : t.when}</Text>
                 </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chipRow, rtl && s.rowRtl]}>
-                  <Chip label={t.asap} on={draft.date === null} onPress={() => setDraft({ ...draft, date: null })} />
-                  {days.map((day) => (
-                    <Chip key={day.iso} label={day.label} on={draft.date === day.iso} onPress={() => setDraft({ ...draft, date: day.iso })} />
-                  ))}
-                </ScrollView>
+                {isDelivery && delivery ? (
+                  <>
+                    <Text style={[s.muted, align]}>{t.deliveryNote.replace("{cutoff}", cutoffLabel)}</Text>
+                    {!draft.urgentDelivery && (
+                      <>
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chipRow, rtl && s.rowRtl]}>
+                          {deliveryChoices.map((day) => (
+                            <Chip key={day.iso} label={day.label} on={draft.date === day.iso} onPress={() => { setError(""); setDraft({ ...draft, date: day.iso }); }} />
+                          ))}
+                        </ScrollView>
+                        <View style={row}>
+                          <Ionicons name="time-outline" size={20} color={color.navy} />
+                          <Text style={[s.label, align]}>{t.deliveryWindow}</Text>
+                        </View>
+                        <View style={[s.wrap, rtl && s.rowRtl]}>
+                          {delivery.windows.map((w) => (
+                            <Chip key={w.id} label={windowText(w.id)} on={draft.window === w.id} onPress={() => { setError(""); setDraft({ ...draft, window: w.id }); }} />
+                          ))}
+                        </View>
+                      </>
+                    )}
+                    <View style={[row, s.between]}>
+                      <View style={[row, s.flex]}>
+                        <Ionicons name="flash-outline" size={20} color={color.navy} />
+                        <Text style={[s.label, align, s.flex]}>{t.urgentDelivery}</Text>
+                      </View>
+                      <Switch value={draft.urgentDelivery} onValueChange={(urgentDelivery) => setDraft({ ...draft, urgentDelivery })}
+                        trackColor={{ true: color.orange, false: color.line }} thumbColor={color.white} />
+                    </View>
+                    <Text style={[s.muted, align]}>{t.urgentDeliveryHint}</Text>
+                    {delivery.urgent_charge ? (
+                      <Text style={[s.muted, align]}>{t.urgentDeliveryCharge + ": PKR " + String(delivery.urgent_charge)}</Text>
+                    ) : null}
+                  </>
+                ) : (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chipRow, rtl && s.rowRtl]}>
+                    <Chip label={t.asap} on={draft.date === null} onPress={() => setDraft({ ...draft, date: null })} />
+                    {days.map((day) => (
+                      <Chip key={day.iso} label={day.label} on={draft.date === day.iso} onPress={() => { setError(""); setDraft({ ...draft, date: day.iso }); }} />
+                    ))}
+                  </ScrollView>
+                )}
                 <View style={row}>
                   <Ionicons name="repeat-outline" size={20} color={color.navy} />
                   <Text style={[s.label, align]}>{t.repeat}</Text>
@@ -1261,6 +1338,7 @@ function Main() {
                   <Text style={[s.muted, align]}>{t.videoCallHint}</Text>
                 </View>
               )}
+              {!isDelivery && (
               <View style={[s.card, row, s.between]}>
                 <View style={row}>
                   <Ionicons name="alarm-outline" size={20} color={color.navy} />
@@ -1269,6 +1347,7 @@ function Main() {
                 <Switch value={draft.urgent} onValueChange={(urgent) => setDraft({ ...draft, urgent })}
                   trackColor={{ true: color.orange, false: color.line }} thumbColor={color.white} />
               </View>
+              )}
                 </>
               )}
               <Notice text={error} rtl={rtl} />
@@ -1293,10 +1372,15 @@ function Main() {
                 <Line icon="person-outline" label={t.forWhom} value={draft.member ? draft.member.name : t.me} rtl={rtl} align={align} />
                 <Line icon="location-outline" label={t.city} value={draft.city} rtl={rtl} align={align} />
                 {validPin(draft.pin) && <Line icon="map-outline" label={t.pinTitle} value={t.pinSet} rtl={rtl} align={align} />}
-                <Line icon="calendar-outline" label={t.when} value={draft.date ? (days.find((d) => d.iso === draft.date)?.label ?? draft.date) : t.asap} rtl={rtl} align={align} />
+                {isDelivery ? (
+                  <Line icon="calendar-outline" label={t.deliveryTitle} value={draft.urgentDelivery ? t.urgentDelivery
+                    : [draft.date ? dayLabelFor(draft.date) : "", windowText(draft.window)].filter(Boolean).join(" · ")} rtl={rtl} align={align} />
+                ) : (
+                  <Line icon="calendar-outline" label={t.when} value={draft.date ? (days.find((d) => d.iso === draft.date)?.label ?? draft.date) : t.asap} rtl={rtl} align={align} />
+                )}
                 {draft.repeat && <Line icon="repeat-outline" label={t.repeat} value={draft.repeat === "weekly" ? t.repeatWeekly : t.repeatMonthly} rtl={rtl} align={align} />}
-                <Line icon="create-outline" label={t.details} value={draft.description} rtl={rtl} align={align} last={!draft.urgent} />
-                {draft.urgent && <Line icon="alarm-outline" label={t.urgent} value="✓" rtl={rtl} align={align} last />}
+                <Line icon="create-outline" label={t.details} value={draft.description} rtl={rtl} align={align} last={isDelivery || !draft.urgent} />
+                {!isDelivery && draft.urgent && <Line icon="alarm-outline" label={t.urgent} value="✓" rtl={rtl} align={align} last />}
               </View>
               <Notice text={t.sendNote} icon="information-circle-outline" rtl={rtl} soft />
               <Notice text={error} rtl={rtl} />
@@ -1361,8 +1445,14 @@ function Main() {
                 {detail.place ? <Line icon="storefront-outline" label={t.from} value={detail.place} rtl={rtl} align={align} /> : null}
                 {detail.video_call ? <Line icon="videocam-outline" label={t.videoCall} value={t.videoCallYes} rtl={rtl} align={align} /> : null}
                 {detail.repeat ? <Line icon="repeat-outline" label={t.repeat} value={detail.repeat === "weekly" ? t.repeatWeekly : t.repeatMonthly} rtl={rtl} align={align} /> : null}
-                {detail.created_at && <Line icon="calendar-outline" label={t.requested} value={fmtDate(detail.created_at)} rtl={rtl} align={align} last={!detail.scheduled_date} />}
-                {detail.scheduled_date && <Line icon="time-outline" label={t.scheduled} value={fmtDate(detail.scheduled_date)} rtl={rtl} align={align} last />}
+                {detail.created_at && <Line icon="calendar-outline" label={t.requested} value={fmtDate(detail.created_at)} rtl={rtl} align={align} last={!detail.scheduled_date && !detail.urgent_delivery} />}
+                {detail.scheduled_date && <Line icon="time-outline" label={t.scheduled} value={[fmtDate(detail.scheduled_date), windowText(detail.delivery_window)].filter(Boolean).join(" · ")} rtl={rtl} align={align} last={!detail.urgent_delivery} />}
+                {detail.urgent_delivery ? (
+                  <Line icon="flash-outline" label={t.urgentDelivery} rtl={rtl} align={align} last
+                    value={detail.urgent_delivery === "accepted"
+                      ? [t.urgentAccepted, detail.urgent_delivery_charge ? t.urgentDeliveryCharge + ": PKR " + String(detail.urgent_delivery_charge) : ""].filter(Boolean).join(" · ")
+                      : detail.urgent_delivery === "declined" ? t.urgentDeclined : t.urgentRequested} />
+                ) : null}
               </View>
               <View style={s.card}>
                 <Text style={[s.section, align, { marginBottom: 6 }]}>{t.stepsTitle}</Text>
@@ -1410,6 +1500,29 @@ function Main() {
               )}
               {!detail.can_attach && <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />}
               {!detail.can_attach && <Notice text={error} rtl={rtl} />}
+              {detail.can_reschedule && (
+                <View style={[s.card, { gap: space.md }]}>
+                  {!moving && <LinkBtn label={t.reschedule} onPress={startMove} />}
+                  {moving && delivery && (
+                    <>
+                      <Text style={[s.section, align]}>{t.reschedule}</Text>
+                      <Text style={[s.muted, align]}>{t.rescheduleHint.replace("{cutoff}", cutoffLabel)}</Text>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chipRow, rtl && s.rowRtl]}>
+                        {deliveryChoices.map((day) => (
+                          <Chip key={day.iso} label={day.label} on={moving.date === day.iso} onPress={() => setMoving({ ...moving, date: day.iso })} />
+                        ))}
+                      </ScrollView>
+                      <View style={[s.wrap, rtl && s.rowRtl]}>
+                        {delivery.windows.map((w) => (
+                          <Chip key={w.id} label={windowText(w.id)} on={moving.window === w.id} onPress={() => setMoving({ ...moving, window: w.id })} />
+                        ))}
+                      </View>
+                      <Btn label={t.rescheduleSave} icon="checkmark" onPress={saveMove} busy={busy} rtl={rtl} outline />
+                      <LinkBtn label={t.cancelNo} onPress={() => setMoving(null)} />
+                    </>
+                  )}
+                </View>
+              )}
               {detail.can_cancel && (
                 <View style={[s.card, { gap: space.md }]}>
                   {!cancelAsk && <LinkBtn label={t.cancelRequest} onPress={() => { setError(""); setInfo(""); setCancelAsk(true); }} />}

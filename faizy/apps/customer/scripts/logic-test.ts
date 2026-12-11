@@ -2,9 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { assistantContext, FILLED_REPLY, resolveFill, showableLine } from "../src/assistantLogic.ts";
+import { assistantContext, DELIVERY_REPLY, FILLED_REPLY, resolveFill, showableLine } from "../src/assistantLogic.ts";
 import { addPending, clock, roomFor } from "../src/attach.ts";
 import { nameLabel, stateLabel } from "../src/catalog.ts";
+import { dayLabelFor, deliveryDays, hourLabel, slotBody, slotReady } from "../src/delivery.ts";
 import { mapsLink, PAKISTAN, startFor, validPin } from "../src/geo.ts";
 import { errorText, strings } from "../src/i18n.ts";
 import {
@@ -262,4 +263,67 @@ test("every screen word exists in all three languages", () => {
     assert.deepEqual(Object.keys(strings[lang]).filter((k) => !keys.includes(k)), []);
     assert.deepEqual(keys.filter((k) => !(k in strings[lang])), []);
   }
+});
+
+// ── Scheduled delivery (decision 76) ─────────────────────────────────────────
+const rules = {
+  timezone: "Asia/Karachi", cutoff_hour: 18, earliest_date: "2026-12-30", latest_date: "2027-01-02",
+  windows: [
+    { id: "early", label: "10am to 3pm", from_hour: 10, to_hour: 15 },
+    { id: "late", label: "3pm to 9pm", from_hour: 15, to_hour: 21 },
+  ],
+  urgent_charge: null,
+};
+
+test("delivery days start on the server's earliest day and stop at its latest", () => {
+  const days = deliveryDays(rules, 14);
+  assert.deepEqual(days.map((d) => d.iso), ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]);
+  assert.equal(days[0].label, "Wed 30 Dec");
+  assert.equal(days[2].label, "Fri 1 Jan");
+  assert.deepEqual(deliveryDays({ ...rules, earliest_date: "soon" }, 14), []);
+});
+
+test("a delivery is ready only with a bookable day and a window, or as urgent", () => {
+  assert.equal(slotReady(rules, { date: null, window: null, urgent: false }), false);
+  assert.equal(slotReady(rules, { date: "2026-12-30", window: null, urgent: false }), false);
+  assert.equal(slotReady(rules, { date: "2026-12-29", window: "early", urgent: false }), false, "before the earliest day");
+  assert.equal(slotReady(rules, { date: "2027-01-03", window: "early", urgent: false }), false, "past the latest day");
+  assert.equal(slotReady(rules, { date: "2026-12-30", window: "noon", urgent: false }), false, "not a window");
+  assert.equal(slotReady(rules, { date: "2026-12-30", window: "late", urgent: false }), true);
+  assert.equal(slotReady(rules, { date: null, window: null, urgent: true }), true);
+});
+
+test("the request body carries a slot or an urgent request, never both", () => {
+  assert.deepEqual(slotBody({ date: "2026-12-30", window: "late", urgent: false }), { scheduled_date: "2026-12-30", delivery_window: "late" });
+  assert.deepEqual(slotBody({ date: "2026-12-30", window: "late", urgent: true }), { urgent_delivery: true });
+  assert.deepEqual(slotBody({ date: null, window: "late", urgent: false }), {});
+});
+
+test("hours and days read the way the customer reads them", () => {
+  assert.deepEqual([0, 10, 12, 15, 18, 21].map(hourLabel), ["12am", "10am", "12pm", "3pm", "6pm", "9pm"]);
+  assert.equal(dayLabelFor("2026-12-13"), "Sun 13 Dec");
+  assert.equal(dayLabelFor("tomorrow"), "tomorrow");
+});
+
+test("the assistant is told a delivery still needs its day and time", () => {
+  const withDelivery = [{ id: 1, name: "Medicines & Pharmacy", description: null, needs_delivery: true }, ...services.slice(1)];
+  const filled = resolveFill(base, withDelivery, family);
+  assert.equal(filled.ok && filled.reply, DELIVERY_REPLY);
+  const visit = resolveFill({ ...base, service_name: "eldercare visits" }, withDelivery, family);
+  assert.equal(visit.ok && visit.reply, FILLED_REPLY);
+  const context = assistantContext("Ayesha", withDelivery, family, false);
+  assert.match(context, /Delivery services \(booked for a day and a time from the next day, never instant[^\n]*: Medicines & Pharmacy$/m);
+});
+
+test("every language has the delivery wording", () => {
+  for (const lang of ["en", "ur", "ro"] as const) {
+    const t = strings[lang];
+    for (const key of ["deliveryTitle", "deliveryNote", "deliveryChoose", "urgentDelivery", "urgentDeliveryHint", "rescheduleHint"] as const) {
+      assert.ok(t[key].length > 0, lang + "." + key);
+    }
+    assert.match(t.deliveryNote, /\{cutoff\}/);
+    assert.match(t.rescheduleHint, /\{cutoff\}/);
+  }
+  assert.notEqual(strings.ur.deliveryNote, strings.en.deliveryNote);
+  assert.notEqual(strings.ro.deliveryNote, strings.en.deliveryNote);
 });

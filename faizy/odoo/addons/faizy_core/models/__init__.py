@@ -25,3 +25,4 @@ from . import faizy_household
 from . import faizy_profile
 from . import faizy_contact
 from . import faizy_payment
+from . import faizy_delivery

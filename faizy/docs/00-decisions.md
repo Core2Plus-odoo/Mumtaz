@@ -2413,3 +2413,59 @@ Added the same night, on Umer's phone test of 2.0 (still decision 75):
 - "I don't understand the use of this everything bar": the two filter rows on
   Karachi Favourites are labelled ("What are you looking for?", "For an
   occasion"), kinds come first, and the chips read "All kinds" and "Any".
+
+## 76. Deliveries are scheduled, not instant (12 Dec 2026) — BRANCH ONLY, NOT DEPLOYED
+
+Founder requirement (12 Dec): groceries, food and anything picked up or
+delivered must be booked for a day, not sent instantly, so one route can be
+planned for the day. Built on branch `claude/faizy-scheduled-delivery` under a
+per-item lift of the D-11 freeze. Not merged, not deployed, no app release.
+It waits for ChatGPT's independent review and the founder's word.
+
+Founder decisions, as given:
+1. Earliest delivery is the next day.
+2. The customer picks a day and a time window.
+3. It applies to every service with `needs_delivery` (pick-up or delivery).
+4. An urgent delivery option exists, with a delivery charge.
+5. Two windows: 10am to 3pm and 3pm to 9pm, Karachi time.
+6. Cut-off is 6pm Karachi: orders placed after it go to the day after next.
+7. The urgent charge is a rupee amount.
+8. Urgent is a request. It counts only when the team accepts it.
+9. The customer may change the day or window until the cut-off the day before.
+
+What was built:
+- `faizy_core/models/faizy_delivery.py`: `delivery_window`, `urgent_delivery`
+  (requested / accepted / declined), `urgent_delivery_charge` on `faizy.order`;
+  the slot rules; office buttons to accept or decline an urgent request.
+  `scheduled_date` holds the window's start. Booking horizon is 30 days.
+- Settings, both optional: `faizy.delivery_cutoff_hour` (default 18),
+  `faizy.urgent_delivery_charge` (unset = no amount is shown anywhere).
+- `faizy_website`: the web form and `POST /api/care/request` refuse a delivery
+  without a valid day and window unless urgent is requested; request options
+  carry a `delivery` block; new `POST /api/care/orders/<id>/reschedule`.
+- App: delivery day and window chips, urgent switch, review and detail lines,
+  "Change day or time" on a pending delivery. The assistant says deliveries
+  are scheduled.
+
+Verified on a local test copy only (Odoo 19.0, fresh database):
+- Faizy suite: 0 failed, 0 errors of 316 tests (5 modules) + 32 (faizy_work,
+  faizy_work_project). 17 new tests in `test_app_delivery.py`.
+- Three older tests picked "the first active service", which is now a
+  delivery service; they now pick a non-delivery service. Their assertions
+  are unchanged.
+- `validate_modules.py` and all six `check_*.py` tools: OK.
+- App: 33 of 33 logic tests, `tsc --noEmit` 0, `expo lint` 0; headless run of
+  the web build against a mock server: blocked without a slot, booked with
+  one, rescheduled, request bodies as expected.
+
+Open, not done:
+- The urgent charge amount, and how it is collected (no payment gateway).
+- Repeating deliveries: the schedule does not carry the window to later runs.
+- The web form's note says "6pm" in fixed text; it does not follow the setting.
+- App versions already installed send no window. After a deploy they could
+  place a delivery only as urgent, so the app release must go out first or
+  together. Decide the order before any deploy.
+- The website voice assistant's prompt (ElevenLabs, production) is untouched.
+- Not tested on a phone, and not against a copy of production data.
+
+faizy_core 19.0.1.43.0, faizy_website 19.0.1.45.0 (on the branch only).

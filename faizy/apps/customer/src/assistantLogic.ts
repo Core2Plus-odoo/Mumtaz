@@ -10,6 +10,11 @@ export type FillResult =
 export const FILLED_REPLY =
   "The request is on the screen for review. It is not sent. Ask the customer to check it and tap Send request.";
 
+/** A delivery is never sent from the review screen without a day and a time. */
+export const DELIVERY_REPLY =
+  "The request is filled in but not sent. It is a delivery, and deliveries are scheduled from the next day, not instant. "
+  + "Ask the customer to choose a delivery day and time on the screen, or Urgent delivery if it cannot wait (the team confirms, and a delivery charge applies). Then they check it and tap Send request.";
+
 const norm = (text: string | undefined | null) => (text ?? "").trim().toLowerCase();
 
 export function resolveFill(values: FillRequest, services: Service[], family: FamilyMember[]): FillResult {
@@ -34,7 +39,10 @@ export function resolveFill(values: FillRequest, services: Service[], family: Fa
       return { ok: false, reply: "No family member with that name. The family list is: " + list + ". Leave for_whom empty if it is for the customer." };
     }
   }
-  return { ok: true, service, member, city, details, urgent: values.urgent === true, reply: FILLED_REPLY };
+  return {
+    ok: true, service, member, city, details, urgent: values.urgent === true,
+    reply: service.needs_delivery ? DELIVERY_REPLY : FILLED_REPLY,
+  };
 }
 
 export function assistantContext(firstName: string, services: Service[], family: FamilyMember[], needsPlan: boolean): string {
@@ -47,6 +55,9 @@ export function assistantContext(firstName: string, services: Service[], family:
       m.name + ", " + (m.relationship_label || m.relationship || "relation not given")).join("; ") || "none yet"),
     "Anyone not in that list is not saved yet: fill the request with for_whom empty and name them in the details.",
     "The customer needs a plan before sending requests: " + (needsPlan ? "yes" : "no"),
+    // Never promise instant delivery: the route for a day is planned the evening before.
+    "Delivery services (booked for a day and a time from the next day, never instant; urgent delivery only if the team confirms, at a delivery charge): "
+      + (services.filter((x) => x.needs_delivery).map((x) => x.name).join("; ") || "none"),
   ].join("\n");
 }
 
