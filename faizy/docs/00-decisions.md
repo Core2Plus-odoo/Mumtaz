@@ -2414,7 +2414,7 @@ Added the same night, on Umer's phone test of 2.0 (still decision 75):
   Karachi Favourites are labelled ("What are you looking for?", "For an
   occasion"), kinds come first, and the chips read "All kinds" and "Any".
 
-## 76. Deliveries are scheduled, not instant (12 Dec 2026) — BRANCH ONLY, NOT DEPLOYED
+## 76. Deliveries are scheduled, not instant (12 Dec 2026) — RELEASE READY, NOT YET DEPLOYED
 
 Founder requirement (12 Dec): groceries, food and anything picked up or
 delivered must be booked for a day, not sent instantly, so one route can be
@@ -2469,3 +2469,23 @@ Open, not done:
 - Not tested on a phone, and not against a copy of production data.
 
 faizy_core 19.0.1.43.0, faizy_website 19.0.1.45.0 (on the branch only).
+
+Added 12 Dec, afternoon (still decision 76):
+- Founder instruction, 15:50 Dubai: "Do all on live", then chose "Everything
+  on the list": build the remaining items and put them on production. This
+  lifts the D-11 freeze and proceeds without waiting for the independent
+  review. Each item is still built and tested on a test copy before it is
+  deployed; that is how it is put live, not whether.
+- Older apps: an app installed before this rule sends no window. Its delivery
+  is accepted for the earliest day, with a note on the order for the office to
+  agree the time. The new app sends `delivery_aware` and is held to the strict
+  rule. This removes the "app must be released first" constraint.
+- A repeating delivery keeps its window on later runs.
+- The web form note follows `faizy.delivery_cutoff_hour`.
+- Verified locally: 353 tests, 0 failed, 0 errors (fresh database, 7 modules);
+  upgrade rehearsal from the live version (4586e48) to the release commit:
+  exit 0, 304 tests, 0 failed, 0 errors; all check tools OK; app 33 of 33,
+  tsc 0, lint 0.
+- Release commit `d8bddfa` pushed to `faizy/release-app-2026-11-29`.
+  NOT deployed: the server could not be reached from this session (the
+  founder was on his phone). Production is still running 4586e48.
