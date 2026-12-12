@@ -746,6 +746,7 @@ function Main() {
       } : {}),
       ...(draft.place ? { place_id: draft.place.id, video_call: draft.videoCall } : {}),
       ...(isDelivery ? slotBody(slot) : draft.date ? { scheduled_date: draft.date } : {}),
+      delivery_aware: true,
       ...(draft.repeat ? { repeat: draft.repeat } : {}),
     });
     // The request is in. Attachments follow one by one; if one fails the

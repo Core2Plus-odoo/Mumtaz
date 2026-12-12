@@ -2040,7 +2040,8 @@ class FaizyCareAPI(FaizyCustomerPortal):
             return request.make_json_response(
                 {"ok": False, "errors": {"city": "not_served"}}, status=400
             )
-        post = dict(post, city=city)
+        # Only an app that knows the delivery rule says so (decision §76).
+        post = dict(post, city=city, _legacy_client=not post.get("delivery_aware"))
         order, errors = self._create_care_request(partner, post)
         if errors:
             return request.make_json_response(

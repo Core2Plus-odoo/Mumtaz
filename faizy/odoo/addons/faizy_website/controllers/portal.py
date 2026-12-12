@@ -419,9 +419,21 @@ class FaizyCustomerPortal(CustomerPortal):
         delivery = bool(service and service.needs_delivery)
         window = (post.get("delivery_window") or "").strip() or False
         urgent_delivery = delivery and bool(post.get("urgent_delivery") or post.get("urgent"))
+        # An app installed before this rule sends no window and cannot be made
+        # to. Its delivery is taken for the earliest day and the office agrees
+        # the time with the customer, rather than refusing a paying customer.
+        legacy_slot = False
         if delivery and not urgent_delivery and "scheduled_date" not in errors:
-            for key, reason in Order._faizy_check_delivery_slot(preferred, window).items():
-                errors[key] = DELIVERY_ERRORS[reason]
+            slot_errors = Order._faizy_check_delivery_slot(preferred, window)
+            if slot_errors and post.get("_legacy_client"):
+                legacy_slot = True
+                earliest = Order._faizy_earliest_delivery_date()
+                if not preferred or preferred < earliest or preferred > Order._faizy_latest_delivery_date():
+                    preferred = earliest
+                window = window if window in dict(Order._fields["delivery_window"].selection) else False
+            else:
+                for key, reason in slot_errors.items():
+                    errors[key] = DELIVERY_ERRORS[reason]
 
         open_orders = request.env["faizy.order"].search_count(
             [("partner_id", "=", partner.id),
@@ -489,6 +501,11 @@ class FaizyCustomerPortal(CustomerPortal):
             order = self._find_duplicate_request(partner, post, request_id)
             if not order:
                 raise
+        if legacy_slot:
+            order.message_post(body=(
+                "Placed from an older app that cannot choose a delivery time. "
+                "The day is the earliest one: agree the time window with the customer."
+            ))
         # "Save this pin for Abbu": the member was re-read from the caller's
         # own family above, so this cannot move a stranger's pin.
         if pin and member and post.get("save_location"):

@@ -549,7 +549,7 @@
                                     <option value="late" t-att-selected="post.get('delivery_window') == 'late' or None">3pm to 9pm</option>
                                 </select>
                                 <p class="fzp-meta mt-1 mb-0">Deliveries are scheduled from the next day so we can plan the route.
-                                    Orders after 6pm Karachi time go to the day after. If it cannot wait, tick
+                                    Orders after <t t-set="fz_cut" t-value="request.env['faizy.order'].sudo()._faizy_delivery_cutoff_hour()"/><t t-out="'%d%s' % ((fz_cut % 12) or 12, 'am' if fz_cut &lt; 12 else 'pm')"/> Karachi time go to the day after. If it cannot wait, tick
                                     "This is urgent": our team confirms whether someone is free, and a delivery charge applies.</p>
                             </div>
 

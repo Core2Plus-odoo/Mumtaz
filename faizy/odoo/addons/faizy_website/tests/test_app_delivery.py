@@ -2,6 +2,7 @@ import json
 from datetime import datetime, timedelta
 
 from odoo.addons.mail.tests.common import mail_new_test_user
+from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import tagged
 from odoo.tests.common import HttpCase
@@ -39,7 +40,7 @@ class TestAppScheduledDelivery(HttpCase):
 
     def _request(self, service, tag, **extra):
         body = {"service_id": service.id, "city": "Karachi", "description": "SYNTHETIC %s" % tag,
-                "client_request_id": "deliv-%s" % tag}
+                "client_request_id": "deliv-%s" % tag, "delivery_aware": True}
         body.update(extra)
         return self._post("/api/care/request", **body)
 
@@ -206,3 +207,52 @@ class TestAppScheduledDelivery(HttpCase):
             scheduled_date=(self.earliest + timedelta(days=1)).isoformat(), delivery_window="late")
         self.assertEqual((status, data["error"]), (404, "not_found"))
         self.assertEqual(order.delivery_window, "early")
+
+    # ── apps installed before the rule ──────────────────────────────────
+
+    def _legacy(self, tag, **extra):
+        body = {"service_id": self.delivery.id, "city": "Karachi", "description": "SYNTHETIC %s" % tag,
+                "client_request_id": "legacy-%s" % tag}
+        body.update(extra)
+        return self._post("/api/care/request", **body)
+
+    def test_older_app_delivery_is_taken_for_the_earliest_day(self):
+        status, data = self._legacy("plain")
+        self.assertEqual(status, 200, data)
+        order = self._order(data)
+        self.assertEqual(order._faizy_delivery_day(), self.earliest)
+        self.assertFalse(order.delivery_window)
+        self.assertFalse(order.urgent_delivery)
+        self.assertTrue(any("older app" in (m.body or "") for m in order.message_ids))
+
+    def test_older_app_same_day_date_is_moved_to_the_earliest_day(self):
+        today = self.Order._faizy_delivery_today()[0]
+        status, data = self._legacy("today", scheduled_date=today.isoformat())
+        self.assertEqual(status, 200, data)
+        self.assertEqual(self._order(data)._faizy_delivery_day(), self.earliest)
+
+    def test_older_app_later_date_is_kept(self):
+        day = self.earliest + timedelta(days=3)
+        status, data = self._legacy("later", scheduled_date=day.isoformat())
+        self.assertEqual(status, 200, data)
+        self.assertEqual(self._order(data)._faizy_delivery_day(), day)
+
+    def test_older_app_urgent_is_still_only_a_request(self):
+        status, data = self._legacy("urgent", urgent=True)
+        self.assertEqual(status, 200, data)
+        self.assertEqual(self._order(data).urgent_delivery, "requested")
+
+    # ── repeating deliveries ────────────────────────────────────────────
+
+    def test_repeating_delivery_keeps_its_window(self):
+        day = fields.Date.context_today(self.Order)
+        template = self.Order.create({
+            "partner_id": self.cust.partner_id.id, "service_id": self.delivery.id, "city": "Karachi",
+            "title": "SYNTHETIC repeating delivery", "delivery_window": "late",
+            "is_recurring": True, "recurrence_type": "weekly", "recurrence_next_date": day,
+        })
+        self.Order._cron_generate_recurring()
+        child = self.Order.search([("parent_order_id", "=", template.id)])
+        self.assertEqual(len(child), 1)
+        self.assertEqual(child.delivery_window, "late")
+        self.assertEqual(child.scheduled_date, self.Order._faizy_delivery_datetime(day, "late"))

@@ -101,7 +101,7 @@ export type Category = { id: number; name: string; services: Service[] };
 export type RequestOptions = { needs_plan: boolean; categories: Category[]; family: FamilyMember[]; cities?: string[]; cities_soon?: string[]; delivery?: DeliveryRules };
 export type NewRequest = {
   service_id: number; family_member_id?: number; city: string; description: string;
-  scheduled_date?: string; urgent?: boolean; privacy_mode?: boolean; client_request_id: string;
+  scheduled_date?: string; urgent?: boolean; privacy_mode?: boolean; client_request_id: string; delivery_aware?: boolean;
   /** For a delivery: the window with its day, or a request for urgent delivery instead. */
   delivery_window?: string; urgent_delivery?: boolean;
   latitude?: number; longitude?: number; save_location?: boolean;

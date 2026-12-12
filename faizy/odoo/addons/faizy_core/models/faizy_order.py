@@ -572,7 +572,12 @@ class FaizyOrder(models.Model):
                     "privacy_mode": template.privacy_mode,
                     "service_fee": template.service_fee,
                     "currency_id": template.currency_id.id,
-                    "scheduled_date": template.recurrence_next_date,
+                    # A repeating delivery keeps the window the customer chose.
+                    "scheduled_date": (
+                        self._faizy_delivery_datetime(template.recurrence_next_date, template.delivery_window)
+                        if template.delivery_window else template.recurrence_next_date
+                    ),
+                    "delivery_window": template.delivery_window,
                     "parent_order_id": template.id,
                 }
             )
