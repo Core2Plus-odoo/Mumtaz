@@ -18,7 +18,7 @@ class TestCareRequestIntake(HttpCase):
             self.env, login="intake_cust", name="Intake Customer", groups="base.group_portal"
         )
         self.cust.partner_id.faizy_free_activities = 3  # the plan gate is not what is under test
-        self.service = self.env["faizy.service"].search([("active", "=", True)], limit=1) or self.env[
+        self.service = self.env["faizy.service"].search([("active", "=", True), ("needs_delivery", "=", False)], limit=1) or self.env[
             "faizy.service"
         ].create({"name": "Intake service"})
         self.authenticate("intake_cust", "intake_cust")

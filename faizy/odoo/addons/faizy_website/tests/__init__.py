@@ -20,3 +20,4 @@ from . import test_public_places
 from . import test_public_places_osm
 from . import test_abroad
 from . import test_web_assistant
+from . import test_app_delivery

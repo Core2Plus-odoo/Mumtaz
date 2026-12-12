@@ -90,7 +90,7 @@ class TestAppHousehold(HttpCase):
         self.assertEqual(home["household"], {"is_owner": False, "owner_name": "SYNTHETIC Owner"})
         self.assertEqual({m["name"] for m in home["family"]}, {"SYNTHETIC Wife", "SYNTHETIC Ammi"})
         self.assertEqual(home["free_activities"], self.owner.partner_id.faizy_free_activities)
-        service = self.env["faizy.service"].search([("active", "=", True)], limit=1)
+        service = self.env["faizy.service"].search([("active", "=", True), ("needs_delivery", "=", False)], limit=1)
         status, data = self._post(
             "/api/care/request", service_id=service.id, family_member_id=self.mother.id,
             city="Karachi", description="SYNTHETIC shared request", client_request_id="house-1")

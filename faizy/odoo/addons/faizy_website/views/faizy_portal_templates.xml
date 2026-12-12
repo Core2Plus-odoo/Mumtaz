@@ -536,6 +536,23 @@
                                 <p class="fzp-meta mt-1 mb-0">We will confirm before anyone sets out.</p>
                             </div>
 
+                            <!-- Deliveries are scheduled, not instant (decision §76). The
+                                 server decides which services this applies to; a choice
+                                 made for any other service is simply ignored. -->
+                            <div class="fzp-field">
+                                <label class="fzp-label" for="fzp-window">Delivery time (for anything we deliver)</label>
+                                <p t-if="errors.get('delivery_window')" class="fzp-error"
+                                   t-out="errors['delivery_window']"/>
+                                <select id="fzp-window" class="fzp-input" name="delivery_window">
+                                    <option value="">Not a delivery</option>
+                                    <option value="early" t-att-selected="post.get('delivery_window') == 'early' or None">10am to 3pm</option>
+                                    <option value="late" t-att-selected="post.get('delivery_window') == 'late' or None">3pm to 9pm</option>
+                                </select>
+                                <p class="fzp-meta mt-1 mb-0">Deliveries are scheduled from the next day so we can plan the route.
+                                    Orders after <t t-set="fz_cut" t-value="request.env['faizy.order'].sudo()._faizy_delivery_cutoff_hour()"/><t t-out="'%d%s' % ((fz_cut % 12) or 12, 'am' if fz_cut &lt; 12 else 'pm')"/> Karachi time go to the day after. If it cannot wait, tick
+                                    "This is urgent": our team confirms whether someone is free, and a delivery charge applies.</p>
+                            </div>
+
                             <div class="fzp-field">
                                 <label class="fzp-label" for="fzp-notes">Care notes</label>
                                 <textarea id="fzp-notes" class="fzp-input" name="description" rows="4"

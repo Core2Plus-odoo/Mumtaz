@@ -22,6 +22,14 @@ WA_NEW_TASK = "Assalam o Alaikum! I'd like to ask for help with something."
 # dropped, and deliberately high enough that a real family never meets it.
 MAX_OPEN_ORDERS = 15
 
+# Why a delivery slot was refused, in the words the customer reads.
+DELIVERY_ERRORS = {
+    "delivery_date_required": "Choose a delivery day. Deliveries are scheduled from the next day.",
+    "delivery_too_soon": "That day is too soon. Deliveries are scheduled from the next day, and orders after the cut-off go to the day after.",
+    "delivery_too_far": "That day is too far ahead. Choose a nearer day.",
+    "delivery_window_required": "Choose a delivery time: 10am to 3pm or 3pm to 9pm.",
+}
+
 
 class FaizyCustomerPortal(CustomerPortal):
     """The customer's own view of their account.
@@ -404,6 +412,29 @@ class FaizyCustomerPortal(CustomerPortal):
                     errors["scheduled_date"] = "Choose today or a day after it."
                     preferred = False
 
+        # Anything a rider goes out for is booked for a day and a window, from
+        # the next day, so a day's stops can be planned as one route (decision
+        # §76). Urgent delivery is only ever a request: a person accepts it.
+        Order = request.env["faizy.order"]
+        delivery = bool(service and service.needs_delivery)
+        window = (post.get("delivery_window") or "").strip() or False
+        urgent_delivery = delivery and bool(post.get("urgent_delivery") or post.get("urgent"))
+        # An app installed before this rule sends no window and cannot be made
+        # to. Its delivery is taken for the earliest day and the office agrees
+        # the time with the customer, rather than refusing a paying customer.
+        legacy_slot = False
+        if delivery and not urgent_delivery and "scheduled_date" not in errors:
+            slot_errors = Order._faizy_check_delivery_slot(preferred, window)
+            if slot_errors and post.get("_legacy_client"):
+                legacy_slot = True
+                earliest = Order._faizy_earliest_delivery_date()
+                if not preferred or preferred < earliest or preferred > Order._faizy_latest_delivery_date():
+                    preferred = earliest
+                window = window if window in dict(Order._fields["delivery_window"].selection) else False
+            else:
+                for key, reason in slot_errors.items():
+                    errors[key] = DELIVERY_ERRORS[reason]
+
         open_orders = request.env["faizy.order"].search_count(
             [("partner_id", "=", partner.id),
              ("state", "not in", ("completed", "cancelled"))]
@@ -447,6 +478,14 @@ class FaizyCustomerPortal(CustomerPortal):
             "state": "pending",
             "client_request_id": request_id or False,
         }
+        if urgent_delivery:
+            values.update({"priority": "1", "urgent_delivery": "requested", "scheduled_date": False})
+        elif delivery:
+            values.update({
+                "priority": "0",
+                "delivery_window": window,
+                "scheduled_date": Order._faizy_delivery_datetime(preferred, window),
+            })
         if place:
             values.update(place._pickup_values())
         if post.get("video_call"):
@@ -462,6 +501,11 @@ class FaizyCustomerPortal(CustomerPortal):
             order = self._find_duplicate_request(partner, post, request_id)
             if not order:
                 raise
+        if legacy_slot:
+            order.message_post(body=(
+                "Placed from an older app that cannot choose a delivery time. "
+                "The day is the earliest one: agree the time window with the customer."
+            ))
         # "Save this pin for Abbu": the member was re-read from the caller's
         # own family above, so this cannot move a stranger's pin.
         if pin and member and post.get("save_location"):
