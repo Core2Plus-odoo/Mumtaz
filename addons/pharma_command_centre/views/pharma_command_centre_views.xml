@@ -22,5 +22,6 @@
     </record>
 
     <menuitem id="menu_pharma_command_centre" name="Command Centre" sequence="1"
+              web_icon="pharma_command_centre,static/description/icon.svg"
               action="action_pharma_command_centre" groups="pharma_core.group_pharma_user"/>
 </odoo>

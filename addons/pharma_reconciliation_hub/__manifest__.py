@@ -1,7 +1,7 @@
 {
     "name": "Pharma Reconciliation Hub",
     "summary": "COD / gateway / bank matching, exception queue with maker-checker, Distribution Partner stock roll-forward, scenario gate",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.1",
     "category": "Pharma",
     "author": "C2P Consultants",
     "license": "LGPL-3",

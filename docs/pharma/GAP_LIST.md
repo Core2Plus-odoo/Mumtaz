@@ -26,7 +26,7 @@ Action (original): confirm whether these live only on the VPS (`/opt/mumtaz`, `m
 | Manufacturing / BOM / batch costing | Not in any branch | No module, no spec. Needs a decision: native `mrp` or not |
 | Inventory: lots, expiry, recall | Built (local tests) | `pharma_lot_control`: FEFO default, expired-lot hard block, recall trace. Not on the VPS |
 | Order intake (multi-channel) | Missing from repo | See section 0 |
-| Order to delivery to invoice | Partly built | PHA-REQ-L2C-003: parcel to invoice-line link does not exist |
+| Order to delivery to invoice | Evidenced locally | PHA-REQ-L2C-003: a posted COD collection entry is matched to the parcel's customer invoices (8 tests, 2026-12-19); the link is per invoice, not per invoice line; refund on return not built |
 | COD collection, remittance, settlement, reversal | Built, local tests only | Flow layer and reversal not run on the VPS (OPS-001..003) |
 | Returns | Not started | PHA-RET-001: refund entry and tax-event reversal |
 | Freight validation | Not started | PHA-FRT-001: needs rate-card structure |
@@ -49,7 +49,7 @@ OPS-001 `stage.sh test-combined` (target above 189 passing), OPS-002 `rehearse-u
 1. Recover the three missing modules and the pilot into a branch (section 0).
 2. OPS-001 to OPS-004 on staging, owner go required for the upgrade.
 3. Gate-0 decisions D-001..D-012, in particular D-003 (company scope), D-005 (lots/expiry), D-006 and D-011 (chart, period lock).
-4. PHA-L2C-001 reference slice, including the parcel to invoice-line link.
+4. PHA-L2C-001 reference slice. The parcel to invoice match is built and tested locally; it still needs the VPS run and UAT.
 5. PHA-INV-001, PHA-P2P-001, then manufacturing spec.
 6. PHA-REC-001 checks REC-1..8, then BI-001 dashboards.
 7. PHA-SEC-001..004 and PHA-MON-001 before any production data.

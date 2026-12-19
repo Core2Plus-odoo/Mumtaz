@@ -28,7 +28,22 @@ Added: Pharma: Auditor (`pharma_auditor`), read-only on every pharma record and 
 
 ## 3. App order in the switcher
 
-Command Centre (1), Sales Channels (10), Quality (12), Courier COD (15), then existing reconciliation and admin apps. Purchase, Inventory, Manufacturing and Accounting stay native.
+The pharma apps follow the business chain, top to bottom:
+
+| Order | App | Department | Sections inside the app |
+| --- | --- | --- | --- |
+| 1 | Command Centre | Management | one list of what needs attention |
+| 11 | Quality | Quality Assurance | Batch Records, Recall Trace |
+| 13 | Sales Channels | Sales | Channel Orders, Intake Issues, Settlements, Configuration |
+| 15 | Courier COD | Logistics and collections | Operations (Pipeline, Work Queue, Shipments); Collections (COD Ageing, Remittances, Statement Uploads, Entries to Post); Configuration |
+| 20 | Reconciliation | Finance | Exception Queue, Reconciliation Runs |
+| 22 | Distribution Partner | Finance | Stock Roll-forward, Commercial Model |
+| 30 | Tax Centre | Tax | Blocked, Tax Events, SKU Classification Register, Tax Rules |
+| 90 | Pharma Admin | Administration | Source Events |
+
+Purchase, Inventory, Sales and Invoicing are Odoo's own apps and keep Odoo's own position in the list.
+Every pharma app has its own icon. Not yet built: each department seeing only its own apps (today every
+pharma user sees all pharma apps; an administrator always sees everything).
 
 ## 4. Rules that are not decided (never assumed in code)
 
@@ -36,4 +51,4 @@ Distribution partner contract (buy-sell, consignment, agency); marketplace commi
 
 ## 5. Evidence
 
-`pharma_e2e_tests` runs the whole chain as one test on a throwaway database: purchase order, partial receipt into quarantine, vendor bill and payment, channel order, tax gate, quality gate, delivery, invoice, recall trace and Command Centre. Result 2026-12-19, local Odoo 19: full pharma suite `0 failed, 0 error(s) of 259`. Not run on the VPS.
+`pharma_e2e_tests` runs the whole chain as one test on a throwaway database: purchase order, partial receipt into quarantine, vendor bill and payment, channel order, tax gate, quality gate, delivery, invoice, recall trace and Command Centre. Result 2026-12-19, local Odoo 19: full pharma suite `0 failed, 0 error(s) of 267`. Not run on the VPS.

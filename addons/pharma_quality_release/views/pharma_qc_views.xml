@@ -104,7 +104,8 @@
         </field>
     </record>
 
-    <menuitem id="menu_pharma_quality_app" name="Quality" sequence="12"
+    <menuitem id="menu_pharma_quality_app" name="Quality" sequence="11"
+              web_icon="pharma_quality_release,static/description/icon.svg"
               groups="pharma_core.group_pharma_user"/>
     <menuitem id="menu_pharma_quality_batches" name="Batch Records" parent="menu_pharma_quality_app"
               action="action_pharma_qc_batch" sequence="10"/>
