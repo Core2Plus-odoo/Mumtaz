@@ -110,3 +110,61 @@ class TestChannelHub(TransactionCase):
     def test_settlement_period_must_be_valid(self):
         with self.assertRaises(ValidationError):
             self._settlement(name="ST-5", date_from="2026-12-10", date_to="2026-12-01")
+
+    # ------------------------------------------------------------------ order lines on a settlement
+    def _order(self, ref):
+        self.env["pharma.channel.listing"].search([("channel_id", "=", self.channel.id)]).unlink()
+        self.env["pharma.channel.listing"].create({"channel_id": self.channel.id, "external_sku": "SKU-L",
+                                                   "product_id": self.p1.id})
+        return self.channel.ingest_order(ref, self.partner, [{"external_sku": "SKU-L", "qty": 1, "price_unit": 100}])
+
+    def _line_settlement(self, lines, **kw):
+        vals = {"name": "ST-LINES", "channel_id": self.channel.id, "date_from": "2026-01-01", "date_to": "2026-01-31",
+                "line_ids": [(0, 0, l) for l in lines]}
+        vals.update(kw)
+        return self.env["pharma.channel.settlement"].with_user(self.finance).create(vals)
+
+    def test_lines_match_orders_by_reference_and_add_up(self):
+        order = self._order("ORD-L1")
+        st = self._line_settlement(
+            [{"channel_order_ref": "ORD-L1", "gross": 100, "commission": 10, "fees": 2, "withholding": 1}],
+            gross_sales=100, commission=10, fees=2, withholding=1, received_net=87)
+        self.assertEqual((st.line_count, st.unmatched_line_count), (1, 1))
+        st.action_match_orders()
+        self.assertEqual(st.line_ids.sale_order_id, order)
+        self.assertAlmostEqual(st.line_ids.net, 87)
+        self.assertAlmostEqual(st.lines_difference, 0)
+        st.action_confirm()
+        self.assertEqual(st.state, "confirmed")
+
+    def test_unknown_order_or_lines_that_do_not_add_up_need_an_explanation(self):
+        self._order("ORD-L2")
+        st = self._line_settlement(
+            [{"channel_order_ref": "ORD-L2", "gross": 100, "commission": 10},
+             {"channel_order_ref": "NOT-OURS", "gross": 50, "commission": 5}],
+            gross_sales=150, commission=15, received_net=135)
+        with self.assertRaises(UserError):
+            st.action_confirm()                      # one line has no order
+        st.action_match_orders()
+        self.assertEqual(st.unmatched_line_count, 1)
+        short = self._line_settlement(
+            [{"channel_order_ref": "ORD-L2", "gross": 100, "commission": 10}],
+            name="ST-SHORT", gross_sales=150, commission=15, received_net=135)
+        with self.assertRaises(UserError):
+            short.action_confirm()                   # lines 90, statement 135
+        short.variance_note = "Second order missing from the export; raised with the channel."
+        short.action_confirm()
+        self.assertEqual(short.state, "confirmed")
+
+    def test_lines_of_a_confirmed_settlement_are_locked(self):
+        self._order("ORD-L3")
+        st = self._line_settlement([{"channel_order_ref": "ORD-L3", "gross": 100}], gross_sales=100, received_net=100)
+        st.action_confirm()
+        with self.assertRaises(UserError):
+            st.line_ids.with_user(self.finance).write({"gross": 1})
+        with self.assertRaises(UserError):
+            st.line_ids.with_user(self.finance).unlink()
+        with self.assertRaises(UserError):
+            self.env["pharma.channel.settlement.line"].with_user(self.finance).create(
+                {"settlement_id": st.id, "channel_order_ref": "LATE", "gross": 5})
+

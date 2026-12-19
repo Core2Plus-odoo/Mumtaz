@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_pharma_order_settlement_finance,pharma.order.settlement finance,model_pharma_order_settlement,pharma_core.group_pharma_finance,1,0,0,0
+access_pharma_order_settlement_mgmt,pharma.order.settlement management,model_pharma_order_settlement,pharma_core.group_pharma_dept_management,1,0,0,0

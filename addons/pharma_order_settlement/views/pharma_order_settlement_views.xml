@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pharma_order_settlement_list" model="ir.ui.view">
+        <field name="name">pharma.order.settlement.list</field>
+        <field name="model">pharma.order.settlement</field>
+        <field name="arch" type="xml">
+            <list string="Order settlement" create="0" edit="0" delete="0"
+                  decoration-success="stage == 'settled'" decoration-danger="stage in ('to_apply', 'returned')"
+                  decoration-warning="stage in ('with_courier', 'awaiting_channel', 'awaiting_payment')">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="order_id"/>
+                <field name="date_order" widget="date"/>
+                <field name="partner_id"/>
+                <field name="channel_id" optional="show"/>
+                <field name="route"/>
+                <field name="logistics_state"/>
+                <field name="amount_order" sum="Orders"/>
+                <field name="amount_invoiced" sum="Invoiced" optional="show"/>
+                <field name="cod_collected" sum="Collected" optional="show"/>
+                <field name="cod_outstanding" sum="With courier"/>
+                <field name="cod_net_received" sum="Remitted" optional="hide"/>
+                <field name="channel_settled" sum="Paid by channel" optional="show"/>
+                <field name="amount_residual" sum="Open"/>
+                <field name="days_open"/>
+                <field name="stage" widget="badge" decoration-success="stage == 'settled'"
+                       decoration-danger="stage in ('to_apply', 'returned')"
+                       decoration-warning="stage in ('with_courier', 'awaiting_channel', 'awaiting_payment')"/>
+                <button name="action_open_order" type="object" string="Order" class="btn-link"/>
+                <button name="action_open_parcels" type="object" string="Parcels" class="btn-link"
+                        invisible="not parcel_count"/>
+                <button name="action_open_statement_lines" type="object" string="Statements" class="btn-link"
+                        invisible="route != 'channel'"/>
+                <field name="parcel_count" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_pharma_order_settlement_pivot" model="ir.ui.view">
+        <field name="name">pharma.order.settlement.pivot</field>
+        <field name="model">pharma.order.settlement</field>
+        <field name="arch" type="xml">
+            <pivot string="Order settlement">
+                <field name="stage" type="row"/>
+                <field name="route" type="col"/>
+                <field name="amount_residual" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_pharma_order_settlement_search" model="ir.ui.view">
+        <field name="name">pharma.order.settlement.search</field>
+        <field name="model">pharma.order.settlement</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="order_id"/>
+                <field name="partner_id"/>
+                <field name="channel_id"/>
+                <filter name="open" string="Not settled" domain="[('stage', '!=', 'settled')]"/>
+                <filter name="to_apply" string="Money received, not applied" domain="[('stage', '=', 'to_apply')]"/>
+                <filter name="with_courier" string="Cash with the courier" domain="[('stage', '=', 'with_courier')]"/>
+                <filter name="awaiting_channel" string="Waiting for channel payout" domain="[('stage', '=', 'awaiting_channel')]"/>
+                <filter name="returned" string="Returned" domain="[('stage', '=', 'returned')]"/>
+                <separator/>
+                <filter name="cod" string="Cash on delivery" domain="[('route', '=', 'cod')]"/>
+                <filter name="channel" string="Marketplace payout" domain="[('route', '=', 'channel')]"/>
+                <filter name="direct" string="Direct payment" domain="[('route', '=', 'direct')]"/>
+                <group>
+                    <filter name="by_stage" string="Where it stands" context="{'group_by': 'stage'}"/>
+                    <filter name="by_route" string="Paid through" context="{'group_by': 'route'}"/>
+                    <filter name="by_channel" string="Sales channel" context="{'group_by': 'channel_id'}"/>
+                    <filter name="by_month" string="Order month" context="{'group_by': 'date_order:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_pharma_order_settlement" model="ir.actions.act_window">
+        <field name="name">Order Settlement</field>
+        <field name="res_model">pharma.order.settlement</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="context">{'search_default_open': 1, 'search_default_by_stage': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Every confirmed order appears here</p>
+            <p>The board shows where each order stands between delivery, payment and settlement.</p>
+        </field>
+    </record>
+    <menuitem id="menu_pharma_order_settlement" name="Order Settlement"
+              parent="pharma_reconciliation_hub.menu_pharma_recon_app" action="action_pharma_order_settlement"
+              sequence="8" groups="pharma_core.group_pharma_finance,pharma_core.group_pharma_dept_management"/>
+</odoo>
