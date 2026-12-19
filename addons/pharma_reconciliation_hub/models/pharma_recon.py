@@ -54,11 +54,10 @@ class PharmaReconRun(models.Model):
         if not self.env.user.has_group("pharma_core.group_pharma_finance"):
             raise UserError("Only a Finance Controller can run matching.")
         for run in self:
-            Item = self.env["pharma.recon.item"]
             used = set()
             src_all = run.item_ids.filtered(lambda i: i.side == "source" and i.state == "pending")
             for b in run.item_ids.filtered(lambda i: i.side == "bank" and i.state == "pending"):
-                exact = src_all.filtered(lambda s: s.id not in used and b.item_ref and s.item_ref == b.item_ref)
+                exact = src_all.filtered(lambda s, used=used, b=b: s.id not in used and b.item_ref and s.item_ref == b.item_ref)
                 if len(exact) == 1:
                     used.add(exact.id)
                     if abs(exact.amount - b.amount) < 0.005:
@@ -73,7 +72,7 @@ class PharmaReconRun(models.Model):
                     b.state = "exception"
                     run._raise_exc("Reference matches multiple source items", b)
                     continue
-                batch = src_all.filtered(lambda s: s.id not in used and b.item_ref and s.batch_ref == b.item_ref)
+                batch = src_all.filtered(lambda s, used=used, b=b: s.id not in used and b.item_ref and s.batch_ref == b.item_ref)
                 if batch:
                     used.update(batch.ids)
                     # One run = one settlement: the bank credit is the gross batch less the
@@ -91,7 +90,7 @@ class PharmaReconRun(models.Model):
                             f"variance {b.amount - tot:,.2f}. Investigate; no auto-adjustment.", b, b.amount - tot)
                     continue
                 win = timedelta(days=run.date_window_days)
-                cands = src_all.filtered(lambda s: s.id not in used and abs(s.amount - b.amount) < 0.005
+                cands = src_all.filtered(lambda s, used=used, b=b, win=win: s.id not in used and abs(s.amount - b.amount) < 0.005
                                          and s.item_date and b.item_date and abs(s.item_date - b.item_date) <= win)
                 if len(cands) == 1:
                     used.add(cands.id)

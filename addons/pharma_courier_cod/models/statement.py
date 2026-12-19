@@ -37,7 +37,7 @@ class PharmaCourierStatement(models.Model):
     slip_ref = fields.Char(string="Slip / Bank Reference", help="Remittance slips only: the courier's batch reference.")
     remittance_date = fields.Date(help="Remittance slips only: the date on the slip.")
     bank_amount = fields.Monetary(string="Received at Bank",
-                               help="Remittance slips only: what arrived in the bank. Can be filled in later on the remittance.", currency_field="currency_id")
+                                  help="Remittance slips only: what arrived in the bank. Can be filled in later on the remittance.", currency_field="currency_id")
     line_ids = fields.One2many("pharma.courier.statement.line", "statement_id", string="Rows")
     line_count = fields.Integer(compute="_compute_counts")
     error_count = fields.Integer(compute="_compute_counts")

@@ -81,9 +81,9 @@ class PharmaCourierShipment(models.Model):
     cod_net_received = fields.Monetary(string="Net Received", compute="_compute_remitted", store=True, currency_field="currency_id")
     cod_outstanding = fields.Monetary(string="Outstanding", compute="_compute_cod", store=True, currency_field="currency_id")
     cod_collection_variance = fields.Monetary(string="Collection Variance", compute="_compute_cod", store=True,
-        help="Collected minus declared. Negative means the customer paid less than declared.", currency_field="currency_id")
+                                              help="Collected minus declared. Negative means the customer paid less than declared.", currency_field="currency_id")
     cod_remittance_variance = fields.Monetary(string="Remittance Variance", compute="_compute_cod", store=True,
-        help="Remitted gross minus collected. Negative means the courier accounted for less than it collected.", currency_field="currency_id")
+                                              help="Remitted gross minus collected. Negative means the courier accounted for less than it collected.", currency_field="currency_id")
     cod_state = fields.Selection(COD_STATES, compute="_compute_cod", store=True, index=True, string="COD Status")
     cod_days_outstanding = fields.Integer(compute="_compute_ageing", store=True, string="Days Outstanding")
     cod_ageing_bucket = fields.Selection(AGEING_BUCKETS, compute="_compute_ageing", store=True, index=True,

@@ -12,7 +12,8 @@ class TestPeriodClose(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        g = lambda x: cls.env.ref(x).id  # noqa: E731
+        def g(x):
+            return cls.env.ref(x).id
         U = cls.env["res.users"].with_context(no_reset_password=True)
         base = g("base.group_user")
         cls.fin = U.create({"name": "PC Fin", "login": "pc_fin", "group_ids": [(6, 0, [base, g("pharma_core.group_pharma_finance")])]})

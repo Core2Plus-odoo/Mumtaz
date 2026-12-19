@@ -23,5 +23,8 @@
         <record id="pharma_reconciliation_hub.menu_pharma_partner_app" model="ir.ui.menu">
             <field name="group_ids" eval="[(4, ref('group_pharma_auditor'))]"/>
         </record>
+        <record id="pharma_period_close.menu_pharma_period_close" model="ir.ui.menu">
+            <field name="group_ids" eval="[(4, ref('group_pharma_auditor'))]"/>
+        </record>
     </data>
 </odoo>

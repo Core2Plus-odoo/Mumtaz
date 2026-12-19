@@ -1,3 +1,5 @@
+from psycopg2 import IntegrityError
+
 from datetime import timedelta
 
 from odoo.exceptions import AccessError, ValidationError
@@ -24,7 +26,7 @@ class TestCourierShipment(CourierCase):
 
     def test_tracking_number_is_unique_per_courier(self):
         self._ship("U1")
-        with self.assertRaises(Exception), mute_logger("odoo.sql_db"):
+        with self.assertRaises(IntegrityError), mute_logger("odoo.sql_db"):
             with self.env.cr.savepoint():
                 self._ship("U1", with_order=False)
         self._ship("U1", courier=self.courier2, with_order=False)       # another courier may reuse a number

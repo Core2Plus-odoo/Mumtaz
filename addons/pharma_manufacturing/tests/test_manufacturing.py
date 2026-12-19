@@ -52,7 +52,7 @@ class TestManufacturing(TransactionCase):
             "line_ids": [(0, 0, {"name": "Assay", "specification": "95-105%", "result": "pass"})]})
         if not batch.line_ids:
             batch.with_user(self.analyst).write({"line_ids": [(0, 0, {"name": "Assay", "specification": "95-105%",
-                                                                     "result": "pass"})]})
+                                                                      "result": "pass"})]})
         batch.with_user(self.analyst).action_start_testing()
         batch.with_user(self.approver).action_release()
         return batch

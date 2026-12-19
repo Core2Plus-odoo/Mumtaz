@@ -14,7 +14,8 @@ class CourierCase(TransactionCase):
         super().setUpClass()
         U = cls.env["res.users"].with_context(no_reset_password=True)
         base = cls.env.ref("base.group_user").id
-        g = lambda x: cls.env.ref("pharma_core." + x).id
+        def g(x):
+            return cls.env.ref("pharma_core." + x).id
         cls.fin = U.create({"name": "COD Finance", "login": "cod_fin", "group_ids": [(6, 0, [base, g("group_pharma_finance")])]})
         cls.ops = U.create({"name": "COD Ops", "login": "cod_ops", "group_ids": [(6, 0, [base, g("group_pharma_dept_logistics")])]})
         cls.adm = U.create({"name": "COD Admin", "login": "cod_adm", "group_ids": [(6, 0, [base, g("group_pharma_admin")])]})

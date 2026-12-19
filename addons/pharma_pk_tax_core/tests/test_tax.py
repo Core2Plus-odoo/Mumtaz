@@ -1,3 +1,5 @@
+from psycopg2 import IntegrityError
+
 from datetime import date
 
 from odoo.exceptions import UserError, ValidationError
@@ -13,7 +15,8 @@ class TestPharmaTax(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         Users = cls.env["res.users"].with_context(no_reset_password=True)
-        g = lambda x: cls.env.ref("pharma_core." + x).id
+        def g(x):
+            return cls.env.ref("pharma_core." + x).id
         cls.maker = Users.create({"name": "Demo Maker", "login": "demo_maker",
                                   "group_ids": [(6, 0, [cls.env.ref("base.group_user").id, g("group_pharma_admin"), cls.env.ref("product.group_product_manager").id])]})
         cls.approver = Users.create({"name": "Demo Approver", "login": "demo_approver",
@@ -52,7 +55,7 @@ class TestPharmaTax(TransactionCase):
 
     def test_rule_needs_evidence(self):
         r = self.Rule.with_user(self.maker).create({"name": "DEMO-R2", "tax_type": "SALES_TAX_OUTPUT",
-            "tax_class": "Z", "rate": 1, "date_from": date(2026, 1, 1), "is_demo": True})
+                                                    "tax_class": "Z", "rate": 1, "date_from": date(2026, 1, 1), "is_demo": True})
         with self.assertRaises(UserError):
             r.with_user(self.approver).action_approve()
 
@@ -89,8 +92,8 @@ class TestPharmaTax(TransactionCase):
     def test_overlap_is_ambiguous_blocked(self):
         self._approve_all()
         r2 = self.Rule.with_user(self.maker).create({"name": "DEMO-R3", "tax_type": "SALES_TAX_OUTPUT",
-            "tax_class": "QA_TEST_CLASS_ONLY", "rate": 20, "date_from": date(2026, 1, 1), "legal_ref": "L",
-            "evidence_ref": "E", "is_demo": True})
+                                                     "tax_class": "QA_TEST_CLASS_ONLY", "rate": 20, "date_from": date(2026, 1, 1), "legal_ref": "L",
+                                                     "evidence_ref": "E", "is_demo": True})
         r2.with_user(self.approver).action_approve()
         res = self.Rule.resolve(self.ok, date(2026, 11, 1), 100)
         self.assertEqual(res["resolution"], "blocked")
@@ -108,12 +111,12 @@ class TestPharmaTax(TransactionCase):
         E = self.env["pharma.tax.event"]
         ev = E.post_event("DEMO-O-1", "shopify", "S1", "SALES_TAX_OUTPUT", self.ok, date(2026, 11, 1), 1000)
         self.assertEqual((ev.amount, ev.rule_code), (100.0, "DEMO-R1"))
-        with self.assertRaises(Exception):
+        with self.assertRaises(IntegrityError):
             with self.env.cr.savepoint():
                 E.post_event("DEMO-O-1", "shopify", "S1", "SALES_TAX_OUTPUT", self.ok, date(2026, 11, 1), 1000)
         ev.action_reverse()
         self.assertEqual(sum(E.search([("order_ref", "=", "DEMO-O-1")]).mapped("amount")), 0.0)
-        with self.assertRaises(Exception):
+        with self.assertRaises(IntegrityError):
             with self.env.cr.savepoint():
                 ev.action_reverse()
 
@@ -151,7 +154,7 @@ class TestPharmaTax(TransactionCase):
     def test_customer_invoice_post_blocked_for_pending_sku(self):
         partner = self.env["res.partner"].create({"name": "DEMO Customer 2"})
         inv = self.env["account.move"].create({"move_type": "out_invoice", "partner_id": partner.id,
-            "invoice_line_ids": [(0, 0, {"product_id": self.pending.id, "quantity": 1, "price_unit": 100})]})
+                                               "invoice_line_ids": [(0, 0, {"product_id": self.pending.id, "quantity": 1, "price_unit": 100})]})
         with self.assertRaises(UserError):
             inv.action_post()
 
@@ -193,9 +196,9 @@ class TestPharmaTax(TransactionCase):
     def _invoice_with_tax(self, taxes, move_type="out_invoice"):
         partner = self.env["res.partner"].create({"name": "DEMO Customer Link Inv"})
         return self.env["account.move"].create({"move_type": move_type, "partner_id": partner.id,
-            "invoice_date": date(2026, 11, 2),
-            "invoice_line_ids": [(0, 0, {"product_id": self.ok.id, "quantity": 1, "price_unit": 1000,
-                                         "tax_ids": [(6, 0, taxes.ids)]})]})
+                                                "invoice_date": date(2026, 11, 2),
+                                                "invoice_line_ids": [(0, 0, {"product_id": self.ok.id, "quantity": 1, "price_unit": 1000,
+                                                                             "tax_ids": [(6, 0, taxes.ids)]})]})
 
     def test_link_rate_must_equal_rule_rate(self):
         with self.assertRaises(ValidationError):

@@ -57,3 +57,7 @@ OPS-001 `stage.sh test-combined` (target above 189 passing), OPS-002 `rehearse-u
 ## 5. Not decided (do not assume)
 
 M&P distribution contract (buy-sell, consignment or agency), Daraz commission rates, storefront choice (Shopify or Odoo website, both kept), PK chart of accounts, manufacturing scope.
+
+## Update 2026-12-19 (later)
+
+Built and tested locally: company scope and currency fields, month-end close, Pakistan chart setup, manufacturing controls, bank-line matching. Still open: staging keeps the generic chart (it already has entries; the Pakistan chart is for the production database); inventory valuation policy (D-005); approval bands (D-007); bank feed vs file import (D-008); backup and restore drill (D-010); UAT C1-C17; freight validation against rate cards.

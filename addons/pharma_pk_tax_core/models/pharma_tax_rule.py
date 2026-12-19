@@ -1,4 +1,3 @@
-from datetime import date as _date
 from decimal import Decimal, ROUND_HALF_UP
 
 from odoo import api, fields, models

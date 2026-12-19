@@ -5,6 +5,7 @@ from odoo.exceptions import UserError, ValidationError
 
 FINANCE = "pharma_core.group_pharma_finance"
 
+
 class PharmaPeriodClose(models.Model):
     _name = "pharma.period.close"
     _description = "Month-end close"

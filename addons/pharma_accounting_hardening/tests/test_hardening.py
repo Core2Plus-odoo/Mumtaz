@@ -1,6 +1,7 @@
 import json
-import xml.etree.ElementTree as ET
 from datetime import date
+
+from lxml import etree as ET
 
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import HttpCase, tagged
@@ -18,7 +19,8 @@ class TestPharmaAccountingHardening(HttpCase):
     def setUpClass(cls):
         super().setUpClass()
         Users = cls.env["res.users"].with_context(no_reset_password=True)
-        g = lambda x: cls.env.ref(x).id
+        def g(x):
+            return cls.env.ref(x).id
         cls.accountant = Users.create({"name": "Hardening Accountant", "login": "hardening_accountant",
                                        "password": PASSWORD, "group_ids": [(6, 0, [g("base.group_user"), g("account.group_account_user")])]})
         cls.plain = Users.create({"name": "Hardening Plain Internal", "login": "hardening_plain",
