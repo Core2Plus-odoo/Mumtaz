@@ -7,6 +7,7 @@
             <list string="Reconciliation Runs" decoration-danger="open_exceptions &gt; 0">
                 <field name="name"/><field name="run_type"/><field name="period"/><field name="state"/>
                 <field name="source_total" sum="Source"/><field name="expected_bank" sum="Expected"/>
+                <field name="currency_id" column_invisible="True"/>
                 <field name="bank_total" sum="Bank"/><field name="variance" sum="Variance"/>
                 <field name="open_exceptions" sum="Open exceptions"/><field name="is_demo" string="DEMO"/>
             </list>
@@ -27,7 +28,8 @@
                         <group><field name="name"/><field name="run_type"/><field name="period"/>
                             <field name="date_window_days"/><field name="is_demo"/></group>
                         <group>
-                            <field name="source_total"/><field name="authorized_deductions"/>
+                            <field name="source_total"/><field name="currency_id" invisible="1"/>
+<field name="authorized_deductions"/>
                             <field name="expected_bank"/><field name="bank_total"/>
                             <field name="variance" decoration-danger="variance != 0"/>
                             <field name="open_exceptions"/>
@@ -39,6 +41,7 @@
                                 <list editable="bottom" decoration-danger="state == 'exception'"
                                       decoration-success="state == 'matched'">
                                     <field name="side"/><field name="item_ref"/><field name="batch_ref"/>
+                                    <field name="currency_id" column_invisible="True"/>
                                     <field name="amount"/><field name="item_date"/>
                                     <field name="source_label"/><field name="raw_event_id"/>
                                     <field name="state"/><field name="method"/>
@@ -47,7 +50,8 @@
                         </page>
                         <page string="Exceptions" name="exceptions">
                             <field name="exception_ids" readonly="1">
-                                <list><field name="description"/><field name="amount"/>
+                                <list><field name="description"/><field name="currency_id" column_invisible="True"/>
+<field name="amount"/>
                                     <field name="owner_id"/><field name="state"/></list>
                             </field>
                         </page>
@@ -73,7 +77,8 @@
         <field name="arch" type="xml">
             <list string="Exception Queue" decoration-danger="state == 'open' and not owner_id"
                   decoration-muted="state == 'closed'">
-                <field name="run_id"/><field name="description"/><field name="amount" sum="Total"/>
+                <field name="run_id"/><field name="description"/><field name="currency_id" column_invisible="True"/>
+<field name="amount" sum="Total"/>
                 <field name="owner_id"/><field name="state"/><field name="resolution"/>
                 <field name="is_demo" string="DEMO"/>
             </list>
@@ -97,7 +102,8 @@
                 <sheet>
                     <group>
                         <group><field name="run_id"/><field name="bank_item_id"/>
-                            <field name="description"/><field name="amount"/></group>
+                            <field name="description"/><field name="currency_id" invisible="1"/>
+<field name="amount"/></group>
                         <group><field name="owner_id"/><field name="resolution"/><field name="proposed_by"/>
                             <field name="approved_by"/><field name="is_demo"/></group>
                     </group>
