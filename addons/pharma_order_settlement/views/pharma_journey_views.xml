@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_pharma_journey" model="ir.ui.view">
+        <field name="name">sale.order.form.pharma.journey</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="before">
+                <field name="pharma_journey" widget="pharma_journey" nolabel="1" invisible="state != 'sale'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_pharma_courier_shipment_form_journey" model="ir.ui.view">
+        <field name="name">pharma.courier.shipment.form.journey</field>
+        <field name="model">pharma.courier.shipment</field>
+        <field name="inherit_id" ref="pharma_courier_cod.view_pharma_courier_shipment_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/*[1]" position="before">
+                <field name="pharma_journey" widget="pharma_journey" nolabel="1" invisible="not sale_order_id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

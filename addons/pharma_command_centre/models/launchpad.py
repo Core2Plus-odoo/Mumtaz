@@ -60,9 +60,47 @@ CHAIN = [
 ]
 
 
+# The working screens of each step, in the order people use them: (label, window action xmlid). A screen is offered
+# only when its module is installed and the user may read its records.
+SCREENS = {
+    "procure": [("Purchase orders", "purchase.purchase_form_action"), ("Receipts", "stock.action_picking_tree_incoming")],
+    "quality": [("Batch release", "pharma_quality_release.action_pharma_qc_batch"),
+                ("Lot recall", "pharma_lot_control.action_pharma_lot_recall")],
+    "make": [("Manufacturing orders", "mrp.mrp_production_action"), ("Bills of materials", "mrp.mrp_bom_form_action")],
+    "sell": [("Channel orders", "pharma_channel_hub.action_pharma_channel_orders"),
+             ("Sales channels", "pharma_channel_hub.action_pharma_channel"),
+             ("Intake issues", "pharma_channel_hub.action_pharma_channel_issue")],
+    "deliver": [("Deliveries", "stock.action_picking_tree_outgoing"),
+                ("Parcels", "pharma_courier_cod.action_pharma_courier_shipment"),
+                ("Courier uploads", "pharma_courier_cod.action_pharma_courier_statement")],
+    "collect": [("COD ageing", "pharma_courier_cod.action_pharma_courier_ageing"),
+                ("Courier remittances", "pharma_courier_cod.action_pharma_courier_remittance"),
+                ("Order settlement", "pharma_order_settlement.action_pharma_order_settlement")],
+    "settle": [("Marketplace statements", "pharma_channel_hub.action_pharma_channel_settlement"),
+               ("Reconciliation runs", "pharma_reconciliation_hub.action_pharma_recon_run"),
+               ("Exception queue", "pharma_reconciliation_hub.action_pharma_recon_exception"),
+               ("Channel performance", "pharma_order_settlement.action_pharma_channel_performance")],
+    "tax": [("Tax rules", "pharma_pk_tax_core.action_pharma_tax_rule"),
+            ("Tax events", "pharma_pk_tax_core.action_pharma_tax_event"),
+            ("Withholding register", "pharma_pk_withholding.action_pharma_wht_entry")],
+    "close": [("Month-end close", "pharma_period_close.action_pharma_period_close"),
+              ("Journal entries", "account.action_move_journal_line")],
+}
+
+
 class PharmaLaunchpad(models.AbstractModel):
     _name = "pharma.launchpad"
     _description = "Pharma launchpad: role-based home screen"
+
+    def _screens(self, step):
+        out = []
+        for label, xmlid in SCREENS.get(step, []):
+            action = self.env.ref(xmlid, raise_if_not_found=False)
+            # sudo: reads only the action's target model name, to test the CURRENT user's read right on that model
+            model = action and action.sudo().res_model
+            if model and model in self.env and self.env[model].has_access("read"):
+                out.append({"label": _(label), "action": xmlid})
+        return out
 
     @api.model
     def get_data(self):
@@ -84,7 +122,7 @@ class PharmaLaunchpad(models.AbstractModel):
                                "domain": domain, "views": [[False, "list"], [False, "form"]], "target": "current"},
                 })
             if shown:
-                steps.append({"key": key, "title": _(title), "tiles": shown,
+                steps.append({"key": key, "title": _(title), "tiles": shown, "screens": self._screens(key),
                               "waiting": sum(t["value"] for t in shown if t["tone"] in ("danger", "warning"))})
         attention = self.env["pharma.attention"]._launchpad_lines()
         company = self.env.company

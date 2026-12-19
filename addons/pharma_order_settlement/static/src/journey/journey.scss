@@ -1,0 +1,22 @@
+.o_field_widget.o_field_pharma_journey { display: block; width: 100%; }
+.o_pharma_journey {
+    display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 16px; padding: 0;
+    .o_pj_step {
+        flex: 1 1 0; min-width: 120px; display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 12px;
+        background: #f8fafc; border: 1px solid #e2e8f0; border-bottom: 3px solid #cbd5e1; border-radius: 4px;
+        color: #475569;
+        &:hover { background: #eef2f7; }
+        &:focus-visible { outline: 2px solid #0a6ed1; outline-offset: 2px; }
+    }
+    .o_pj_no {
+        flex: none; width: 24px; height: 24px; border-radius: 50%; background: #e2e8f0; color: #475569;
+        font-size: 12px; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .o_pj_text { display: flex; flex-direction: column; min-width: 0; }
+    .o_pj_label { font-weight: 600; font-size: 13px; }
+    .o_pj_hint { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .o_pj_done { border-bottom-color: #107e3e; color: #0f172a; .o_pj_no { background: #107e3e; color: #fff; } }
+    .o_pj_current { border-bottom-color: #0a6ed1; background: #fff; color: #0f172a;
+        .o_pj_no { background: #0a6ed1; color: #fff; } }
+    .o_pj_alert { border-bottom-color: #bb0000; color: #0f172a; .o_pj_no { background: #bb0000; color: #fff; } }
+}

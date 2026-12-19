@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="pharma_order_settlement.Journey">
+        <nav class="o_pharma_journey" t-if="journey" aria-label="Order journey">
+            <button t-foreach="journey.steps" t-as="step" t-key="step.key" type="button" class="o_pj_step"
+                    t-att-class="'o_pj_' + step.state" t-on-click="() => this.open(step)">
+                <span class="o_pj_no">
+                    <i t-if="step.state === 'done'" class="fa fa-check"/>
+                    <i t-elif="step.state === 'alert'" class="fa fa-undo"/>
+                    <t t-else="" t-esc="step_index + 1"/>
+                </span>
+                <span class="o_pj_text">
+                    <span class="o_pj_label" t-esc="step.label"/>
+                    <span class="o_pj_hint" t-if="step.hint" t-esc="step.hint"/>
+                </span>
+            </button>
+        </nav>
+    </t>
+</templates>
