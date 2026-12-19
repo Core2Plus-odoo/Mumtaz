@@ -12,6 +12,7 @@
                 <field name="returned_to_pharma" optional="show"/><field name="expired_damaged_documented" optional="show"/>
                 <field name="adj_negative_approved" optional="hide"/>
                 <field name="expected_closing" sum="Expected"/><field name="reported" sum="Reported"/>
+                <field name="currency_id" column_invisible="True"/>
                 <field name="variance" sum="Variance"/><field name="is_demo" string="DEMO"/>
             </list>
         </field>
@@ -28,7 +29,8 @@
                         <group><field name="opening"/><field name="inward_accepted"/><field name="adj_positive_approved"/>
                             <field name="sold_or_issued"/><field name="returned_to_pharma"/>
                             <field name="expired_damaged_documented"/><field name="adj_negative_approved"/>
-                            <field name="expected_closing"/><field name="reported"/><field name="variance"/></group>
+                            <field name="expected_closing"/><field name="reported"/><field name="currency_id" invisible="1"/>
+<field name="variance"/></group>
                     </group>
                     <p class="text-muted">Opening + inward + approved positive adj. - sold/issued - returns - documented
                         expiry/damage - approved negative adj. = expected closing. Physical custody is tracked separately

@@ -39,6 +39,7 @@
                             <field name="statement_type" readonly="state != 'draft'"/>
                             <field name="slip_ref" invisible="statement_type != 'cod_remittance'" readonly="state not in ('draft', 'validated')"/>
                             <field name="remittance_date" invisible="statement_type != 'cod_remittance'" readonly="state not in ('draft', 'validated')"/>
+                            <field name="currency_id" invisible="1"/>
                             <field name="bank_amount" invisible="statement_type != 'cod_remittance'" readonly="state not in ('draft', 'validated')"/>
                         </group>
                         <group>
@@ -54,6 +55,7 @@
                                 <list editable="bottom" decoration-danger="state == 'error'" decoration-success="state == 'built'">
                                     <field name="reference"/><field name="order_ref"/><field name="provider_status"/>
                                     <field name="date_booked" optional="show"/><field name="date_delivered" optional="show"/>
+                                    <field name="currency_id" column_invisible="True"/>
                                     <field name="cod_declared" optional="show"/><field name="cod_collected" optional="show"/>
                                     <field name="amount_gross" optional="show"/><field name="deduction_freight" optional="show"/>
                                     <field name="deduction_cod_fee" optional="show"/><field name="deduction_wht_income_tax" optional="show"/>
@@ -83,6 +85,7 @@
         <field name="arch" type="xml">
             <list string="Statement Rows" decoration-danger="state == 'error'">
                 <field name="statement_id"/><field name="reference"/><field name="order_ref"/><field name="provider_status"/>
+                <field name="currency_id" column_invisible="True"/>
                 <field name="amount_gross"/><field name="amount_net"/><field name="state"/><field name="error_message"/>
             </list>
         </field>

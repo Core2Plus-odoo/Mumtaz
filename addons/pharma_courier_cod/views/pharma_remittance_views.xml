@@ -7,6 +7,7 @@
             <list string="Courier Remittances" decoration-danger="open_exceptions &gt; 0" decoration-muted="state == 'cancel'">
                 <field name="name"/><field name="courier_id"/><field name="slip_ref"/><field name="date"/>
                 <field name="state"/><field name="line_count" optional="hide"/>
+                <field name="currency_id" column_invisible="True"/>
                 <field name="amount_gross" sum="Gross"/><field name="amount_deductions" sum="Deductions"/>
                 <field name="amount_net" sum="Net"/><field name="bank_amount" sum="Bank"/>
                 <field name="amount_bank_variance" sum="Variance"/>
@@ -49,6 +50,7 @@
                             <field name="courier_id" readonly="state != 'draft'"/>
                             <field name="slip_ref" readonly="state != 'draft'"/>
                             <field name="date" readonly="state != 'draft'"/>
+                            <field name="currency_id" invisible="1"/>
                             <field name="bank_amount" readonly="run_id"/>
                             <field name="statement_id"/><field name="is_demo"/>
                         </group>
@@ -67,6 +69,7 @@
                             <field name="line_ids" readonly="state != 'draft'">
                                 <list editable="bottom">
                                     <field name="shipment_id" domain="[('courier_id', '=', parent.courier_id)]"/>
+                                    <field name="currency_id" column_invisible="True"/>
                                     <field name="amount_gross"/><field name="deduction_freight"/><field name="deduction_cod_fee"/>
                                     <field name="deduction_wht_income_tax"/><field name="deduction_wht_sales_tax"/>
                                     <field name="deduction_other"/><field name="amount_deductions"/><field name="amount_net"/>

@@ -11,6 +11,7 @@
                 <field name="state" optional="hide"/><field name="flow_stage"/><field name="flow_next"/>
                 <field name="flow_owner" optional="hide"/><field name="payment_mode" optional="hide"/>
                 <field name="date_delivered"/>
+                <field name="currency_id" column_invisible="True"/>
                 <field name="cod_declared" sum="Declared" optional="show"/>
                 <field name="cod_collected" sum="Collected"/>
                 <field name="cod_remitted" sum="Remitted"/>
@@ -49,6 +50,7 @@
                             <field name="date_booked"/><field name="date_delivered"/>
                         </group>
                         <group string="Cash on delivery">
+                            <field name="currency_id" invisible="1"/>
                             <field name="cod_declared"/><field name="cod_collected"/>
                             <field name="cod_collection_variance" decoration-danger="cod_collection_variance &lt; 0"/>
                             <field name="cod_remitted"/><field name="cod_deductions"/><field name="cod_net_received"/>
@@ -65,7 +67,8 @@
                         <page string="Remittance lines" name="lines">
                             <field name="line_ids" readonly="1">
                                 <list>
-                                    <field name="remittance_id"/><field name="date"/><field name="amount_gross"/>
+                                    <field name="remittance_id"/><field name="date"/><field name="currency_id" column_invisible="True"/>
+<field name="amount_gross"/>
                                     <field name="deduction_freight"/><field name="deduction_cod_fee"/>
                                     <field name="deduction_wht_income_tax"/><field name="deduction_wht_sales_tax"/>
                                     <field name="deduction_other"/><field name="amount_net"/><field name="state"/>
