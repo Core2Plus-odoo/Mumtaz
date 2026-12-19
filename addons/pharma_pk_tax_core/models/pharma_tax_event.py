@@ -10,6 +10,7 @@ class PharmaTaxEvent(models.Model):
     """One tax event per (order, channel, settlement, tax type). Immutable; reversed by a new event."""
 
     _name = "pharma.tax.event"
+    _inherit = ["pharma.company.mixin"]
     _description = "Pharma Tax Event"
     _order = "id desc"
 
@@ -19,8 +20,8 @@ class PharmaTaxEvent(models.Model):
     tax_type = fields.Selection(TAX_TYPES, required=True, readonly=True)
     kind = fields.Selection([("original", "Original"), ("reversal", "Reversal")],
                             default="original", required=True, readonly=True)
-    base = fields.Float(digits=(16, 2), readonly=True)
-    amount = fields.Float(digits=(16, 2), readonly=True)
+    base = fields.Monetary(readonly=True, currency_field="currency_id")
+    amount = fields.Monetary(readonly=True, currency_field="currency_id")
     rule_id = fields.Many2one("pharma.tax.rule", readonly=True)
     rule_code = fields.Char(readonly=True)
     rate = fields.Float(digits=(8, 4), readonly=True)

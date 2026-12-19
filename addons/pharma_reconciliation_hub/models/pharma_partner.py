@@ -5,6 +5,7 @@ class PharmaPartnerScenario(models.Model):
     """Gate for the Distribution Partner commercial model. A/B/C is NOT finalized until contract and sign-offs exist."""
 
     _name = "pharma.partner.scenario"
+    _inherit = ["pharma.company.mixin"]
     _description = "Distribution Partner Scenario Approval"
 
     name = fields.Char(default="Distribution Partner commercial model", required=True)
@@ -38,6 +39,7 @@ class PharmaPartnerScenario(models.Model):
 
 class PharmaPartnerStockLine(models.Model):
     _name = "pharma.partner.stock.line"
+    _inherit = ["pharma.company.mixin"]
     _description = "Distribution Partner Stock Roll-forward"
     _order = "sku, lot"
 

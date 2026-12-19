@@ -17,6 +17,7 @@ TAX_TYPES = [
 
 class PharmaTaxRule(models.Model):
     _name = "pharma.tax.rule"
+    _inherit = ["pharma.company.mixin"]
     _description = "Pharma Tax Rule (effective-dated, approved-only)"
     _order = "tax_type, tax_class, date_from desc"
 

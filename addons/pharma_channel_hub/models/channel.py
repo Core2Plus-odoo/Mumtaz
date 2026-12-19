@@ -80,6 +80,7 @@ class PharmaChannelListing(models.Model):
     _order = "channel_id, external_sku"
 
     channel_id = fields.Many2one("pharma.channel", required=True, ondelete="cascade")
+    company_id = fields.Many2one("res.company", related="channel_id.company_id", store=True, index=True)
     external_sku = fields.Char(required=True)
     product_id = fields.Many2one("product.product", required=True, ondelete="restrict")
     active = fields.Boolean(default=True)
@@ -96,6 +97,7 @@ class PharmaChannelIssue(models.Model):
     _order = "id desc"
 
     channel_id = fields.Many2one("pharma.channel", required=True, ondelete="cascade")
+    company_id = fields.Many2one("res.company", related="channel_id.company_id", store=True, index=True)
     external_ref = fields.Char(string="Channel order", required=True)
     kind = fields.Selection([("unmapped_sku", "Unmapped SKU"), ("empty_order", "Empty order")], required=True)
     detail = fields.Char()

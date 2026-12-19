@@ -27,7 +27,7 @@ class PharmaCourierStatement(models.Model):
 
     _name = "pharma.courier.statement"
     _description = "Courier Statement Upload"
-    _inherit = ["mail.thread"]
+    _inherit = ["mail.thread", "pharma.company.mixin"]
     _order = "id desc"
 
     name = fields.Char(default="/", readonly=True, copy=False)
@@ -36,8 +36,8 @@ class PharmaCourierStatement(models.Model):
     state = fields.Selection(STATEMENT_STATES, default="draft", required=True, index=True, tracking=True, copy=False)
     slip_ref = fields.Char(string="Slip / Bank Reference", help="Remittance slips only: the courier's batch reference.")
     remittance_date = fields.Date(help="Remittance slips only: the date on the slip.")
-    bank_amount = fields.Float(string="Received at Bank", digits=(16, 2),
-                               help="Remittance slips only: what arrived in the bank. Can be filled in later on the remittance.")
+    bank_amount = fields.Monetary(string="Received at Bank",
+                               help="Remittance slips only: what arrived in the bank. Can be filled in later on the remittance.", currency_field="currency_id")
     line_ids = fields.One2many("pharma.courier.statement.line", "statement_id", string="Rows")
     line_count = fields.Integer(compute="_compute_counts")
     error_count = fields.Integer(compute="_compute_counts")
@@ -204,6 +204,7 @@ class PharmaCourierStatementLine(models.Model):
     easiest to map from; whoever uploads maps them once and Odoo remembers."""
 
     _name = "pharma.courier.statement.line"
+    _inherit = ["pharma.company.mixin"]
     _description = "Courier Statement Row"
     _order = "statement_id, id"
     _rec_name = "reference"
@@ -218,16 +219,16 @@ class PharmaCourierStatementLine(models.Model):
     provider_status = fields.Char(string="Status")
     date_booked = fields.Date(string="Booked Date")
     date_delivered = fields.Date(string="Delivered Date")
-    cod_declared = fields.Float(string="COD Declared", digits=(16, 2))
-    cod_collected = fields.Float(string="COD Collected", digits=(16, 2))
-    amount_gross = fields.Float(string="COD Remitted (Gross)", digits=(16, 2))
-    deduction_freight = fields.Float(string="Freight Deducted", digits=(16, 2))
-    deduction_cod_fee = fields.Float(string="COD Fee Deducted", digits=(16, 2))
-    deduction_wht_income_tax = fields.Float(string="Withholding Income Tax", digits=(16, 2))
-    deduction_wht_sales_tax = fields.Float(string="Withholding Sales Tax", digits=(16, 2))
-    deduction_other = fields.Float(string="Other Deductions", digits=(16, 2))
-    amount_deductions = fields.Float(compute="_compute_amounts", store=True, digits=(16, 2))
-    amount_net = fields.Float(compute="_compute_amounts", store=True, digits=(16, 2))
+    cod_declared = fields.Monetary(string="COD Declared", currency_field="currency_id")
+    cod_collected = fields.Monetary(string="COD Collected", currency_field="currency_id")
+    amount_gross = fields.Monetary(string="COD Remitted (Gross)", currency_field="currency_id")
+    deduction_freight = fields.Monetary(string="Freight Deducted", currency_field="currency_id")
+    deduction_cod_fee = fields.Monetary(string="COD Fee Deducted", currency_field="currency_id")
+    deduction_wht_income_tax = fields.Monetary(string="Withholding Income Tax", currency_field="currency_id")
+    deduction_wht_sales_tax = fields.Monetary(string="Withholding Sales Tax", currency_field="currency_id")
+    deduction_other = fields.Monetary(string="Other Deductions", currency_field="currency_id")
+    amount_deductions = fields.Monetary(compute="_compute_amounts", store=True, currency_field="currency_id")
+    amount_net = fields.Monetary(compute="_compute_amounts", store=True, currency_field="currency_id")
     shipment_id = fields.Many2one("pharma.courier.shipment", readonly=True, index=True)
     raw_event_id = fields.Many2one("pharma.raw.event", readonly=True)
     state = fields.Selection(LINE_STATES, default="pending", required=True, index=True)

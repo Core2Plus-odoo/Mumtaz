@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Global rules: a record is visible only inside its own company. -->
+    <data noupdate="1">
+        <record id="rule_pharma_courier_company" model="ir.rule">
+            <field name="name">pharma.courier: own company only</field>
+            <field name="model_id" ref="model_pharma_courier"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_pharma_courier_shipment_company" model="ir.rule">
+            <field name="name">pharma.courier.shipment: own company only</field>
+            <field name="model_id" ref="model_pharma_courier_shipment"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_pharma_courier_statement_company" model="ir.rule">
+            <field name="name">pharma.courier.statement: own company only</field>
+            <field name="model_id" ref="model_pharma_courier_statement"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_pharma_courier_statement_line_company" model="ir.rule">
+            <field name="name">pharma.courier.statement.line: own company only</field>
+            <field name="model_id" ref="model_pharma_courier_statement_line"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_pharma_courier_remittance_company" model="ir.rule">
+            <field name="name">pharma.courier.remittance: own company only</field>
+            <field name="model_id" ref="model_pharma_courier_remittance"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_pharma_courier_remittance_line_company" model="ir.rule">
+            <field name="name">pharma.courier.remittance.line: own company only</field>
+            <field name="model_id" ref="model_pharma_courier_remittance_line"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+    </data>
+</odoo>

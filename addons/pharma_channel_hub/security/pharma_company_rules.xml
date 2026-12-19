@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Global rules: a record is visible only inside its own company. -->
+    <data noupdate="1">
+        <record id="rule_pharma_channel_company" model="ir.rule">
+            <field name="name">pharma.channel: own company only</field>
+            <field name="model_id" ref="model_pharma_channel"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_pharma_channel_listing_company" model="ir.rule">
+            <field name="name">pharma.channel.listing: own company only</field>
+            <field name="model_id" ref="model_pharma_channel_listing"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_pharma_channel_issue_company" model="ir.rule">
+            <field name="name">pharma.channel.issue: own company only</field>
+            <field name="model_id" ref="model_pharma_channel_issue"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_pharma_channel_settlement_company" model="ir.rule">
+            <field name="name">pharma.channel.settlement: own company only</field>
+            <field name="model_id" ref="model_pharma_channel_settlement"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+    </data>
+</odoo>

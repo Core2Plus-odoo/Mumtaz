@@ -13,6 +13,7 @@ class PharmaRawEvent(models.Model):
     """
 
     _name = "pharma.raw.event"
+    _inherit = ["pharma.company.mixin"]
     _description = "Pharma Raw Source Event"
     _order = "id desc"
     _rec_name = "event_id"
