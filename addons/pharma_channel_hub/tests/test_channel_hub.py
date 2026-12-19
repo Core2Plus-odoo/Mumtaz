@@ -167,4 +167,3 @@ class TestChannelHub(TransactionCase):
         with self.assertRaises(UserError):
             self.env["pharma.channel.settlement.line"].with_user(self.finance).create(
                 {"settlement_id": st.id, "channel_order_ref": "LATE", "gross": 5})
-

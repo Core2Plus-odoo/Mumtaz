@@ -126,3 +126,28 @@ class TestOrderSettlement(AccountingCase):
             self.env["pharma.order.settlement"].with_user(self.ops).search([])   # Logistics does not see finance
         with self.assertRaises(AccessError):
             row.with_user(self.fin).write({"stage": "settled"})
+
+    def test_channel_performance_adds_up_per_channel(self):
+        first, second = self._sale(1000.0, channel=self.channel), self._sale(500.0, channel=self.channel)
+        self._invoice(first)
+        self._invoice(second)
+        direct = self._sale(300.0)
+        self._invoice(direct)
+        statement = self.env["pharma.channel.settlement"].with_user(self.fin).create({
+            "name": "OS-ST-P", "channel_id": self.channel.id, "date_from": "2026-01-01", "date_to": "2026-01-31",
+            "gross_sales": 1000, "commission": 100, "fees": 20, "received_net": 880,
+            "line_ids": [(0, 0, {"channel_order_ref": first.channel_order_ref, "gross": 1000, "commission": 100,
+                                 "fees": 20})]})
+        statement.action_confirm()
+        self.env.flush_all()
+        Perf = self.env["pharma.channel.performance"]
+        Perf.invalidate_model()
+        row = Perf.search([("channel_id", "=", self.channel.id)])
+        self.assertEqual(len(row), 1)
+        self.assertEqual((row.order_count, row.returned_count, row.route), (2, 0, "channel"))
+        self.assertAlmostEqual(row.amount_order, 1500.0)
+        self.assertAlmostEqual(row.commission, 100.0)
+        self.assertAlmostEqual(row.fees, 20.0)
+        self.assertAlmostEqual(row.channel_settled, 880.0)
+        self.assertAlmostEqual(row.amount_residual, 1500.0)   # nothing applied to invoices yet
+        self.assertTrue(Perf.search([("channel_id", "=", False), ("route", "=", "direct")]))

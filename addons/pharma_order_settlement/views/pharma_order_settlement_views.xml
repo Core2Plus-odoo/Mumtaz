@@ -84,4 +84,62 @@
     <menuitem id="menu_pharma_order_settlement" name="Order Settlement"
               parent="pharma_reconciliation_hub.menu_pharma_recon_app" action="action_pharma_order_settlement"
               sequence="8" groups="pharma_core.group_pharma_finance,pharma_core.group_pharma_dept_management"/>
+    <record id="view_pharma_channel_performance_list" model="ir.ui.view">
+        <field name="name">pharma.channel.performance.list</field>
+        <field name="model">pharma.channel.performance</field>
+        <field name="arch" type="xml">
+            <list string="Channel performance" create="0" edit="0" delete="0">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="month" widget="date" options="{'format': 'MMM yyyy'}"/>
+                <field name="channel_id"/>
+                <field name="route"/>
+                <field name="order_count" sum="Orders"/>
+                <field name="returned_count" sum="Returned"/>
+                <field name="settled_count" sum="Settled"/>
+                <field name="amount_order" sum="Order value"/>
+                <field name="commission" sum="Commission" optional="show"/>
+                <field name="fees" sum="Fees" optional="show"/>
+                <field name="withholding" sum="Withheld" optional="hide"/>
+                <field name="channel_settled" sum="Paid by channel" optional="show"/>
+                <field name="cod_net_received" sum="Remitted" optional="show"/>
+                <field name="cod_outstanding" sum="With courier" optional="show"/>
+                <field name="amount_residual" sum="Open"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_pharma_channel_performance_pivot" model="ir.ui.view">
+        <field name="name">pharma.channel.performance.pivot</field>
+        <field name="model">pharma.channel.performance</field>
+        <field name="arch" type="xml">
+            <pivot string="Channel performance">
+                <field name="channel_id" type="row"/>
+                <field name="month" interval="month" type="col"/>
+                <field name="amount_order" type="measure"/>
+                <field name="amount_residual" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_pharma_channel_performance_search" model="ir.ui.view">
+        <field name="name">pharma.channel.performance.search</field>
+        <field name="model">pharma.channel.performance</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="channel_id"/>
+                <filter name="open" string="With an open balance" domain="[('amount_residual', '!=', 0)]"/>
+                <group>
+                    <filter name="by_channel" string="Sales channel" context="{'group_by': 'channel_id'}"/>
+                    <filter name="by_route" string="Paid through" context="{'group_by': 'route'}"/>
+                    <filter name="by_month" string="Order month" context="{'group_by': 'month:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_pharma_channel_performance" model="ir.actions.act_window">
+        <field name="name">Channel Performance</field>
+        <field name="res_model">pharma.channel.performance</field>
+        <field name="view_mode">pivot,list</field>
+    </record>
+    <menuitem id="menu_pharma_channel_performance" name="Channel Performance"
+              parent="pharma_reconciliation_hub.menu_pharma_recon_app" action="action_pharma_channel_performance"
+              sequence="9" groups="pharma_core.group_pharma_finance,pharma_core.group_pharma_dept_management"/>
 </odoo>

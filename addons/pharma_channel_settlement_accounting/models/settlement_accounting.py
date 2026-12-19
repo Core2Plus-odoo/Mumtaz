@@ -203,4 +203,3 @@ class AccountMoveLine(models.Model):
     pharma_settlement_line_id = fields.Many2one(
         "pharma.channel.settlement.line", string="Channel Statement Line", readonly=True, copy=False, index=True,
         ondelete="set null", help="The order on a marketplace statement that this customer credit pays.")
-

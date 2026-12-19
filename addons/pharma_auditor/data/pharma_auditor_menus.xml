@@ -26,5 +26,11 @@
         <record id="pharma_period_close.menu_pharma_period_close" model="ir.ui.menu">
             <field name="group_ids" eval="[(4, ref('group_pharma_auditor'))]"/>
         </record>
+        <record id="pharma_order_settlement.menu_pharma_order_settlement" model="ir.ui.menu">
+            <field name="group_ids" eval="[(4, ref('group_pharma_auditor'))]"/>
+        </record>
+        <record id="pharma_order_settlement.menu_pharma_channel_performance" model="ir.ui.menu">
+            <field name="group_ids" eval="[(4, ref('group_pharma_auditor'))]"/>
+        </record>
     </data>
 </odoo>

@@ -43,6 +43,7 @@ class PharmaOrderSettlement(models.Model):
     channel_pending = fields.Monetary(string="On a Draft Statement (net)", readonly=True)
 
     def init(self):
+        tools.drop_view_if_exists(self.env.cr, "pharma_channel_performance")   # it reads this view
         tools.drop_view_if_exists(self.env.cr, self._table)
         self.env.cr.execute("""
             CREATE VIEW pharma_order_settlement AS
@@ -138,3 +139,59 @@ class PharmaOrderSettlement(models.Model):
         lines = self.env["pharma.channel.settlement.line"].search([("sale_order_id", "=", self.order_id.id)])
         return self._open(_("Channel statements of %s", self.order_id.name), "pharma.channel.settlement",
                           lines.settlement_id.ids)
+
+
+class PharmaChannelPerformance(models.Model):
+    """Sales channels side by side, per order month: what was sold, what came back, what the channel kept, what is
+    still open. A database view over the settlement board and the confirmed statement lines."""
+    _name = "pharma.channel.performance"
+    _description = "Sales channel performance"
+    _auto = False
+    _order = "month desc, channel_id"
+
+    month = fields.Date(string="Order Month", readonly=True)
+    channel_id = fields.Many2one("pharma.channel", string="Sales Channel", readonly=True,
+                                 help="Empty for orders taken directly, outside any channel.")
+    route = fields.Selection(ROUTES, string="Paid Through", readonly=True)
+    company_id = fields.Many2one("res.company", readonly=True)
+    currency_id = fields.Many2one("res.currency", readonly=True)
+    order_count = fields.Integer(string="Orders", readonly=True)
+    returned_count = fields.Integer(string="Returned Orders", readonly=True)
+    settled_count = fields.Integer(string="Settled Orders", readonly=True)
+    amount_order = fields.Monetary(string="Order Value", readonly=True)
+    amount_invoiced = fields.Monetary(string="Invoiced", readonly=True)
+    amount_residual = fields.Monetary(string="Still Open", readonly=True)
+    commission = fields.Monetary(string="Commission (statements)", readonly=True)
+    fees = fields.Monetary(string="Fees (statements)", readonly=True)
+    withholding = fields.Monetary(string="Tax Withheld (statements)", readonly=True)
+    channel_settled = fields.Monetary(string="Paid by Channel (net)", readonly=True)
+    cod_net_received = fields.Monetary(string="Remitted by Courier (net)", readonly=True)
+    cod_outstanding = fields.Monetary(string="Cash Still with Courier", readonly=True)
+
+    def init(self):
+        self.env["pharma.order.settlement"].init()   # this view reads the board
+        tools.drop_view_if_exists(self.env.cr, self._table)
+        self.env.cr.execute("""
+            CREATE VIEW pharma_channel_performance AS
+            WITH cost AS (
+                SELECT sale_order_id AS order_id, SUM(commission) AS commission, SUM(fees) AS fees,
+                       SUM(withholding) AS withholding
+                  FROM pharma_channel_settlement_line
+                 WHERE sale_order_id IS NOT NULL AND settlement_state = 'confirmed'
+                 GROUP BY sale_order_id
+            )
+            SELECT MIN(b.id) AS id, DATE_TRUNC('month', b.date_order)::date AS month, b.channel_id, b.route,
+                   b.company_id, b.currency_id,
+                   COUNT(*) AS order_count,
+                   COUNT(*) FILTER (WHERE b.logistics_state = 'returned') AS returned_count,
+                   COUNT(*) FILTER (WHERE b.stage = 'settled') AS settled_count,
+                   SUM(b.amount_order) AS amount_order, SUM(b.amount_invoiced) AS amount_invoiced,
+                   SUM(b.amount_residual) AS amount_residual,
+                   COALESCE(SUM(c.commission), 0) AS commission, COALESCE(SUM(c.fees), 0) AS fees,
+                   COALESCE(SUM(c.withholding), 0) AS withholding,
+                   SUM(b.channel_settled) AS channel_settled, SUM(b.cod_net_received) AS cod_net_received,
+                   SUM(b.cod_outstanding) AS cod_outstanding
+              FROM pharma_order_settlement b
+              LEFT JOIN cost c ON c.order_id = b.order_id
+             GROUP BY DATE_TRUNC('month', b.date_order)::date, b.channel_id, b.route, b.company_id, b.currency_id
+        """)
