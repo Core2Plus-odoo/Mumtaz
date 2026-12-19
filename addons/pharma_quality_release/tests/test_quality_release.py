@@ -151,6 +151,17 @@ class TestQualityRelease(TransactionCase):
         batch.with_user(self.approver).action_release()
         picking._check_qc_release()
 
+    def test_warehouse_staff_outside_quality_get_the_gate_not_an_access_error(self):
+        store = self._user("qc_test_store", [self.env.ref("base.group_user").id, self.env.ref("stock.group_stock_user").id])
+        self.assertFalse(self.env["pharma.qc.batch"].with_user(store).has_access("read"))
+        batch = self._batch()
+        picking = self._delivery(batch.lot_id)
+        with self.assertRaises(UserError):
+            picking.with_user(store)._check_qc_release()
+        batch.with_user(self.analyst).action_start_testing()
+        batch.with_user(self.approver).action_release()
+        picking.with_user(store)._check_qc_release()
+
     def test_delivery_blocked_when_lot_has_no_batch_record(self):
         picking = self._delivery(self._lot())
         with self.assertRaises(UserError):
