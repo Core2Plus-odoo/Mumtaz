@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pharma_lot_recall_form_genealogy" model="ir.ui.view">
+        <field name="name">pharma.lot.recall.form.genealogy</field>
+        <field name="model">pharma.lot.recall</field>
+        <field name="inherit_id" ref="pharma_lot_control.view_pharma_lot_recall_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='on_hand_qty']" position="after">
+                <field name="made_from_lot_ids" widget="many2many_tags" invisible="not made_from_lot_ids"/>
+                <field name="used_in_lot_ids" widget="many2many_tags" invisible="not used_in_lot_ids"/>
+                <field name="downstream_shipped_qty" invisible="not used_in_lot_ids"/>
+                <field name="downstream_customer_count" invisible="not used_in_lot_ids"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
