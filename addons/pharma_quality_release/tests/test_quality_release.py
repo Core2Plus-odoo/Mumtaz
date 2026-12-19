@@ -18,7 +18,8 @@ class TestQualityRelease(TransactionCase):
         group_ids = [cls.env.ref("base.group_user").id]
         cls.analyst = cls._user("qc_test_analyst", group_ids + [cls.env.ref(ANALYST).id])
         cls.approver = cls._user("qc_test_approver", group_ids + [cls.env.ref(APPROVER).id])
-        cls.plain = cls._user("qc_test_plain", group_ids + [cls.env.ref("pharma_core.group_pharma_user").id])
+        cls.plain = cls._user("qc_test_plain", group_ids + [cls.env.ref("pharma_core.group_pharma_dept_quality").id])
+        cls.outsider = cls._user("qc_test_outsider", group_ids + [cls.env.ref("pharma_core.group_pharma_user").id])
         cls.product = cls.env["product.product"].create({
             "name": "QC Test Item", "type": "consu", "is_storable": True,
             "tracking": "lot", "pharma_qc_required": True,
@@ -98,6 +99,11 @@ class TestQualityRelease(TransactionCase):
         self.assertTrue(batch.with_user(self.plain).read(["name"]))
         with self.assertRaises(AccessError):
             batch.with_user(self.plain).write({"quantity": 99})
+
+    def test_another_department_cannot_read_batches(self):
+        batch = self._batch()
+        with self.assertRaises(AccessError):
+            batch.with_user(self.outsider).read(["name"])
 
     @mute_logger("odoo.sql_db")
     def test_one_batch_per_lot(self):
