@@ -82,7 +82,7 @@ Distribution partner contract (buy-sell, consignment, agency); marketplace commi
 
 ## 5. Evidence
 
-`pharma_e2e_tests` runs the whole chain as one test on a throwaway database: purchase order, partial receipt into quarantine, vendor bill and payment, channel order, tax gate, quality gate, delivery, invoice, recall trace and Command Centre. Result 2026-12-19, local Odoo 19: full pharma suite `0 failed, 0 error(s) of 311`. Not run on the VPS.
+`pharma_e2e_tests` runs the whole chain as one test on a throwaway database: purchase order, partial receipt into quarantine, vendor bill and payment, channel order, tax gate, quality gate, delivery, invoice, recall trace and Command Centre. Result 2026-12-19, local Odoo 19: full pharma suite `0 failed, 0 error(s) of 327`. Not run on the VPS.
 
 ## 6. Added on 2026-12-19 (second round)
 
@@ -98,3 +98,26 @@ Distribution partner contract (buy-sell, consignment, agency); marketplace commi
 lot quarantine and release, cash-on-delivery sale, delivery, invoice, courier collection applied to the invoice,
 return into Returns Quarantine, refund by credit note and payment, recall trace through production, QA puts the
 returned goods back, month close and reopen.
+
+## 7. Order to cash across channels (added 2026-12-19)
+
+Every confirmed order is paid through one of three routes, and the **Order Settlement** board (Reconciliation app)
+shows each order on one line with the single thing still missing.
+
+| Route | Money path | Where the control sits |
+| --- | --- | --- |
+| Cash on delivery | customer -> courier -> remittance -> bank | parcel, remittance with bank line, collection entry applied to the invoice |
+| Marketplace payout | customer -> marketplace -> statement -> bank | statement with one line per order, bank line, settlement entry applied to the invoices |
+| Direct payment | customer -> bank | Odoo's own payment on the invoice |
+
+Board stages: not invoiced; with the courier, not delivered; delivered, cash still with the courier; waiting for the
+channel payout; waiting for customer payment; money received, not applied to the invoice; returned; settled.
+
+A marketplace statement lists its orders. It is matched to channel orders by reference, to the bank by its statement
+reference, confirmed by Finance, booked as a draft entry (payout, commission, fees, tax withheld, explained
+difference; one customer credit per order), posted by an accountant and applied to the orders' invoices.
+Commission, fees and tax withheld are booked as printed on the statement, never calculated.
+
+**Channel Performance** compares channels per order month: orders, returns, order value, what the channel kept,
+what was paid, what is still open.
+

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pharma_channel_settlement_form_accounting" model="ir.ui.view">
+        <field name="name">pharma.channel.settlement.form.accounting</field>
+        <field name="model">pharma.channel.settlement</field>
+        <field name="inherit_id" ref="pharma_channel_hub.view_pharma_channel_settlement_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_confirm']" position="after">
+                <button name="action_match_bank" type="object" string="Match to bank statement"
+                        invisible="bank_line_id" groups="pharma_core.group_pharma_finance"/>
+                <button name="action_create_entry" type="object" string="Create journal entry" class="btn-primary"
+                        invisible="state != 'confirmed' or apply_state != 'no_entry'"
+                        groups="pharma_core.group_pharma_finance"/>
+                <button name="action_apply_to_invoices" type="object" string="Apply to invoices" class="btn-primary"
+                        invisible="apply_state not in ('open', 'partial')" groups="pharma_core.group_pharma_finance"/>
+                <button name="action_unapply_from_invoices" type="object" string="Take off invoices"
+                        invisible="apply_state not in ('partial', 'applied')" groups="pharma_core.group_pharma_finance"/>
+                <button name="action_open_entry" type="object" string="Open entry" invisible="not move_id"
+                        groups="account.group_account_invoice"/>
+            </xpath>
+            <xpath expr="//field[@name='difference']" position="after">
+                <field name="bank_line_id" invisible="not bank_line_id" options="{'no_open': True}"/>
+                <field name="move_id" invisible="1"/>
+                <field name="apply_state"/>
+                <field name="applied_amount" invisible="apply_state in ('no_entry', 'draft')"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_pharma_channel_form_accounting" model="ir.ui.view">
+        <field name="name">pharma.channel.form.accounting</field>
+        <field name="model">pharma.channel</field>
+        <field name="inherit_id" ref="pharma_channel_hub.view_pharma_channel_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Settlement accounting" groups="pharma_core.group_pharma_admin,account.group_account_manager">
+                    <group>
+                        <field name="acc_journal_id"/>
+                        <field name="acc_receipt_account_id"/>
+                        <field name="acc_difference_account_id"/>
+                    </group>
+                    <group>
+                        <field name="acc_commission_account_id"/>
+                        <field name="acc_fees_account_id"/>
+                        <field name="acc_withholding_account_id"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

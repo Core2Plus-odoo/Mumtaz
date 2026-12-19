@@ -22,5 +22,10 @@
             <field name="model_id" ref="model_pharma_channel_settlement"/>
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
         </record>
+        <record id="rule_pharma_channel_settlement_line_company" model="ir.rule">
+            <field name="name">pharma.channel.settlement.line: own company only</field>
+            <field name="model_id" ref="model_pharma_channel_settlement_line"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
     </data>
 </odoo>

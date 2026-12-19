@@ -22,6 +22,12 @@ ATTENTION_SOURCES = [
     ("recon_exceptions", "Reconciliation", "Open reconciliation exceptions", "high",
      "pharma.recon.exception", [("state", "in", ("open", "investigating"))],
      ("pharma_core.group_pharma_finance",)),
+    ("to_apply", "Finance", "Money received, not applied to the invoice", "high", "pharma.order.settlement",
+     [("stage", "=", "to_apply")],
+     ("pharma_core.group_pharma_finance",)),
+    ("awaiting_channel", "Finance", "Orders waiting for a channel payout", "medium", "pharma.order.settlement",
+     [("stage", "=", "awaiting_channel")],
+     ("pharma_core.group_pharma_finance",)),
 ]
 SEVERITY = [("high", "Act today"), ("medium", "This week")]
 

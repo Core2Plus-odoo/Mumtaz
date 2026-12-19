@@ -129,6 +129,8 @@
                 <header>
                     <button name="action_confirm" string="Confirm" type="object" class="btn-primary"
                             invisible="state != 'draft'"/>
+                    <button name="action_match_orders" string="Match orders" type="object"
+                            invisible="state != 'draft' or not unmatched_line_count"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -151,6 +153,32 @@
                             <field name="difference"/>
                         </group>
                     </group>
+                    <group invisible="not line_count">
+                        <group>
+                            <field name="line_count" string="Orders on the Statement"/>
+                            <field name="unmatched_line_count"/>
+                        </group>
+                        <group>
+                            <field name="lines_net"/>
+                            <field name="lines_difference"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Orders on the statement" name="lines">
+                            <field name="line_ids" readonly="state == 'confirmed'">
+                                <list editable="bottom" decoration-warning="not sale_order_id">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="channel_order_ref"/>
+                                    <field name="sale_order_id" readonly="1" optional="show"/>
+                                    <field name="gross" sum="Gross"/>
+                                    <field name="commission" sum="Commission"/>
+                                    <field name="fees" sum="Fees"/>
+                                    <field name="withholding" sum="Withheld"/>
+                                    <field name="net" sum="Net"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                     <group string="Variance explanation">
                         <field name="variance_note" nolabel="1"/>
                     </group>
