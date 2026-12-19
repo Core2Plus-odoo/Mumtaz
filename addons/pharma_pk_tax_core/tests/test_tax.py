@@ -172,6 +172,18 @@ class TestPharmaTax(TransactionCase):
         self._approve_all()
         return tax
 
+    def test_a_salesperson_outside_tax_still_gets_the_gate_not_an_access_error(self):
+        seller = self.env["res.users"].with_context(no_reset_password=True).create({
+            "name": "Demo Seller", "login": "demo_seller_gate",
+            "group_ids": [(6, 0, [self.env.ref("base.group_user").id, self.env.ref("sales_team.group_sale_manager").id])]})
+        self.assertFalse(self.env["pharma.tax.rule"].with_user(seller).has_access("read"))
+        tax = self._linked_and_approved(self._tax("DEMO 10 S", 10))
+        good = self._so_with_tax(tax)
+        good.with_user(seller).action_confirm()
+        self.assertEqual(good.state, "sale")
+        with self.assertRaises(UserError):
+            self._so_with_tax(self._tax("DEMO 5 S", 5)).with_user(seller).action_confirm()
+
     def _so_with_tax(self, taxes):
         partner = self.env["res.partner"].create({"name": "DEMO Customer Link"})
         return self.env["sale.order"].create({"partner_id": partner.id, "order_line": [

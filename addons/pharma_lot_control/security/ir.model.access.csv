@@ -1,2 +1,3 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_pharma_lot_recall_user,pharma.lot.recall user,model_pharma_lot_recall,pharma_core.group_pharma_user,1,1,1,1
+access_pharma_lot_recall_user,pharma.lot.recall user,model_pharma_lot_recall,pharma_core.group_pharma_dept_quality,1,1,1,1
+access_pharma_lot_recall_mgmt,access pharma lot recall mgmt,model_pharma_lot_recall,pharma_core.group_pharma_dept_management,1,1,1,1

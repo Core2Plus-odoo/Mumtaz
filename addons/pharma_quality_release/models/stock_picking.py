@@ -7,7 +7,8 @@ class StockPicking(models.Model):
 
     def _check_qc_release(self):
         """Refuse an outgoing delivery that contains a QC-required lot without a released batch record."""
-        released = self.env["pharma.qc.batch"]
+        # sudo: warehouse staff validate deliveries and are not in Quality. Only a yes/no count is read.
+        released = self.env["pharma.qc.batch"].sudo()
         for picking in self.filtered(lambda p: p.picking_type_code == "outgoing"):
             lines = picking.move_line_ids.filtered(
                 lambda ml: ml.product_id.product_tmpl_id.pharma_qc_required)

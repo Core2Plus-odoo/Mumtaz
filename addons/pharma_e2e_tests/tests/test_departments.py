@@ -47,3 +47,50 @@ class TestDepartmentApps(TransactionCase):
         if not self.env.ref("pharma_auditor.group_pharma_auditor", raise_if_not_found=False):
             self.skipTest("pharma_auditor not installed")
         self.assertEqual(self._apps("pharma_auditor.group_pharma_auditor"), EVERYTHING)
+
+
+# department -> a model it owns
+OWNED = {
+    "pharma_core.group_pharma_dept_quality": "pharma.qc.batch",
+    "pharma_core.group_pharma_dept_sales": "pharma.channel.issue",
+    "pharma_core.group_pharma_dept_logistics": "pharma.courier.shipment",
+    "pharma_core.group_pharma_dept_tax": "pharma.tax.rule",
+}
+FINANCE_READS = ["pharma.channel.issue", "pharma.courier.shipment", "pharma.tax.rule", "pharma.recon.run"]
+
+
+@tagged("post_install", "-at_install", "pharma")
+class TestDepartmentRecords(TransactionCase):
+    """A department reads its own records and not another department's, even by direct access."""
+
+    def _user(self, group):
+        return self.env["res.users"].create({
+            "name": "r " + group, "login": "r." + group, "email": "deptr@example.test",
+            "group_ids": [(6, 0, [self.env.ref("base.group_user").id, self.env.ref(group).id])]})
+
+    def _can_read(self, user, model):
+        return self.env[model].with_user(user).has_access("read")
+
+    def test_each_department_reads_only_its_own(self):
+        for group in OWNED:
+            user = self._user(group)
+            for owner, model in OWNED.items():
+                self.assertEqual(self._can_read(user, model), owner == group, f"{group} on {model}")
+            self.assertFalse(self._can_read(user, "pharma.recon.run"), group)
+
+    def test_a_plain_pharma_user_reads_no_department_records(self):
+        user = self._user("pharma_core.group_pharma_user")
+        for model in list(OWNED.values()) + ["pharma.recon.run", "pharma.courier.remittance", "pharma.channel.settlement"]:
+            self.assertFalse(self._can_read(user, model), model)
+
+    def test_finance_reads_what_its_apps_show_but_not_quality(self):
+        user = self._user("pharma_core.group_pharma_finance")
+        for model in FINANCE_READS:
+            self.assertTrue(self._can_read(user, model), model)
+        self.assertFalse(self._can_read(user, "pharma.qc.batch"))
+
+    def test_management_reads_everything_and_writes_nothing(self):
+        user = self._user("pharma_core.group_pharma_dept_management")
+        for model in list(OWNED.values()) + ["pharma.recon.run", "pharma.courier.remittance", "pharma.channel.settlement"]:
+            self.assertTrue(self._can_read(user, model), model)
+            self.assertFalse(self.env[model].with_user(user).has_access("write"), model)

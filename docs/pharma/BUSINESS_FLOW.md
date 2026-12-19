@@ -60,8 +60,21 @@ A person sees the apps of their department only. Departments are groups in `phar
 | Management, Auditor | every app except Pharma Admin |
 | Administrator | every app |
 
-Not restricted yet: record access. A person who is given a direct link can still read another
-department's records, because every pharma user keeps read access to them.
+Record access follows the same split: a department reads its own records only, Finance also reads what its
+apps show, and Management reads everything but changes nothing. Two exceptions, on purpose: any pharma user can
+raise and read reconciliation exceptions, and the tax gate and the delivery quality gate still work for sales
+and warehouse staff, who get the business message without being able to open the underlying records.
+
+### Returns
+
+A COD parcel that comes back after the cash was collected:
+
+1. Warehouse receives the return with Odoo's own Return. Goods of a QC-required product land in **Returns
+   Quarantine**, outside sellable stock. Only a QA Release Approver can move them back into stock.
+2. Finance raises the return refund on the parcel: a **draft** credit note against the order's invoice.
+3. An accountant posts the credit note. On posting, the order's tax events are reversed by new events.
+4. The accountant pays the refund with Register Payment. The parcel shows **Refunded** only when the credit note
+   is settled and the collected cash no longer sits on the customer's account.
 
 ## 4. Rules that are not decided (never assumed in code)
 
@@ -69,4 +82,4 @@ Distribution partner contract (buy-sell, consignment, agency); marketplace commi
 
 ## 5. Evidence
 
-`pharma_e2e_tests` runs the whole chain as one test on a throwaway database: purchase order, partial receipt into quarantine, vendor bill and payment, channel order, tax gate, quality gate, delivery, invoice, recall trace and Command Centre. Result 2026-12-19, local Odoo 19: full pharma suite `0 failed, 0 error(s) of 270`. Not run on the VPS.
+`pharma_e2e_tests` runs the whole chain as one test on a throwaway database: purchase order, partial receipt into quarantine, vendor bill and payment, channel order, tax gate, quality gate, delivery, invoice, recall trace and Command Centre. Result 2026-12-19, local Odoo 19: full pharma suite `0 failed, 0 error(s) of 286`. Not run on the VPS.

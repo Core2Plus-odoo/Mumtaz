@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Outside the warehouse stock tree on purpose: nothing here can be reserved for a delivery. -->
+    <data noupdate="1">
+        <record id="stock_location_returns_quarantine" model="stock.location">
+            <field name="name">Returns Quarantine</field>
+            <field name="usage">internal</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+    </data>
+</odoo>

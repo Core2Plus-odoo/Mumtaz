@@ -18,7 +18,8 @@ class TestQualityRelease(TransactionCase):
         group_ids = [cls.env.ref("base.group_user").id]
         cls.analyst = cls._user("qc_test_analyst", group_ids + [cls.env.ref(ANALYST).id])
         cls.approver = cls._user("qc_test_approver", group_ids + [cls.env.ref(APPROVER).id])
-        cls.plain = cls._user("qc_test_plain", group_ids + [cls.env.ref("pharma_core.group_pharma_user").id])
+        cls.plain = cls._user("qc_test_plain", group_ids + [cls.env.ref("pharma_core.group_pharma_dept_quality").id])
+        cls.outsider = cls._user("qc_test_outsider", group_ids + [cls.env.ref("pharma_core.group_pharma_user").id])
         cls.product = cls.env["product.product"].create({
             "name": "QC Test Item", "type": "consu", "is_storable": True,
             "tracking": "lot", "pharma_qc_required": True,
@@ -99,6 +100,11 @@ class TestQualityRelease(TransactionCase):
         with self.assertRaises(AccessError):
             batch.with_user(self.plain).write({"quantity": 99})
 
+    def test_another_department_cannot_read_batches(self):
+        batch = self._batch()
+        with self.assertRaises(AccessError):
+            batch.with_user(self.outsider).read(["name"])
+
     @mute_logger("odoo.sql_db")
     def test_one_batch_per_lot(self):
         batch = self._batch()
@@ -144,6 +150,90 @@ class TestQualityRelease(TransactionCase):
             picking._check_qc_release()
         batch.with_user(self.approver).action_release()
         picking._check_qc_release()
+
+    def test_warehouse_staff_outside_quality_get_the_gate_not_an_access_error(self):
+        store = self._user("qc_test_store", [self.env.ref("base.group_user").id, self.env.ref("stock.group_stock_user").id])
+        self.assertFalse(self.env["pharma.qc.batch"].with_user(store).has_access("read"))
+        batch = self._batch()
+        picking = self._delivery(batch.lot_id)
+        with self.assertRaises(UserError):
+            picking.with_user(store)._check_qc_release()
+        batch.with_user(self.analyst).action_start_testing()
+        batch.with_user(self.approver).action_release()
+        picking.with_user(store)._check_qc_release()
+
+    # ------------------------------------------------------------------ customer returns
+    DONE = {"skip_immediate": True, "skip_backorder": True}
+
+    def _delivered(self, product=None):
+        """A delivered parcel of a released lot, and the lot."""
+        if product:
+            lot = self.env["stock.lot"].create({"name": "PLAIN-%s" % product.id, "product_id": product.id,
+                                                "company_id": self.env.company.id})
+            saved, self.product = self.product, product
+            picking = self._delivery(lot)
+            self.product = saved
+        else:
+            batch = self._batch()
+            batch.with_user(self.analyst).action_start_testing()
+            batch.with_user(self.approver).action_release()
+            lot = self.env["stock.lot"].browse(batch.lot_id.id)
+            picking = self._delivery(lot)
+        picking.move_ids.picked = True
+        picking.with_context(**self.DONE).button_validate()
+        self.assertEqual(picking.state, "done")
+        return picking, lot
+
+    def _return(self, picking):
+        wizard = self.env["stock.return.picking"].with_context(
+            active_id=picking.id, active_ids=picking.ids, active_model="stock.picking").create({})
+        wizard.product_return_moves.write({"quantity": 1})
+        back = self.env["stock.picking"].browse(wizard.action_create_returns()["res_id"])
+        back.move_ids.picked = True
+        back.with_context(**self.DONE).button_validate()
+        self.assertEqual(back.state, "done")
+        return back
+
+    def _move_out_of_quarantine(self, lot, user):
+        quarantine = self.env.ref("pharma_quality_release.stock_location_returns_quarantine")
+        stock = self.env["stock.warehouse"].search([("company_id", "=", self.env.company.id)], limit=1).lot_stock_id
+        move = self.env["stock.move"].create({
+            "product_id": lot.product_id.id, "product_uom_qty": 1, "location_id": quarantine.id,
+            "location_dest_id": stock.id, "description_picking": "back to stock"})
+        move._action_confirm()
+        move._action_assign()
+        move.move_line_ids.write({"lot_id": lot.id, "quantity": 1})
+        move.picked = True
+        move.with_user(user)._action_done()
+        return move
+
+    def test_a_customer_return_lands_in_quarantine_not_in_stock(self):
+        quarantine = self.env.ref("pharma_quality_release.stock_location_returns_quarantine")
+        picking, lot = self._delivered()
+        back = self._return(picking)
+        self.assertEqual(back.move_ids.location_dest_id, quarantine)
+        Quant = self.env["stock.quant"]
+        self.assertEqual(Quant._get_available_quantity(self.product, quarantine, lot_id=lot), 1)
+        stock = self.env["stock.warehouse"].search([("company_id", "=", self.env.company.id)], limit=1).lot_stock_id
+        self.assertEqual(Quant._get_available_quantity(self.product, stock, lot_id=lot), 4)  # 5 loaded, 1 sold
+
+    def test_only_a_qa_approver_puts_returned_goods_back_into_stock(self):
+        store = self._user("qc_ret_store", [self.env.ref("base.group_user").id, self.env.ref("stock.group_stock_manager").id])
+        picking, lot = self._delivered()
+        self._return(picking)
+        with self.assertRaises(UserError):
+            self._move_out_of_quarantine(lot, store)
+        qa = self._user("qc_ret_qa", [self.env.ref("base.group_user").id, self.env.ref("stock.group_stock_manager").id,
+                                      self.env.ref(APPROVER).id])
+        self.assertEqual(self._move_out_of_quarantine(lot, qa).state, "done")
+
+    def test_a_product_without_qc_returns_to_normal_stock(self):
+        plain = self.env["product.product"].create({"name": "No QC Item", "type": "consu", "is_storable": True,
+                                                    "tracking": "lot"})
+        picking, _lot = self._delivered(product=plain)
+        back = self._return(picking)
+        quarantine = self.env.ref("pharma_quality_release.stock_location_returns_quarantine")
+        self.assertNotEqual(back.move_ids.location_dest_id, quarantine)
 
     def test_delivery_blocked_when_lot_has_no_batch_record(self):
         picking = self._delivery(self._lot())

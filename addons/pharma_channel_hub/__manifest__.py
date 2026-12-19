@@ -5,7 +5,7 @@
                    "master product. Orders are ingested idempotently as draft quotations; an unmapped SKU blocks the order "
                    "and raises an intake issue instead of guessing. Marketplace settlements compare expected and received "
                    "net cash; commission and fee amounts are entered per statement, never assumed.",
-    "version": "19.0.1.0.2",
+    "version": "19.0.1.0.3",
     "category": "Pharma",
     "author": "C2P Consultants",
     "license": "LGPL-3",

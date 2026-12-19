@@ -20,7 +20,9 @@ def _tax_link_check(env, lines, on):
     rule, is left to the classification gate above. Nothing is guessed and nothing is corrected here."""
     if env["ir.config_parameter"].sudo().get_param("pharma.tax_gate", "block") != "block":
         return
-    Rule = env["pharma.tax.rule"]
+    # sudo: the salesperson or accountant confirming the document is not in the Tax department and cannot
+    # read tax rules. The gate only reads approved rules to compare them; it exposes and changes nothing.
+    Rule = env["pharma.tax.rule"].sudo()
     problems = []
     for line in lines:
         res = Rule.resolve(line.product_id, on, line.price_subtotal, "SALES_TAX_OUTPUT")

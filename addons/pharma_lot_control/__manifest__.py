@@ -4,7 +4,7 @@
     "description": "Uses Odoo's own expiry dates and FEFO removal strategy. Adds what Community leaves optional: an expired "
                    "lot can never be delivered (the standard warning can be confirmed past), and a recall trace that "
                    "answers, for any lot, how much was shipped, to whom, and how much is still on hand.",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.1",
     "category": "Pharma",
     "author": "C2P Consultants",
     "license": "LGPL-3",
