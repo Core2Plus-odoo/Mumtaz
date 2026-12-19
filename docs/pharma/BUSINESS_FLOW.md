@@ -82,4 +82,19 @@ Distribution partner contract (buy-sell, consignment, agency); marketplace commi
 
 ## 5. Evidence
 
-`pharma_e2e_tests` runs the whole chain as one test on a throwaway database: purchase order, partial receipt into quarantine, vendor bill and payment, channel order, tax gate, quality gate, delivery, invoice, recall trace and Command Centre. Result 2026-12-19, local Odoo 19: full pharma suite `0 failed, 0 error(s) of 286`. Not run on the VPS.
+`pharma_e2e_tests` runs the whole chain as one test on a throwaway database: purchase order, partial receipt into quarantine, vendor bill and payment, channel order, tax gate, quality gate, delivery, invoice, recall trace and Command Centre. Result 2026-12-19, local Odoo 19: full pharma suite `0 failed, 0 error(s) of 311`. Not run on the VPS.
+
+## 6. Added on 2026-12-19 (second round)
+
+| Area | What the system now does | Who acts |
+| --- | --- | --- |
+| Company | One legal entity, one currency. Every pharma record carries its company; amounts are currency fields; a user of another company sees nothing | system |
+| Manufacturing | Odoo's own Manufacturing. An order cannot be completed with a material lot that Quality has not released or that has expired. The finished lot starts in quarantine. The recall trace follows a lot through production in both directions | Production, Quality |
+| Bank | A posted courier remittance is matched to the one incoming bank statement line that quotes its slip reference. The bank amount comes from that line and cannot be typed over. No line, or several, means no match | Finance |
+| Month-end | One record per month. Months close in order, never with draft entries inside. Closing sets Odoo's own lock date. Reopening needs a reason and a second Finance Controller | Finance |
+| Chart of accounts | `pharma_pk_chart` applies Odoo's Pakistan chart to a company that has no journal entries yet. Staging keeps its generic chart because it already has entries. The accountant reviews accounts and default taxes before go-live | Administrator, accountant |
+
+`pharma_e2e_tests` now runs two chains. The second: material receipt into quarantine, release, manufacture, finished
+lot quarantine and release, cash-on-delivery sale, delivery, invoice, courier collection applied to the invoice,
+return into Returns Quarantine, refund by credit note and payment, recall trace through production, QA puts the
+returned goods back, month close and reopen.

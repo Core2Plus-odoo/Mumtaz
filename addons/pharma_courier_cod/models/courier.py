@@ -6,6 +6,7 @@ class PharmaCourier(models.Model):
     """A courier the business ships COD parcels with. Generic: the name is data, never code."""
 
     _name = "pharma.courier"
+    _inherit = ["pharma.company.mixin"]
     _description = "Courier"
     _order = "name"
 

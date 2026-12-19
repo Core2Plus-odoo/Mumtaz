@@ -9,13 +9,14 @@
                    "through Odoo's own import screen onto staging lines, validated row by row, then built into documents; every row is "
                    "archived in the immutable raw-event log. No rate is hard-coded: deductions are facts reported by the courier, "
                    "checked against an authorized amount when Finance supplies one.",
-    "version": "19.0.1.1.3",
+    "version": "19.0.1.2.0",
     "category": "Pharma",
     "author": "C2P Consultants",
     "license": "LGPL-3",
     "depends": ["pharma_core", "pharma_reconciliation_hub", "sale", "base_import"],
     "data": [
         "security/ir.model.access.csv",
+        "security/pharma_company_rules.xml",
         "data/ir_sequence_data.xml",
         "views/pharma_courier_views.xml",
         "views/pharma_shipment_views.xml",

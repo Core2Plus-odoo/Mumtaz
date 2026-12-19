@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Global rules: a record is visible only inside its own company. -->
+    <data noupdate="1">
+        <record id="rule_pharma_tax_event_company" model="ir.rule">
+            <field name="name">pharma.tax.event: own company only</field>
+            <field name="model_id" ref="model_pharma_tax_event"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_pharma_tax_rule_company" model="ir.rule">
+            <field name="name">pharma.tax.rule: own company only</field>
+            <field name="model_id" ref="model_pharma_tax_rule"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+    </data>
+</odoo>

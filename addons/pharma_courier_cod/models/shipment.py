@@ -54,7 +54,7 @@ class PharmaCourierShipment(models.Model):
 
     _name = "pharma.courier.shipment"
     _description = "Courier Shipment"
-    _inherit = ["mail.thread"]
+    _inherit = ["mail.thread", "pharma.company.mixin"]
     _order = "date_booked desc, id desc"
     _rec_name = "name"
 
@@ -73,19 +73,17 @@ class PharmaCourierShipment(models.Model):
     date_booked = fields.Date(index=True, tracking=True)
     date_delivered = fields.Date(index=True, tracking=True,
                                  help="The courier's clock for remitting COD starts here, not at booking.")
-    cod_declared = fields.Float(string="COD Declared", digits=(16, 2), tracking=True)
-    cod_collected = fields.Float(string="COD Collected", digits=(16, 2), tracking=True)
+    cod_declared = fields.Monetary(string="COD Declared", tracking=True, currency_field="currency_id")
+    cod_collected = fields.Monetary(string="COD Collected", tracking=True, currency_field="currency_id")
     line_ids = fields.One2many("pharma.courier.remittance.line", "shipment_id", string="Remittance Lines")
-    cod_remitted = fields.Float(string="Remitted (gross)", digits=(16, 2), compute="_compute_remitted", store=True)
-    cod_deductions = fields.Float(string="Deductions", digits=(16, 2), compute="_compute_remitted", store=True)
-    cod_net_received = fields.Float(string="Net Received", digits=(16, 2), compute="_compute_remitted", store=True)
-    cod_outstanding = fields.Float(string="Outstanding", digits=(16, 2), compute="_compute_cod", store=True)
-    cod_collection_variance = fields.Float(
-        string="Collection Variance", digits=(16, 2), compute="_compute_cod", store=True,
-        help="Collected minus declared. Negative means the customer paid less than declared.")
-    cod_remittance_variance = fields.Float(
-        string="Remittance Variance", digits=(16, 2), compute="_compute_cod", store=True,
-        help="Remitted gross minus collected. Negative means the courier accounted for less than it collected.")
+    cod_remitted = fields.Monetary(string="Remitted (gross)", compute="_compute_remitted", store=True, currency_field="currency_id")
+    cod_deductions = fields.Monetary(string="Deductions", compute="_compute_remitted", store=True, currency_field="currency_id")
+    cod_net_received = fields.Monetary(string="Net Received", compute="_compute_remitted", store=True, currency_field="currency_id")
+    cod_outstanding = fields.Monetary(string="Outstanding", compute="_compute_cod", store=True, currency_field="currency_id")
+    cod_collection_variance = fields.Monetary(string="Collection Variance", compute="_compute_cod", store=True,
+                                              help="Collected minus declared. Negative means the customer paid less than declared.", currency_field="currency_id")
+    cod_remittance_variance = fields.Monetary(string="Remittance Variance", compute="_compute_cod", store=True,
+                                              help="Remitted gross minus collected. Negative means the courier accounted for less than it collected.", currency_field="currency_id")
     cod_state = fields.Selection(COD_STATES, compute="_compute_cod", store=True, index=True, string="COD Status")
     cod_days_outstanding = fields.Integer(compute="_compute_ageing", store=True, string="Days Outstanding")
     cod_ageing_bucket = fields.Selection(AGEING_BUCKETS, compute="_compute_ageing", store=True, index=True,

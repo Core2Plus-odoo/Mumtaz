@@ -6,6 +6,10 @@
         <field name="inherit_id" ref="pharma_courier_cod.view_pharma_courier_remittance_form"/>
         <field name="arch" type="xml">
             <xpath expr="//header/button[@name='action_cancel']" position="before">
+                <button name="action_match_bank" type="object" string="Match to bank statement"
+                        invisible="state != 'posted' or bank_line_id or run_id" groups="pharma_core.group_pharma_finance"/>
+                <button name="action_unmatch_bank" type="object" string="Unmatch bank line"
+                        invisible="not bank_line_id or run_id" groups="pharma_core.group_pharma_finance"/>
                 <button name="action_create_entry" type="object" string="Create journal entry" class="btn-primary"
                         invisible="state != 'posted' or not run_id or move_open"
                         groups="pharma_core.group_pharma_finance"/>
@@ -20,6 +24,9 @@
                 </button>
             </xpath>
             <xpath expr="//field[@name='run_id']" position="after">
+                <field name="bank_line_id" invisible="not bank_line_id" options="{'no_open': True}"/>
+                <field name="bank_line_date" invisible="not bank_line_id"/>
+                <field name="run_id" invisible="1"/>
                 <field name="move_id" invisible="1"/>
                 <field name="move_ref" invisible="not move_id"/>
                 <field name="move_state" invisible="not move_id"/>
@@ -32,5 +39,13 @@
                        groups="account.group_account_invoice"/>
             </xpath>
         </field>
+    </record>
+    <record id="action_courier_match_bank" model="ir.actions.server">
+        <field name="name">Match to bank statement</field>
+        <field name="model_id" ref="pharma_courier_cod.model_pharma_courier_remittance"/>
+        <field name="binding_model_id" ref="pharma_courier_cod.model_pharma_courier_remittance"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_match_bank()</field>
     </record>
 </odoo>

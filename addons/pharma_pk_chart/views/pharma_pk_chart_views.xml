@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pharma_pk_chart_setup_form" model="ir.ui.view">
+        <field name="name">pharma.pk.chart.setup.form</field>
+        <field name="model">pharma.pk.chart.setup</field>
+        <field name="arch" type="xml">
+            <form string="Pakistan chart of accounts">
+                <div class="alert alert-warning" role="alert" invisible="can_apply">
+                    The chart cannot be applied: the company already uses it, or it already has journal entries.
+                </div>
+                <group>
+                    <field name="company_id"/>
+                    <field name="current_chart"/>
+                    <field name="entry_count"/>
+                    <field name="can_apply" invisible="1"/>
+                </group>
+                <p>Accounts and default taxes come from Odoo's Pakistan localization. The accountant reviews them
+                   before go-live.</p>
+                <footer>
+                    <button name="action_apply" type="object" string="Apply Pakistan chart" class="btn-primary"
+                            invisible="not can_apply"/>
+                    <button string="Close" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_pharma_pk_chart_setup" model="ir.actions.act_window">
+        <field name="name">Pakistan Chart of Accounts</field>
+        <field name="res_model">pharma.pk.chart.setup</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <menuitem id="menu_pharma_pk_chart_setup" name="Pakistan Chart of Accounts" parent="pharma_core.menu_pharma_admin_app"
+              action="action_pharma_pk_chart_setup" sequence="50"/>
+</odoo>

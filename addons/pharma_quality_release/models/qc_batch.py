@@ -90,6 +90,7 @@ class PharmaQcTestLine(models.Model):
     _order = "sequence, id"
 
     batch_id = fields.Many2one("pharma.qc.batch", required=True, ondelete="cascade")
+    company_id = fields.Many2one("res.company", related="batch_id.company_id", store=True, index=True)
     sequence = fields.Integer(default=10)
     name = fields.Char(string="Test", required=True)
     specification = fields.Char()

@@ -14,7 +14,7 @@ RUN_STATES = [("imported", "Imported"), ("validated", "Validated"), ("matched", 
 class PharmaReconRun(models.Model):
     _name = "pharma.recon.run"
     _description = "Reconciliation Run"
-    _inherit = ["mail.thread"]
+    _inherit = ["mail.thread", "pharma.company.mixin"]
     _order = "id desc"
 
     name = fields.Char(required=True, tracking=True)
@@ -22,14 +22,14 @@ class PharmaReconRun(models.Model):
     period = fields.Char(help="e.g. 2026-11")
     state = fields.Selection(RUN_STATES, default="imported", tracking=True)
     date_window_days = fields.Integer(default=3, help="Amount+date fallback window (low confidence only).")
-    authorized_deductions = fields.Float(digits=(16, 2), help="Contractually authorized deductions (courier / gateway fees).")
+    authorized_deductions = fields.Monetary(help="Contractually authorized deductions (courier / gateway fees).", currency_field="currency_id")
     item_ids = fields.One2many("pharma.recon.item", "run_id")
     exception_ids = fields.One2many("pharma.recon.exception", "run_id")
     stock_line_ids = fields.One2many("pharma.partner.stock.line", "run_id")
-    source_total = fields.Float(compute="_compute_totals", digits=(16, 2))
-    bank_total = fields.Float(compute="_compute_totals", digits=(16, 2))
-    expected_bank = fields.Float(compute="_compute_totals", digits=(16, 2))
-    variance = fields.Float(compute="_compute_totals", digits=(16, 2))
+    source_total = fields.Monetary(compute="_compute_totals", currency_field="currency_id")
+    bank_total = fields.Monetary(compute="_compute_totals", currency_field="currency_id")
+    expected_bank = fields.Monetary(compute="_compute_totals", currency_field="currency_id")
+    variance = fields.Monetary(compute="_compute_totals", currency_field="currency_id")
     open_exceptions = fields.Integer(compute="_compute_totals")
     is_demo = fields.Boolean(string="DEMO")
 
@@ -54,11 +54,10 @@ class PharmaReconRun(models.Model):
         if not self.env.user.has_group("pharma_core.group_pharma_finance"):
             raise UserError("Only a Finance Controller can run matching.")
         for run in self:
-            Item = self.env["pharma.recon.item"]
             used = set()
             src_all = run.item_ids.filtered(lambda i: i.side == "source" and i.state == "pending")
             for b in run.item_ids.filtered(lambda i: i.side == "bank" and i.state == "pending"):
-                exact = src_all.filtered(lambda s: s.id not in used and b.item_ref and s.item_ref == b.item_ref)
+                exact = src_all.filtered(lambda s, used=used, b=b: s.id not in used and b.item_ref and s.item_ref == b.item_ref)
                 if len(exact) == 1:
                     used.add(exact.id)
                     if abs(exact.amount - b.amount) < 0.005:
@@ -73,7 +72,7 @@ class PharmaReconRun(models.Model):
                     b.state = "exception"
                     run._raise_exc("Reference matches multiple source items", b)
                     continue
-                batch = src_all.filtered(lambda s: s.id not in used and b.item_ref and s.batch_ref == b.item_ref)
+                batch = src_all.filtered(lambda s, used=used, b=b: s.id not in used and b.item_ref and s.batch_ref == b.item_ref)
                 if batch:
                     used.update(batch.ids)
                     # One run = one settlement: the bank credit is the gross batch less the
@@ -91,7 +90,7 @@ class PharmaReconRun(models.Model):
                             f"variance {b.amount - tot:,.2f}. Investigate; no auto-adjustment.", b, b.amount - tot)
                     continue
                 win = timedelta(days=run.date_window_days)
-                cands = src_all.filtered(lambda s: s.id not in used and abs(s.amount - b.amount) < 0.005
+                cands = src_all.filtered(lambda s, used=used, b=b, win=win: s.id not in used and abs(s.amount - b.amount) < 0.005
                                          and s.item_date and b.item_date and abs(s.item_date - b.item_date) <= win)
                 if len(cands) == 1:
                     used.add(cands.id)
@@ -117,6 +116,7 @@ class PharmaReconRun(models.Model):
 
 class PharmaReconItem(models.Model):
     _name = "pharma.recon.item"
+    _inherit = ["pharma.company.mixin"]
     _description = "Reconciliation Item"
     _order = "item_date, id"
 
@@ -124,7 +124,7 @@ class PharmaReconItem(models.Model):
     side = fields.Selection([("source", "Source (courier/gateway/ledger)"), ("bank", "Bank")], required=True)
     item_ref = fields.Char(string="Reference")
     batch_ref = fields.Char(string="Batch Ref")
-    amount = fields.Float(digits=(16, 2), required=True)
+    amount = fields.Monetary(required=True, currency_field="currency_id")
     item_date = fields.Date()
     source_label = fields.Char(string="Source")
     raw_event_id = fields.Many2one("pharma.raw.event", string="Source Payload")
@@ -137,13 +137,13 @@ class PharmaReconItem(models.Model):
 class PharmaReconException(models.Model):
     _name = "pharma.recon.exception"
     _description = "Reconciliation Exception"
-    _inherit = ["mail.thread"]
+    _inherit = ["mail.thread", "pharma.company.mixin"]
     _order = "id desc"
 
     run_id = fields.Many2one("pharma.recon.run", required=True, ondelete="cascade", index=True)
     bank_item_id = fields.Many2one("pharma.recon.item")
     description = fields.Char(required=True)
-    amount = fields.Float(digits=(16, 2))
+    amount = fields.Monetary(currency_field="currency_id")
     owner_id = fields.Many2one("res.users", string="Owner", tracking=True)
     state = fields.Selection([("open", "Open"), ("investigating", "Investigating"),
                               ("pending_approval", "Pending approval"), ("closed", "Closed")],

@@ -1,4 +1,4 @@
-from odoo import api, fields, models
+from odoo import fields, models
 from odoo.exceptions import UserError
 
 CLASS_FIELDS = {"pharma_tax_class", "pharma_hs_code", "pharma_drap_ref", "pharma_tax_evidence_ref"}

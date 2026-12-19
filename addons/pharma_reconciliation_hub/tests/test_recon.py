@@ -24,7 +24,7 @@ class TestPharmaRecon(TransactionCase):
                                                    "authorized_deductions": ded, "is_demo": True})
         for side, ref, batch, amt, d in items:
             self.env["pharma.recon.item"].create({"run_id": run.id, "side": side, "item_ref": ref,
-                "batch_ref": batch, "amount": amt, "item_date": d})
+                                                  "batch_ref": batch, "amount": amt, "item_date": d})
         return run
 
     def _match(self, run):
@@ -137,7 +137,7 @@ class TestPharmaRecon(TransactionCase):
 
     def test_scenario_incomplete_signoff_still_blocked(self):
         self.env["pharma.partner.scenario"].create({"scenario": "A", "contract_ref": "DEMO-CONTRACT",
-                                                "finance_signoff_id": self.fin1.id})
+                                                    "finance_signoff_id": self.fin1.id})
         r = self.env["pharma.partner.scenario"].custody_transfer("S", "L", 1)
         self.assertTrue(r["status"].startswith("BLOCKED"))
 
@@ -145,12 +145,12 @@ class TestPharmaRecon(TransactionCase):
         for sc in ("B", "C"):
             self.env["pharma.partner.scenario"].search([]).unlink()
             self.env["pharma.partner.scenario"].create({"scenario": sc, "contract_ref": "DEMO-CONTRACT",
-                "finance_signoff_id": self.fin1.id, "tax_signoff_id": self.fin2.id})
+                                                        "finance_signoff_id": self.fin1.id, "tax_signoff_id": self.fin2.id})
             self.assertFalse(self.env["pharma.partner.scenario"].custody_transfer("S", "L", 1)["revenue_recognised"])
 
     def test_scenario_a_needs_title_transfer_evidence(self):
         self.env["pharma.partner.scenario"].create({"scenario": "A", "contract_ref": "DEMO-CONTRACT",
-            "finance_signoff_id": self.fin1.id, "tax_signoff_id": self.fin2.id})
+                                                    "finance_signoff_id": self.fin1.id, "tax_signoff_id": self.fin2.id})
         self.assertEqual(self.env["pharma.partner.scenario"].custody_transfer("S", "L", 1)["revenue_recognised"],
                          "pending_title_transfer_evidence")
 

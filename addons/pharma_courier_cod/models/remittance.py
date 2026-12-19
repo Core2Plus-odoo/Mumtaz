@@ -16,7 +16,7 @@ class PharmaCourierRemittance(models.Model):
 
     _name = "pharma.courier.remittance"
     _description = "Courier COD Remittance"
-    _inherit = ["mail.thread"]
+    _inherit = ["mail.thread", "pharma.company.mixin"]
     _order = "date desc, id desc"
 
     name = fields.Char(default="/", readonly=True, copy=False)
@@ -28,20 +28,20 @@ class PharmaCourierRemittance(models.Model):
     state = fields.Selection(REMITTANCE_STATES, default="draft", required=True, index=True, tracking=True, copy=False)
     line_ids = fields.One2many("pharma.courier.remittance.line", "remittance_id", string="Lines")
     line_count = fields.Integer(compute="_compute_amounts", store=True)
-    amount_gross = fields.Float(string="Gross COD", digits=(16, 2), compute="_compute_amounts", store=True)
-    amount_deductions = fields.Float(string="Deductions", digits=(16, 2), compute="_compute_amounts", store=True)
-    amount_net = fields.Float(string="Net per Lines", digits=(16, 2), compute="_compute_amounts", store=True)
-    bank_amount = fields.Float(string="Received at Bank", digits=(16, 2), tracking=True,
-                               help="What actually arrived in the bank for this batch.")
-    amount_bank_variance = fields.Float(string="Bank Variance", digits=(16, 2), compute="_compute_amounts", store=True,
-                                        help="Received at the bank minus the net the lines add up to.")
+    amount_gross = fields.Monetary(string="Gross COD", compute="_compute_amounts", store=True, currency_field="currency_id")
+    amount_deductions = fields.Monetary(string="Deductions", compute="_compute_amounts", store=True, currency_field="currency_id")
+    amount_net = fields.Monetary(string="Net per Lines", compute="_compute_amounts", store=True, currency_field="currency_id")
+    bank_amount = fields.Monetary(string="Received at Bank", tracking=True,
+                                  help="What actually arrived in the bank for this batch.", currency_field="currency_id")
+    amount_bank_variance = fields.Monetary(string="Bank Variance", compute="_compute_amounts", store=True,
+                                           help="Received at the bank minus the net the lines add up to.", currency_field="currency_id")
     check_deductions = fields.Boolean(
         string="Check Against Authorized", tracking=True,
         help="Tick when Finance holds an authorized deduction amount for this batch (for example from the courier "
              "agreement). The reported deductions are then compared with it.")
-    deductions_authorized = fields.Float(string="Authorized Deductions", digits=(16, 2), tracking=True)
-    deductions_excess = fields.Float(string="Deductions Above Authorized", digits=(16, 2),
-                                     compute="_compute_amounts", store=True)
+    deductions_authorized = fields.Monetary(string="Authorized Deductions", tracking=True, currency_field="currency_id")
+    deductions_excess = fields.Monetary(string="Deductions Above Authorized",
+                                        compute="_compute_amounts", store=True, currency_field="currency_id")
     run_id = fields.Many2one("pharma.recon.run", readonly=True, copy=False, string="Reconciliation Run")
     run_state = fields.Selection(related="run_id.state", string="Run Status")
     open_exceptions = fields.Integer(related="run_id.open_exceptions", string="Open Exceptions")
@@ -181,6 +181,7 @@ class PharmaCourierRemittanceLine(models.Model):
     liability: recoverable receivables, not costs. Folding them into one net figure would lose the credit."""
 
     _name = "pharma.courier.remittance.line"
+    _inherit = ["pharma.company.mixin"]
     _description = "Courier COD Remittance Line"
     _order = "remittance_id, id"
 
@@ -189,18 +190,16 @@ class PharmaCourierRemittanceLine(models.Model):
     courier_id = fields.Many2one(related="remittance_id.courier_id", store=True, index=True)
     state = fields.Selection(related="remittance_id.state", store=True, index=True)
     date = fields.Date(related="remittance_id.date", store=True, index=True)
-    amount_gross = fields.Float(string="COD Remitted (gross)", digits=(16, 2), required=True)
-    deduction_freight = fields.Float(string="Freight Deducted", digits=(16, 2))
-    deduction_cod_fee = fields.Float(string="COD Fee Deducted", digits=(16, 2))
-    deduction_wht_income_tax = fields.Float(
-        string="Withholding Income Tax", digits=(16, 2),
-        help="Withheld by the courier against the business's income tax. Recoverable: a receivable, not a cost.")
-    deduction_wht_sales_tax = fields.Float(
-        string="Withholding Sales Tax", digits=(16, 2),
-        help="Withheld by the courier against the business's sales tax. Recoverable.")
-    deduction_other = fields.Float(string="Other Deductions", digits=(16, 2))
-    amount_deductions = fields.Float(string="Total Deductions", digits=(16, 2), compute="_compute_amounts", store=True)
-    amount_net = fields.Float(string="Net", digits=(16, 2), compute="_compute_amounts", store=True)
+    amount_gross = fields.Monetary(string="COD Remitted (gross)", required=True, currency_field="currency_id")
+    deduction_freight = fields.Monetary(string="Freight Deducted", currency_field="currency_id")
+    deduction_cod_fee = fields.Monetary(string="COD Fee Deducted", currency_field="currency_id")
+    deduction_wht_income_tax = fields.Monetary(string="Withholding Income Tax",
+                                               help="Withheld by the courier against the business's income tax. Recoverable: a receivable, not a cost.", currency_field="currency_id")
+    deduction_wht_sales_tax = fields.Monetary(string="Withholding Sales Tax",
+                                              help="Withheld by the courier against the business's sales tax. Recoverable.", currency_field="currency_id")
+    deduction_other = fields.Monetary(string="Other Deductions", currency_field="currency_id")
+    amount_deductions = fields.Monetary(string="Total Deductions", compute="_compute_amounts", store=True, currency_field="currency_id")
+    amount_net = fields.Monetary(string="Net", compute="_compute_amounts", store=True, currency_field="currency_id")
     raw_event_id = fields.Many2one("pharma.raw.event", readonly=True)
     note = fields.Char()
 

@@ -43,4 +43,3 @@ class AccountingCase(CourierCase):
             d, c = out.get(line.account_id.code, (0.0, 0.0))
             out[line.account_id.code] = (d + line.debit, c + line.credit)
         return out
-

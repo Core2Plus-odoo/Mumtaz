@@ -1,3 +1,5 @@
+from psycopg2 import IntegrityError
+
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
@@ -39,14 +41,14 @@ class TestCourierRemittance(CourierCase):
     def test_a_slip_reference_is_unique_per_courier(self):
         a, b = self._ship("T6"), self._ship("T7")
         self._remit("DUP", [(a, 1000, {})], post=False)
-        with self.assertRaises(Exception), mute_logger("odoo.sql_db"):
+        with self.assertRaises(IntegrityError), mute_logger("odoo.sql_db"):
             with self.env.cr.savepoint():
                 self._remit("DUP", [(b, 1000, {})], post=False)
         self._remit("DUP", [(self._ship("T8", courier=self.courier2), 1000, {})], post=False, courier=self.courier2)
 
     def test_a_shipment_appears_once_per_remittance(self):
         a = self._ship("T9")
-        with self.assertRaises(Exception), mute_logger("odoo.sql_db"):
+        with self.assertRaises(IntegrityError), mute_logger("odoo.sql_db"):
             with self.env.cr.savepoint():
                 self._remit("S6", [(a, 500, {}), (a, 500, {})], post=False)
 
