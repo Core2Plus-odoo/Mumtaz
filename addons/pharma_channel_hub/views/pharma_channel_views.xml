@@ -198,7 +198,7 @@
 
     <menuitem id="menu_pharma_channel_app" name="Sales Channels" sequence="13"
               web_icon="pharma_channel_hub,static/description/icon.svg"
-              groups="pharma_core.group_pharma_user"/>
+              groups="-pharma_core.group_pharma_user,pharma_core.group_pharma_dept_sales,pharma_core.group_pharma_finance,pharma_core.group_pharma_dept_management"/>
     <menuitem id="menu_pharma_channel_orders" name="Channel Orders" parent="menu_pharma_channel_app"
               action="action_pharma_channel_orders" sequence="10"/>
     <menuitem id="menu_pharma_channel_issues" name="Intake Issues" parent="menu_pharma_channel_app"

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Departments decide which pharma APPS a person sees. They grant no extra rights on records: what a person
+         may do is still set by the acting roles (Finance Controller, Tax Approver, QC Analyst, ...). -->
+    <data noupdate="1">
+        <record id="group_pharma_dept_quality" model="res.groups">
+            <field name="name">Pharma Department: Quality</field>
+            <field name="comment">Sees the Quality app.</field>
+            <field name="implied_ids" eval="[(4, ref('group_pharma_user'))]"/>
+        </record>
+        <record id="group_pharma_dept_sales" model="res.groups">
+            <field name="name">Pharma Department: Sales</field>
+            <field name="comment">Sees the Sales Channels app.</field>
+            <field name="implied_ids" eval="[(4, ref('group_pharma_user'))]"/>
+        </record>
+        <record id="group_pharma_dept_logistics" model="res.groups">
+            <field name="name">Pharma Department: Logistics</field>
+            <field name="comment">Sees the Courier COD app.</field>
+            <field name="implied_ids" eval="[(4, ref('group_pharma_user'))]"/>
+        </record>
+        <record id="group_pharma_dept_tax" model="res.groups">
+            <field name="name">Pharma Department: Tax</field>
+            <field name="comment">Sees the Tax Centre app. Approving still needs the Tax Approver role.</field>
+            <field name="implied_ids" eval="[(4, ref('group_pharma_user'))]"/>
+        </record>
+        <record id="group_pharma_dept_management" model="res.groups">
+            <field name="name">Pharma Department: Management</field>
+            <field name="comment">Sees every pharma app. Grants no right to post, approve or configure.</field>
+            <field name="implied_ids" eval="[(4, ref('group_pharma_user'))]"/>
+        </record>
+    </data>
+    <!-- The existing roles are noupdate records, so the link is written by a call that also runs on upgrade:
+         a Tax Approver belongs to Tax, an Administrator sees every app. -->
+    <function model="res.groups" name="write"
+              eval="[[ref('group_pharma_tax_approver')], {'implied_ids': [(4, ref('group_pharma_dept_tax'))]}]"/>
+    <function model="res.groups" name="write"
+              eval="[[ref('group_pharma_admin')], {'implied_ids': [(4, ref('group_pharma_dept_management'))]}]"/>
+</odoo>

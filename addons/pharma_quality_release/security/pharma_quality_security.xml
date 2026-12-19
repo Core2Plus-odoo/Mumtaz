@@ -12,4 +12,7 @@
             <field name="implied_ids" eval="[(4, ref('group_pharma_quality_analyst'))]"/>
         </record>
     </data>
+    <!-- runs on upgrade too: a QC Analyst (and so a QA Approver) belongs to the Quality department -->
+    <function model="res.groups" name="write"
+              eval="[[ref('group_pharma_quality_analyst')], {'implied_ids': [(4, ref('pharma_core.group_pharma_dept_quality'))]}]"/>
 </odoo>

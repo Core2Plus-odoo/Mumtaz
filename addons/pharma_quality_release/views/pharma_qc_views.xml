@@ -106,7 +106,7 @@
 
     <menuitem id="menu_pharma_quality_app" name="Quality" sequence="11"
               web_icon="pharma_quality_release,static/description/icon.svg"
-              groups="pharma_core.group_pharma_user"/>
+              groups="-pharma_core.group_pharma_user,pharma_core.group_pharma_dept_quality,pharma_core.group_pharma_dept_management"/>
     <menuitem id="menu_pharma_quality_batches" name="Batch Records" parent="menu_pharma_quality_app"
               action="action_pharma_qc_batch" sequence="10"/>
 </odoo>

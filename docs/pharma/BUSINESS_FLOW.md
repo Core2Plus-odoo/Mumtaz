@@ -42,8 +42,26 @@ The pharma apps follow the business chain, top to bottom:
 | 90 | Pharma Admin | Administration | Source Events |
 
 Purchase, Inventory, Sales and Invoicing are Odoo's own apps and keep Odoo's own position in the list.
-Every pharma app has its own icon. Not yet built: each department seeing only its own apps (today every
-pharma user sees all pharma apps; an administrator always sees everything).
+Every pharma app has its own icon.
+
+### Who sees which app
+
+A person sees the apps of their department only. Departments are groups in `pharma_core`
+("Pharma Department: ..."); they control app visibility and grant no extra right on records.
+
+| Department or role | Apps |
+| --- | --- |
+| Any pharma user | Command Centre (only the lines of their own department) |
+| Quality (QC Analyst, QA Release Approver) | Quality |
+| Sales | Sales Channels |
+| Logistics | Courier COD |
+| Finance Controller | Sales Channels, Courier COD, Reconciliation, Distribution Partner, Tax Centre |
+| Tax (Tax Approver) | Tax Centre |
+| Management, Auditor | every app except Pharma Admin |
+| Administrator | every app |
+
+Not restricted yet: record access. A person who is given a direct link can still read another
+department's records, because every pharma user keeps read access to them.
 
 ## 4. Rules that are not decided (never assumed in code)
 
@@ -51,4 +69,4 @@ Distribution partner contract (buy-sell, consignment, agency); marketplace commi
 
 ## 5. Evidence
 
-`pharma_e2e_tests` runs the whole chain as one test on a throwaway database: purchase order, partial receipt into quarantine, vendor bill and payment, channel order, tax gate, quality gate, delivery, invoice, recall trace and Command Centre. Result 2026-12-19, local Odoo 19: full pharma suite `0 failed, 0 error(s) of 267`. Not run on the VPS.
+`pharma_e2e_tests` runs the whole chain as one test on a throwaway database: purchase order, partial receipt into quarantine, vendor bill and payment, channel order, tax gate, quality gate, delivery, invoice, recall trace and Command Centre. Result 2026-12-19, local Odoo 19: full pharma suite `0 failed, 0 error(s) of 270`. Not run on the VPS.

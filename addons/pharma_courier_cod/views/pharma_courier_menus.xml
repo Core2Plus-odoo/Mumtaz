@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <menuitem id="menu_pharma_courier_app" name="Courier COD" sequence="15"
-              web_icon="pharma_courier_cod,static/description/icon.svg" groups="pharma_core.group_pharma_user"/>
+              web_icon="pharma_courier_cod,static/description/icon.svg" groups="-pharma_core.group_pharma_user,pharma_core.group_pharma_dept_logistics,pharma_core.group_pharma_finance,pharma_core.group_pharma_dept_management"/>
     <!-- Operations: the parcels themselves -->
     <menuitem id="menu_pharma_courier_ops" name="Operations" parent="menu_pharma_courier_app" sequence="10"/>
     <menuitem id="menu_pharma_courier_pipeline" name="Pipeline" parent="menu_pharma_courier_ops"

@@ -11,7 +11,7 @@
     "depends": [
         "purchase", "sale_management", "account", "stock", "product_expiry",
         "pharma_quality_release", "pharma_lot_control", "pharma_channel_hub", "pharma_command_centre",
-        "pharma_pk_tax_core",
+        "pharma_pk_tax_core", "pharma_auditor",
     ],
     "installable": True,
 }

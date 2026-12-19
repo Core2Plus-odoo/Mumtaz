@@ -7,6 +7,11 @@ ACTING = [
     "pharma_core.group_pharma_finance",
     "pharma_core.group_pharma_tax_approver",
     "pharma_core.group_pharma_admin",
+    "pharma_core.group_pharma_dept_quality",
+    "pharma_core.group_pharma_dept_sales",
+    "pharma_core.group_pharma_dept_logistics",
+    "pharma_core.group_pharma_dept_tax",
+    "pharma_core.group_pharma_dept_management",
     "pharma_quality_release.group_pharma_quality_analyst",
     "pharma_quality_release.group_pharma_quality_approver",
 ]
