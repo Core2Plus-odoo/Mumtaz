@@ -88,8 +88,12 @@ class PharmaChannelSettlement(models.Model):
                 raise UserError(_("Explain before confirming: %s.", "; ".join(problems)))
             rec.state = "confirmed"
 
+    def _fields_open_after_confirm(self):
+        """Fields that may still change on a confirmed settlement. Extensions add their own system-set links."""
+        return {"variance_note"}
+
     def write(self, vals):
-        if any(rec.state == "confirmed" for rec in self) and set(vals) - {"variance_note"}:
+        if any(rec.state == "confirmed" for rec in self) and set(vals) - self._fields_open_after_confirm():
             raise UserError(_("A confirmed settlement is locked."))
         return super().write(vals)
 
