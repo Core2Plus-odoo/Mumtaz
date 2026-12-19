@@ -38,6 +38,10 @@ class PharmaChannelSettlement(models.Model):
     apply_state = fields.Selection(
         [("no_entry", "No entry"), ("draft", "Entry not posted"), ("open", "Not applied"),
          ("partial", "Partly applied"), ("applied", "Applied")], compute="_compute_applied", string="Invoices")
+    reversed_move_ids = fields.Many2many("account.move", "pharma_channel_settlement_reversed_move_rel",
+                                         "settlement_id", "move_id", string="Reversed Entries", readonly=True,
+                                         copy=False)
+    entry_reversal_reason = fields.Text(string="Reason for Reversing the Entry", copy=False)
     bank_line_id = fields.Many2one("account.bank.statement.line", string="Bank Statement Line", readonly=True,
                                    copy=False, index=True)
 
@@ -45,7 +49,8 @@ class PharmaChannelSettlement(models.Model):
                                                                "another settlement.")
 
     def _fields_open_after_confirm(self):
-        return super()._fields_open_after_confirm() | {"move_id", "bank_line_id"}
+        return super()._fields_open_after_confirm() | {"move_id", "bank_line_id", "reversed_move_ids",
+                                                         "entry_reversal_reason"}
 
     def _require_finance(self, what):
         if not self.env.su and not self.env.user.has_group(FINANCE):
@@ -131,6 +136,33 @@ class PharmaChannelSettlement(models.Model):
                 "ref": _("Settlement %s", rec.name), "company_id": rec.company_id.id, "line_ids": rec._entry_lines()})
             rec.move_id = move.id
             rec.message_post(body=_("Draft journal entry created. An accountant posts it."))
+        return True
+
+    def action_reverse_entry(self):
+        """Undo a wrong settlement entry so a corrected one can be created. A draft is deleted; a posted entry is
+        reversed by a new entry dated today, never edited. Needs a reason, and nothing applied to invoices."""
+        self._require_finance(_("reverse a settlement entry"))
+        for rec in self:
+            move = rec.move_id.sudo()
+            if not move or move.state == "cancel":
+                raise UserError(_("%s has no journal entry to reverse.", rec.name))
+            reason = (rec.entry_reversal_reason or "").strip()
+            if not reason:
+                raise UserError(_("%s: give the reason for reversing the entry first.", rec.name))
+            if rec._receivable_credit_lines().filtered("matched_debit_ids"):
+                raise UserError(_("%s is applied to invoices. Take it off the invoices first.", rec.name))
+            if move.state == "draft":
+                # sudo: a Finance Controller has no Accounting rights; only the draft this record created is deleted
+                move.unlink()
+                rec.message_post(body=_("Draft journal entry deleted. Reason: %s", reason))
+            else:
+                # sudo: as above. Odoo's own reversal posts the opposite entry and ties the two together.
+                move._reverse_moves([{"date": fields.Date.context_today(rec),
+                                      "ref": _("Reversal of settlement %s", rec.name)}], cancel=True)
+                rec.sudo().reversed_move_ids = [(4, move.id)]   # sudo: link to an entry Finance cannot read
+                rec.message_post(body=_("Journal entry %(entry)s reversed. Reason: %(reason)s",
+                                        entry=move.name, reason=reason))
+            rec.write({"move_id": False, "entry_reversal_reason": False})
         return True
 
     # ------------------------------------------------------------------ invoices

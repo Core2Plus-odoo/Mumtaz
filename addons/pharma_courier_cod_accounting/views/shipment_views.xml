@@ -8,7 +8,7 @@
             <xpath expr="//header/button[@name='action_check']" position="after">
                 <button name="action_create_collection_entry" type="object" string="Create collection entry"
                         class="btn-primary"
-                        invisible="state != 'delivered' or payment_mode != 'cod' or cod_collected &lt;= 0 or collection_move_open"
+                        invisible="state not in ('delivered', 'returned') or payment_mode != 'cod' or cod_collected &lt;= 0 or collection_move_open"
                         groups="pharma_core.group_pharma_finance"/>
                 <button name="action_open_reverse_wizard" type="object" string="Reverse collection entry"
                         invisible="collection_move_state != 'posted' or collection_reversal_state"

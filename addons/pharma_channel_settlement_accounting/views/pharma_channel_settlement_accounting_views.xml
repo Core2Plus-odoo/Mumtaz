@@ -15,6 +15,9 @@
                         invisible="apply_state not in ('open', 'partial')" groups="pharma_core.group_pharma_finance"/>
                 <button name="action_unapply_from_invoices" type="object" string="Take off invoices"
                         invisible="apply_state not in ('partial', 'applied')" groups="pharma_core.group_pharma_finance"/>
+                <button name="action_reverse_entry" type="object" string="Reverse entry"
+                        invisible="apply_state not in ('draft', 'open')" groups="pharma_core.group_pharma_finance"
+                        confirm="Reverse this settlement's journal entry? A posted entry is reversed by a new entry dated today."/>
                 <button name="action_open_entry" type="object" string="Open entry" invisible="not move_id"
                         groups="account.group_account_invoice"/>
             </xpath>
@@ -22,6 +25,10 @@
                 <field name="bank_line_id" invisible="not bank_line_id" options="{'no_open': True}"/>
                 <field name="move_id" invisible="1"/>
                 <field name="apply_state"/>
+                <field name="entry_reversal_reason" invisible="apply_state not in ('draft', 'open')"
+                       placeholder="Required before the entry can be reversed"/>
+                <field name="reversed_move_ids" widget="many2many_tags" invisible="not reversed_move_ids"
+                       groups="account.group_account_invoice"/>
                 <field name="applied_amount" invisible="apply_state in ('no_entry', 'draft')"/>
             </xpath>
         </field>

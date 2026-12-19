@@ -71,7 +71,7 @@ class TestCollectionEntry(AccountingCase):
             "prepaid": (self._collect("R1", declared=0.0, mode="prepaid"), "not a COD shipment"),
             "transit": (self._collect("R2", state="in_transit", days_ago=None), "not delivered"),
             "none": (self._collect("R3", collected=0.0), "no COD collected"),
-            "returned": (self._collect("R4", state="returned"), "not delivered"),
+            "returned": (self._collect("R4", state="returned", collected=0.0), "no COD collected"),
             "noorder": (self._collect("R5", with_order=False), "no matching sale order"),
         }
         for key, (s, why) in cases.items():
@@ -79,6 +79,11 @@ class TestCollectionEntry(AccountingCase):
                 self._create(s)
             self.assertIn(why, str(cm.exception), key)
             self.assertFalse(s.collection_move_id, key)
+
+    def test_a_parcel_returned_after_the_cash_was_collected_is_still_booked(self):
+        s = self._collect("R6", state="returned")
+        self._create(s)
+        self.assertEqual(s.collection_move_id.state, "draft")
 
     def test_a_second_entry_is_refused_until_the_first_is_cancelled_or_deleted(self):
         s = self._collect("G3")

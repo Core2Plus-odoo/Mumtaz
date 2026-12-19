@@ -8,7 +8,7 @@
                    "account, with any difference booked to the difference account. Posting stays with the accountant. A posted entry can be withdrawn: Finance asks "
                    "with a reason, Odoo's own reversal is created as a DRAFT, and once an accountant posts it a corrected "
                    "entry can be created. A posted collection entry can then be matched to the parcel's customer invoices with Odoo's own reconciliation.",
-    "version": "19.0.1.6.0",
+    "version": "19.0.1.7.0",
     "category": "Pharma",
     "author": "C2P Consultants",
     "license": "LGPL-3",

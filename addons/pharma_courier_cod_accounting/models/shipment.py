@@ -41,7 +41,9 @@ class PharmaCourierShipment(models.Model):
         self.ensure_one()
         if self.payment_mode != "cod":
             return _("is not a COD shipment")
-        if self.state != "delivered":
+        # A parcel that came back AFTER the cash was collected still has that cash with the courier, so it is booked
+        # the same way. Without it the return refund could never be shown as complete.
+        if self.state not in ("delivered", "returned"):
             return _("is not delivered")
         if self.cod_collected <= 0:
             return _("has no COD collected")

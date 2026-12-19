@@ -64,10 +64,18 @@ class TestStorySeed(TransactionCase):
         self.assertEqual(env.company.fiscalyear_lock_date, closes[0].date_end)
         self.assertTrue(all(c.state == "open" for c in closes[1:]))
 
+    def test_delivered_orders_left_the_warehouse(self):
+        order = self.env["sale.order"].search([("client_order_ref", "=", "DEMO-MKT-2001")], limit=1)
+        self.assertTrue(order.picking_ids)
+        self.assertEqual(set(order.picking_ids.mapped("state")), {"done"})
+        self.assertTrue(all(s["state"] == "done" for s in order.pharma_journey["steps"]))
+        waiting = self.env["sale.order"].search([("client_order_ref", "=", "DEMO-MKT-2006")], limit=1)
+        self.assertNotIn("done", waiting.picking_ids.mapped("state"))
+
     def test_order_journey(self):
         order = self.env["sale.order"].search([("client_order_ref", "=", "DEMO-MKT-2003")], limit=1)
         steps = {s["key"]: s["state"] for s in order.pharma_journey["steps"]}
         self.assertEqual(steps["invoice"], "done")
-        self.assertEqual(steps["settled"], "todo")
+        self.assertEqual(steps["settled"], "current")   # paid and shipped; only applying the money is left
         action = order.action_pharma_journey_open("cash")
         self.assertEqual(action["res_model"], "pharma.channel.settlement")
