@@ -12,6 +12,9 @@ As of 2026-11-20. Scale (blueprint §23): **Not started / In progress / Evidence
 | `pharma_partner_stock` | 19.0.1.0.0 | Evidence provided (tests) | 176/176 | never run on a real stock location |
 | `pharma_courier_cod` | 19.0.1.1.0 | Evidence provided (local) | ledger on the VPS to 1.0.0; flow layer: 92 tests green locally 2026-11-21 | flow layer not yet on the VPS |
 | `pharma_courier_cod_accounting` | 19.0.1.3.0 | Evidence provided (local) | entries live on the VPS; 64 tests green locally 2026-11-21 incl. reversal, strict order, Entries to Post, kind tag + migration | 1.2.0 and 1.3.0 not yet on the VPS |
+| `pharma_quality_release` | 19.0.1.0.0 | Evidence provided (local) | 11 tests green, real Odoo 19, 2026-12-19 | not on the VPS; no UAT; second company not tested |
+| `pharma_channel_hub` | 19.0.1.0.0 | Evidence provided (local) | 9 tests green, 2026-12-19 | not on the VPS; no live channel connected; commission rates intentionally not coded |
+| `pharma_command_centre` | 19.0.1.0.0 | Evidence provided (local) | 3 tests green, 2026-12-19; full pharma suite `0 failed, 0 error(s) of 246` | not on the VPS; browser view not checked |
 | `pharma_accounting_hardening` | 19.0.1.1.0 | Evidence provided | live, controls verified | none |
 | `pharma_demo_data`, `pharma_courier_cod_demo`, `pharma_website_demo` | 1.1.1 / 1.3.0 / 1.1.0 | Evidence provided (local) | 1.3.0 seeding and its migration ran in the local upgrade rehearsal | not yet on the VPS |
 | App-per-area menus, `stage.sh rehearse-upgrade`, `upgrade [module]` | n/a | Evidence provided (local, menus) | menus: real upgrade from `6b09f6d` passed locally 2026-11-21 | the `stage.sh` commands themselves **NOT RUN** on the VPS |

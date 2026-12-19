@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pharma_qc_batch_list" model="ir.ui.view">
+        <field name="name">pharma.qc.batch.list</field>
+        <field name="model">pharma.qc.batch</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'released'" decoration-danger="state == 'rejected'"
+                  decoration-warning="state in ('quarantine', 'testing')">
+                <field name="name"/>
+                <field name="product_id"/>
+                <field name="lot_id"/>
+                <field name="quantity"/>
+                <field name="state"/>
+                <field name="released_by_id" optional="show"/>
+                <field name="released_on" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_pharma_qc_batch_form" model="ir.ui.view">
+        <field name="name">pharma.qc.batch.form</field>
+        <field name="model">pharma.qc.batch</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start_testing" string="Start testing" type="object" class="btn-primary"
+                            invisible="state != 'quarantine'"/>
+                    <button name="action_release" string="Release" type="object" class="btn-primary"
+                            invisible="state != 'testing'"/>
+                    <button name="action_reject" string="Reject" type="object"
+                            invisible="state not in ('quarantine', 'testing')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="quarantine,testing,released"/>
+                </header>
+                <sheet>
+                    <h1><field name="name"/></h1>
+                    <group>
+                        <group>
+                            <field name="product_id" readonly="state in ('released', 'rejected')"/>
+                            <field name="lot_id" readonly="state in ('released', 'rejected')"/>
+                            <field name="quantity" readonly="state in ('released', 'rejected')"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="released_by_id"/>
+                            <field name="released_on"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Tests">
+                            <field name="line_ids" readonly="state in ('released', 'rejected')">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="specification"/>
+                                    <field name="measured"/>
+                                    <field name="result"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Rejection">
+                            <field name="reject_reason" readonly="state in ('released', 'rejected')"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_pharma_qc_batch_search" model="ir.ui.view">
+        <field name="name">pharma.qc.batch.search</field>
+        <field name="model">pharma.qc.batch</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="product_id"/>
+                <field name="lot_id"/>
+                <filter name="awaiting" string="Awaiting decision" domain="[('state', 'in', ('quarantine', 'testing'))]"/>
+                <filter name="released" string="Released" domain="[('state', '=', 'released')]"/>
+                <filter name="rejected" string="Rejected" domain="[('state', '=', 'rejected')]"/>
+                <group>
+                    <filter name="by_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="by_product" string="Product" context="{'group_by': 'product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_pharma_qc_batch" model="ir.actions.act_window">
+        <field name="name">Batch Records</field>
+        <field name="res_model">pharma.qc.batch</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_awaiting': 1}</field>
+    </record>
+
+    <record id="view_product_template_form_qc" model="ir.ui.view">
+        <field name="name">product.template.form.pharma.qc</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="stock.view_template_property_form"/>
+        <field name="arch" type="xml">
+            <field name="tracking" position="after">
+                <field name="pharma_qc_required"/>
+            </field>
+        </field>
+    </record>
+
+    <menuitem id="menu_pharma_quality_app" name="Quality" sequence="12"
+              groups="pharma_core.group_pharma_user"/>
+    <menuitem id="menu_pharma_quality_batches" name="Batch Records" parent="menu_pharma_quality_app"
+              action="action_pharma_qc_batch" sequence="10"/>
+</odoo>

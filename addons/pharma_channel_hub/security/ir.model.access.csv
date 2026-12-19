@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_pharma_channel_user,pharma.channel user,model_pharma_channel,pharma_core.group_pharma_user,1,0,0,0
+access_pharma_channel_admin,pharma.channel admin,model_pharma_channel,pharma_core.group_pharma_admin,1,1,1,0
+access_pharma_channel_listing_user,pharma.channel.listing user,model_pharma_channel_listing,pharma_core.group_pharma_user,1,0,0,0
+access_pharma_channel_listing_admin,pharma.channel.listing admin,model_pharma_channel_listing,pharma_core.group_pharma_admin,1,1,1,1
+access_pharma_channel_issue_user,pharma.channel.issue user,model_pharma_channel_issue,pharma_core.group_pharma_user,1,1,1,0
+access_pharma_channel_settlement_user,pharma.channel.settlement user,model_pharma_channel_settlement,pharma_core.group_pharma_user,1,0,0,0
+access_pharma_channel_settlement_finance,pharma.channel.settlement finance,model_pharma_channel_settlement,pharma_core.group_pharma_finance,1,1,1,1

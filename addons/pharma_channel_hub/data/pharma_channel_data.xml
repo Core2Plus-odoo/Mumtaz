@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Intentionally empty of channels: channel names, SKUs and rates come from the business, never from the module. -->
+</odoo>
