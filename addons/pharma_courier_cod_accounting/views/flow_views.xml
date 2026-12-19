@@ -11,6 +11,6 @@
             <p>Collection, settlement and reversal entries created by Finance appear here until you post them.</p></field>
     </record>
     <menuitem id="menu_pharma_courier_entries_to_post" name="Entries to Post"
-              parent="pharma_courier_cod.menu_pharma_courier_app" action="action_pharma_cod_entries_to_post"
-              sequence="3" groups="account.group_account_invoice"/>
+              parent="pharma_courier_cod.menu_pharma_courier_collections" action="action_pharma_cod_entries_to_post"
+              sequence="40" groups="account.group_account_invoice"/>
 </odoo>

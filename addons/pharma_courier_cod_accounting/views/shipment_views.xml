@@ -13,6 +13,14 @@
                 <button name="action_open_reverse_wizard" type="object" string="Reverse collection entry"
                         invisible="collection_move_state != 'posted' or collection_reversal_state"
                         groups="pharma_core.group_pharma_finance"/>
+                <button name="action_match_invoices" type="object" string="Match to invoices" class="btn-primary"
+                        invisible="invoice_match_state not in ('unmatched', 'partial')"
+                        groups="pharma_core.group_pharma_finance"/>
+                <button name="action_unmatch_invoices" type="object" string="Unmatch from invoices"
+                        invisible="invoice_match_state not in ('partial', 'matched')"
+                        groups="pharma_core.group_pharma_finance"/>
+                <button name="action_open_invoices" type="object" string="Open invoices"
+                        invisible="not invoice_count" groups="account.group_account_invoice"/>
                 <button name="action_open_collection_entry" type="object" string="Open collection entry"
                         invisible="not collection_move_id" groups="account.group_account_invoice"/>
             </xpath>
@@ -22,6 +30,12 @@
                 <field name="collection_move_state" invisible="not collection_move_id"/>
                 <field name="collection_reversal_state" invisible="not collection_reversal_state"/>
                 <field name="collection_move_open" invisible="1"/>
+                <field name="invoice_count" invisible="1"/>
+                <field name="match_currency_id" invisible="1"/>
+                <field name="invoice_match_state"/>
+                <field name="invoice_residual" invisible="not invoice_count"/>
+                <field name="collection_matched_amount" invisible="not collection_move_open"/>
+                <field name="collection_unapplied" invisible="not collection_move_open"/>
                 <field name="previous_move_ids" widget="many2many_tags" invisible="not previous_move_ids"
                        groups="account.group_account_invoice"/>
             </xpath>

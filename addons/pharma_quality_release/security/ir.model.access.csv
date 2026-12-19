@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_pharma_qc_batch_user,pharma.qc.batch user,model_pharma_qc_batch,pharma_core.group_pharma_user,1,0,0,0
+access_pharma_qc_batch_analyst,pharma.qc.batch analyst,model_pharma_qc_batch,group_pharma_quality_analyst,1,1,1,0
+access_pharma_qc_test_line_user,pharma.qc.test.line user,model_pharma_qc_test_line,pharma_core.group_pharma_user,1,0,0,0
+access_pharma_qc_test_line_analyst,pharma.qc.test.line analyst,model_pharma_qc_test_line,group_pharma_quality_analyst,1,1,1,1

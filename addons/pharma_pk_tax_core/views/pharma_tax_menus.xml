@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <menuitem id="menu_pharma_tax_app" name="Tax Centre" sequence="30"
-              web_icon="pharma_pk_tax_core,static/description/icon.svg" groups="pharma_core.group_pharma_user"/>
+              web_icon="pharma_pk_tax_core,static/description/icon.svg" groups="-pharma_core.group_pharma_user,pharma_core.group_pharma_dept_tax,pharma_core.group_pharma_finance,pharma_core.group_pharma_dept_management"/>
     <menuitem id="menu_pharma_tax_blocked" name="Blocked (Unresolved)" parent="menu_pharma_tax_app"
               action="action_pharma_tax_blocked" sequence="5"/>
     <menuitem id="menu_pharma_tax_events" name="Tax Events" parent="menu_pharma_tax_app"

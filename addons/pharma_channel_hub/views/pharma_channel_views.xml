@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pharma_channel_list" model="ir.ui.view">
+        <field name="name">pharma.channel.list</field>
+        <field name="model">pharma.channel</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="channel_type"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_pharma_channel_form" model="ir.ui.view">
+        <field name="name">pharma.channel.form</field>
+        <field name="model">pharma.channel</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="code"/>
+                        <field name="channel_type"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                        <field name="active"/>
+                    </group>
+                    <notebook>
+                        <page string="Listings (channel SKU to master product)">
+                            <field name="listing_ids">
+                                <list editable="bottom">
+                                    <field name="external_sku"/>
+                                    <field name="product_id"/>
+                                    <field name="active"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_pharma_channel" model="ir.actions.act_window">
+        <field name="name">Channels</field>
+        <field name="res_model">pharma.channel</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_pharma_channel_issue_list" model="ir.ui.view">
+        <field name="name">pharma.channel.issue.list</field>
+        <field name="model">pharma.channel.issue</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="state == 'open'">
+                <field name="channel_id"/>
+                <field name="external_ref"/>
+                <field name="kind"/>
+                <field name="detail"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_pharma_channel_issue_form" model="ir.ui.view">
+        <field name="name">pharma.channel.issue.form</field>
+        <field name="model">pharma.channel.issue</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_close" string="Close issue" type="object" class="btn-primary"
+                            invisible="state != 'open'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="channel_id"/>
+                        <field name="external_ref"/>
+                        <field name="kind"/>
+                        <field name="detail"/>
+                        <field name="note"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_pharma_channel_issue_search" model="ir.ui.view">
+        <field name="name">pharma.channel.issue.search</field>
+        <field name="model">pharma.channel.issue</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="external_ref"/>
+                <field name="channel_id"/>
+                <filter name="open" string="Open" domain="[('state', '=', 'open')]"/>
+                <group>
+                    <filter name="by_channel" string="Channel" context="{'group_by': 'channel_id'}"/>
+                    <filter name="by_kind" string="Kind" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_pharma_channel_issue" model="ir.actions.act_window">
+        <field name="name">Intake Issues</field>
+        <field name="res_model">pharma.channel.issue</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+    </record>
+
+    <record id="view_pharma_channel_settlement_list" model="ir.ui.view">
+        <field name="name">pharma.channel.settlement.list</field>
+        <field name="model">pharma.channel.settlement</field>
+        <field name="arch" type="xml">
+            <list decoration-warning="state == 'draft' and difference != 0">
+                <field name="name"/>
+                <field name="channel_id"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="expected_net"/>
+                <field name="received_net"/>
+                <field name="difference"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_pharma_channel_settlement_form" model="ir.ui.view">
+        <field name="name">pharma.channel.settlement.form</field>
+        <field name="model">pharma.channel.settlement</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" readonly="state == 'confirmed'"/>
+                            <field name="channel_id" readonly="state == 'confirmed'"/>
+                            <field name="date_from" readonly="state == 'confirmed'"/>
+                            <field name="date_to" readonly="state == 'confirmed'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="gross_sales" readonly="state == 'confirmed'"/>
+                            <field name="commission" readonly="state == 'confirmed'"/>
+                            <field name="fees" readonly="state == 'confirmed'"/>
+                            <field name="withholding" readonly="state == 'confirmed'"/>
+                            <field name="expected_net"/>
+                            <field name="received_net" readonly="state == 'confirmed'"/>
+                            <field name="difference"/>
+                        </group>
+                    </group>
+                    <group string="Variance explanation">
+                        <field name="variance_note" nolabel="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_pharma_channel_settlement_search" model="ir.ui.view">
+        <field name="name">pharma.channel.settlement.search</field>
+        <field name="model">pharma.channel.settlement</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="channel_id"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="variance" string="With variance" domain="[('difference', '!=', 0)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_pharma_channel_settlement" model="ir.actions.act_window">
+        <field name="name">Settlements</field>
+        <field name="res_model">pharma.channel.settlement</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_pharma_channel_orders" model="ir.actions.act_window">
+        <field name="name">Channel Orders</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('channel_id', '!=', False)]</field>
+    </record>
+
+    <record id="view_order_form_channel" model="ir.ui.view">
+        <field name="name">sale.order.form.channel</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="channel_id" invisible="not channel_id"/>
+                <field name="channel_order_ref" invisible="not channel_id"/>
+            </field>
+        </field>
+    </record>
+
+    <menuitem id="menu_pharma_channel_app" name="Sales Channels" sequence="13"
+              web_icon="pharma_channel_hub,static/description/icon.svg"
+              groups="-pharma_core.group_pharma_user,pharma_core.group_pharma_dept_sales,pharma_core.group_pharma_finance,pharma_core.group_pharma_dept_management"/>
+    <menuitem id="menu_pharma_channel_orders" name="Channel Orders" parent="menu_pharma_channel_app"
+              action="action_pharma_channel_orders" sequence="10"/>
+    <menuitem id="menu_pharma_channel_issues" name="Intake Issues" parent="menu_pharma_channel_app"
+              action="action_pharma_channel_issue" sequence="20"/>
+    <menuitem id="menu_pharma_channel_settlements" name="Settlements" parent="menu_pharma_channel_app"
+              action="action_pharma_channel_settlement" sequence="30"/>
+    <menuitem id="menu_pharma_channel_conf" name="Configuration" parent="menu_pharma_channel_app" sequence="90"
+              groups="pharma_core.group_pharma_admin"/>
+    <menuitem id="menu_pharma_channel_channels" name="Channels" parent="menu_pharma_channel_conf"
+              action="action_pharma_channel" sequence="10"/>
+</odoo>

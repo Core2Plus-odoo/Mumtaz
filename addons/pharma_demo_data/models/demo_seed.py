@@ -89,6 +89,8 @@ class PharmaDemoSeed(models.AbstractModel):
                 u = Users.create({"name": name, "login": login, "email": f"{login}@example.invalid",
                                   "group_ids": [(6, 0, gids)]})
             out[role] = u
+        # the operations demo user works the parcel queue, so it belongs to Logistics (safe to repeat)
+        out["ops"].write({"group_ids": [(4, env.ref("pharma_core.group_pharma_dept_logistics").id)]})
         # Demo convenience ONLY: admin may try every role. Maker-checker is shown with the demo users.
         admin_groups = [env.ref(f"pharma_core.{g}").id for g in
                         ("group_pharma_finance", "group_pharma_tax_approver", "group_pharma_admin")]
