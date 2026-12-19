@@ -94,4 +94,3 @@ class TestDepartmentRecords(TransactionCase):
         for model in list(OWNED.values()) + ["pharma.recon.run", "pharma.courier.remittance", "pharma.channel.settlement"]:
             self.assertTrue(self._can_read(user, model), model)
             self.assertFalse(self.env[model].with_user(user).has_access("write"), model)
-
