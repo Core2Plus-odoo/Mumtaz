@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Pharma tenant default: first-expiry-first-out on the main stock location, inherited by every sub-location.
+         Standard Odoo setting, not custom logic. A product category with its own strategy still overrides it. -->
+    <data noupdate="1">
+        <record id="stock.stock_location_stock" model="stock.location">
+            <field name="removal_strategy_id" ref="product_expiry.removal_fefo"/>
+        </record>
+    </data>
+</odoo>

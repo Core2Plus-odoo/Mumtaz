@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pharma_lot_recall_form" model="ir.ui.view">
+        <field name="name">pharma.lot.recall.form</field>
+        <field name="model">pharma.lot.recall</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <group>
+                        <field name="lot_id"/>
+                        <field name="product_id"/>
+                        <field name="expiration_date"/>
+                        <field name="qc_state"/>
+                    </group>
+                    <group>
+                        <field name="shipped_qty"/>
+                        <field name="customer_count"/>
+                        <field name="on_hand_qty"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_shipments" string="Show shipments" type="object" class="btn-primary"
+                            invisible="not lot_id"/>
+                    <button string="Close" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_pharma_lot_recall" model="ir.actions.act_window">
+        <field name="name">Recall Trace</field>
+        <field name="res_model">pharma.lot.recall</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_pharma_lot_recall" name="Recall Trace" parent="pharma_quality_release.menu_pharma_quality_app"
+              action="action_pharma_lot_recall" sequence="20"/>
+</odoo>

@@ -21,10 +21,10 @@ Action (original): confirm whether these live only on the VPS (`/opt/mumtaz`, `m
 
 | Stage | State | Gap |
 | --- | --- | --- |
-| Procure to pay | Not evidenced | PHA-P2P-001: PO, partial receipt, bill, payment unverified |
+| Procure to pay | Evidenced locally | PHA-P2P-001: PO, partial receipt, bill, payment pass in `pharma_e2e_tests`; AP subledger vs control account not yet checked |
 | Quality and batch release | Missing from repo | See section 0 |
 | Manufacturing / BOM / batch costing | Not in any branch | No module, no spec. Needs a decision: native `mrp` or not |
-| Inventory: lots, expiry, recall | Not started | PHA-INV-001: FEFO, expired-lot block, recall by lot |
+| Inventory: lots, expiry, recall | Built (local tests) | `pharma_lot_control`: FEFO default, expired-lot hard block, recall trace. Not on the VPS |
 | Order intake (multi-channel) | Missing from repo | See section 0 |
 | Order to delivery to invoice | Partly built | PHA-REQ-L2C-003: parcel to invoice-line link does not exist |
 | COD collection, remittance, settlement, reversal | Built, local tests only | Flow layer and reversal not run on the VPS (OPS-001..003) |
@@ -38,7 +38,7 @@ Action (original): confirm whether these live only on the VPS (`/opt/mumtaz`, `m
 
 ## 2. Security and control gaps (P1)
 
-PHA-SEC-001 company scope (needs D-003), PHA-SEC-002 Auditor role and segregation-of-duties matrix, PHA-SEC-003 review of 33 `sudo()` call sites, PHA-SEC-004 audit trail for process mode, courier accounts and deductions, PHA-MON-001 Monetary fields with currency.
+PHA-SEC-001 company scope (needs D-003), PHA-SEC-002 Auditor role done (`pharma_auditor`, 4 tests); Operations write surface on exceptions and the written segregation-of-duties matrix still open, PHA-SEC-003 review of 33 `sudo()` call sites, PHA-SEC-004 audit trail for process mode, courier accounts and deductions, PHA-MON-001 Monetary fields with currency.
 
 ## 3. Evidence gaps (P0, unblock everything)
 

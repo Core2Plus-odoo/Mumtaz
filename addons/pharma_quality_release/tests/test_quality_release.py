@@ -147,3 +147,54 @@ class TestQualityRelease(TransactionCase):
         picking = self._delivery(self._lot())
         with self.assertRaises(UserError):
             picking._check_qc_release()
+
+    def _receive(self, lot_name, qty=5, user=None):
+        wh = self.env["stock.warehouse"].search([("company_id", "=", self.env.company.id)], limit=1)
+        supplier = self.env.ref("stock.stock_location_suppliers")
+        picking = self.env["stock.picking"].create({
+            "picking_type_id": wh.in_type_id.id,
+            "location_id": supplier.id,
+            "location_dest_id": wh.lot_stock_id.id,
+            "move_ids": [(0, 0, {
+                "description_picking": "QC Test Item", "product_id": self.product.id, "product_uom_qty": qty,
+                "location_id": supplier.id, "location_dest_id": wh.lot_stock_id.id,
+            })],
+        })
+        picking.action_confirm()
+        picking.move_line_ids.write({"lot_name": lot_name, "quantity": qty})
+        picking = picking.with_user(user) if user else picking
+        picking.with_context(skip_immediate=True, skip_backorder=True).button_validate()
+        return picking
+
+    def test_receipt_opens_quarantine_batch_once(self):
+        picking = self._receive("RCPT-LOT-1", qty=5)
+        self.assertEqual(picking.state, "done")
+        batch = self.env["pharma.qc.batch"].search([("lot_id.name", "=", "RCPT-LOT-1")])
+        self.assertEqual(len(batch), 1)
+        self.assertEqual((batch.state, batch.quantity), ("quarantine", 5.0))
+        picking.move_ids._pharma_open_qc_batches()
+        self.assertEqual(self.env["pharma.qc.batch"].search_count([("lot_id", "=", batch.lot_id.id)]), 1)
+
+    def test_receiver_cannot_release_the_batch_their_receipt_opened(self):
+        self.approver.write({"group_ids": [(4, self.env.ref("stock.group_stock_user").id)]})
+        self._receive("RCPT-LOT-2", qty=3, user=self.approver)
+        batch = self.env["pharma.qc.batch"].search([("lot_id.name", "=", "RCPT-LOT-2")])
+        self.assertEqual(batch.create_uid, self.approver)
+        self.env["pharma.qc.test.line"].create({"batch_id": batch.id, "name": "Assay", "result": "pass"})
+        batch.with_user(self.analyst).action_start_testing()
+        with self.assertRaises(UserError):
+            batch.with_user(self.approver).action_release()
+
+    def test_non_qc_product_receipt_opens_nothing(self):
+        other = self.env["product.product"].create({"name": "Plain", "type": "consu", "is_storable": True, "tracking": "lot"})
+        wh = self.env["stock.warehouse"].search([("company_id", "=", self.env.company.id)], limit=1)
+        supplier = self.env.ref("stock.stock_location_suppliers")
+        picking = self.env["stock.picking"].create({
+            "picking_type_id": wh.in_type_id.id, "location_id": supplier.id, "location_dest_id": wh.lot_stock_id.id,
+            "move_ids": [(0, 0, {"description_picking": "Plain", "product_id": other.id, "product_uom_qty": 2,
+                                 "location_id": supplier.id, "location_dest_id": wh.lot_stock_id.id})],
+        })
+        picking.action_confirm()
+        picking.move_line_ids.write({"lot_name": "PLAIN-1", "quantity": 2})
+        picking.with_context(skip_immediate=True, skip_backorder=True).button_validate()
+        self.assertFalse(self.env["pharma.qc.batch"].search([("lot_id.name", "=", "PLAIN-1")]))

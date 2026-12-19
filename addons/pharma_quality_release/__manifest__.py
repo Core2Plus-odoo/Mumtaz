@@ -4,7 +4,7 @@
     "description": "Every lot of a QC-required product starts in quarantine. A QC Analyst records test results; a "
                    "different QA Approver releases or rejects it. Outgoing deliveries of a QC-required lot are refused "
                    "unless the lot has a released batch record. Odoo Community has no Quality app; this fills that gap.",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "category": "Pharma",
     "author": "C2P Consultants",
     "license": "LGPL-3",

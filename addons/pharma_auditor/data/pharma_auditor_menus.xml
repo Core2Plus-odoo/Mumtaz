@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Let the Auditor see each pharma app. Menus keep their existing groups; the Auditor group is added. -->
+    <data noupdate="1">
+        <record id="pharma_command_centre.menu_pharma_command_centre" model="ir.ui.menu">
+            <field name="group_ids" eval="[(4, ref('group_pharma_auditor'))]"/>
+        </record>
+        <record id="pharma_quality_release.menu_pharma_quality_app" model="ir.ui.menu">
+            <field name="group_ids" eval="[(4, ref('group_pharma_auditor'))]"/>
+        </record>
+        <record id="pharma_channel_hub.menu_pharma_channel_app" model="ir.ui.menu">
+            <field name="group_ids" eval="[(4, ref('group_pharma_auditor'))]"/>
+        </record>
+        <record id="pharma_courier_cod.menu_pharma_courier_app" model="ir.ui.menu">
+            <field name="group_ids" eval="[(4, ref('group_pharma_auditor'))]"/>
+        </record>
+        <record id="pharma_pk_tax_core.menu_pharma_tax_app" model="ir.ui.menu">
+            <field name="group_ids" eval="[(4, ref('group_pharma_auditor'))]"/>
+        </record>
+        <record id="pharma_reconciliation_hub.menu_pharma_recon_app" model="ir.ui.menu">
+            <field name="group_ids" eval="[(4, ref('group_pharma_auditor'))]"/>
+        </record>
+        <record id="pharma_reconciliation_hub.menu_pharma_partner_app" model="ir.ui.menu">
+            <field name="group_ids" eval="[(4, ref('group_pharma_auditor'))]"/>
+        </record>
+    </data>
+</odoo>
