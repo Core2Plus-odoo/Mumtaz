@@ -75,6 +75,19 @@ class PharmaAttention(models.TransientModel):
         return items
 
     @api.model
+    def _launchpad_lines(self):
+        """The same lines, shaped for the launchpad: each carries the action that opens its records."""
+        order = {"high": 0, "medium": 1, "low": 2}
+        lines = [{
+            "key": item["key"], "department": item["department"], "label": item["label"],
+            "severity": item["severity"], "count": item["count"],
+            "action": {"type": "ir.actions.act_window", "name": item["label"], "res_model": item["res_model"],
+                       "domain": ast.literal_eval(item["domain"]), "views": [[False, "list"], [False, "form"]],
+                       "target": "current"},
+        } for item in self._build_items()]
+        return sorted(lines, key=lambda l: (order.get(l["severity"], 9), -l["count"]))
+
+    @api.model
     def action_open_dashboard(self):
         """Rebuild the caller's lines and open them. Transient rows are private to the user who created them."""
         self.search([("create_uid", "=", self.env.uid)]).unlink()
