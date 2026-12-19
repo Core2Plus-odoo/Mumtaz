@@ -21,6 +21,10 @@
                         groups="pharma_core.group_pharma_finance"/>
                 <button name="action_open_invoices" type="object" string="Open invoices"
                         invisible="not invoice_count" groups="account.group_account_invoice"/>
+                <button name="action_create_return_refund" type="object" string="Raise return refund" class="btn-primary"
+                        invisible="return_refund_state != 'to_refund'" groups="pharma_core.group_pharma_finance"/>
+                <button name="action_open_return_refunds" type="object" string="Open credit notes"
+                        invisible="return_refund_state in (False, 'to_refund')" groups="account.group_account_invoice"/>
                 <button name="action_open_collection_entry" type="object" string="Open collection entry"
                         invisible="not collection_move_id" groups="account.group_account_invoice"/>
             </xpath>
@@ -30,6 +34,7 @@
                 <field name="collection_move_state" invisible="not collection_move_id"/>
                 <field name="collection_reversal_state" invisible="not collection_reversal_state"/>
                 <field name="collection_move_open" invisible="1"/>
+                <field name="return_refund_state" invisible="not return_refund_state"/>
                 <field name="invoice_count" invisible="1"/>
                 <field name="match_currency_id" invisible="1"/>
                 <field name="invoice_match_state"/>

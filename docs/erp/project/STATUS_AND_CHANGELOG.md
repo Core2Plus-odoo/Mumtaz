@@ -7,15 +7,15 @@ As of 2026-11-20. Scale (blueprint §23): **Not started / In progress / Evidence
 | Module | Version | Status | Executed evidence | What is NOT evidenced |
 | --- | --- | --- | --- | --- |
 | `pharma_core` | 19.0.1.0.1 | Evidence provided | in the 189/189 run | company scope; auditor role |
-| `pharma_pk_tax_core` | 19.0.1.1.1 | Evidence provided | 176/176 and 189/189 runs | live data on the tax-link gate (no rule linked) |
-| `pharma_reconciliation_hub` | 19.0.1.0.2 | Evidence provided | 189/189 | bank import; Operations write surface |
+| `pharma_pk_tax_core` | 19.0.1.1.3 | Evidence provided | 176/176 and 189/189 runs | live data on the tax-link gate (no rule linked) |
+| `pharma_reconciliation_hub` | 19.0.1.0.3 | Evidence provided | 189/189 | bank import; Operations write surface |
 | `pharma_partner_stock` | 19.0.1.0.0 | Evidence provided (tests) | 176/176 | never run on a real stock location |
-| `pharma_courier_cod` | 19.0.1.1.2 | Evidence provided (local) | ledger on the VPS to 1.0.0; flow layer: 92 tests green locally 2026-11-21 | flow layer not yet on the VPS |
-| `pharma_courier_cod_accounting` | 19.0.1.4.0 | Evidence provided (local) | 1.4.0 invoice match (collection entry applied to the parcel's invoices, unmatch, reversal blocked while matched): 8 tests green 2026-12-19; entries live on the VPS; 64 tests green locally 2026-11-21 incl. reversal, strict order, Entries to Post, kind tag + migration | 1.2.0 and 1.3.0 not yet on the VPS |
-| `pharma_quality_release` | 19.0.1.1.2 | Evidence provided (local) | 14 tests green, real Odoo 19, 2026-12-19; receipt opens a quarantine batch | not on the VPS; no UAT; second company not tested |
-| `pharma_channel_hub` | 19.0.1.0.2 | Evidence provided (local) | 9 tests green, 2026-12-19 | not on the VPS; no live channel connected; commission rates intentionally not coded |
-| `pharma_command_centre` | 19.0.1.0.2 | Evidence provided (local) | 3 tests green, 2026-12-19; full pharma suite `0 failed, 0 error(s) of 270` (2026-12-19, local Odoo 19); department groups decide which apps a person sees (upgrade from `fcf2bf2` rehearsed locally, 7 tests green after it) | not on the VPS; browser view not checked |
-| `pharma_lot_control` | 19.0.1.0.0 | Evidence provided (local) | 5 tests green, 2026-12-19: FEFO default, expired lot hard block, recall trace | not on the VPS; FEFO set on the main stock location only |
+| `pharma_courier_cod` | 19.0.1.1.3 | Evidence provided (local) | ledger on the VPS to 1.0.0; flow layer: 92 tests green locally 2026-11-21 | flow layer not yet on the VPS |
+| `pharma_courier_cod_accounting` | 19.0.1.5.0 | Evidence provided (local) | 1.4.0 invoice match (collection entry applied to the parcel's invoices, unmatch, reversal blocked while matched): 8 tests green 2026-12-19; entries live on the VPS; 64 tests green locally 2026-11-21 incl. reversal, strict order, Entries to Post, kind tag + migration | 1.2.0 and 1.3.0 not yet on the VPS |
+| `pharma_quality_release` | 19.0.1.2.0 | Evidence provided (local) | 14 tests green, real Odoo 19, 2026-12-19; receipt opens a quarantine batch | not on the VPS; no UAT; second company not tested |
+| `pharma_channel_hub` | 19.0.1.0.3 | Evidence provided (local) | 9 tests green, 2026-12-19 | not on the VPS; no live channel connected; commission rates intentionally not coded |
+| `pharma_command_centre` | 19.0.1.0.2 | Evidence provided (local) | 3 tests green, 2026-12-19; full pharma suite `0 failed, 0 error(s) of 286` (2026-12-19, local Odoo 19; 276 on the VPS at `25c1ceb`); department groups decide which apps a person sees (upgrade from `fcf2bf2` rehearsed locally, 7 tests green after it) | not on the VPS; browser view not checked |
+| `pharma_lot_control` | 19.0.1.0.1 | Evidence provided (local) | 5 tests green, 2026-12-19: FEFO default, expired lot hard block, recall trace | not on the VPS; FEFO set on the main stock location only |
 | `pharma_auditor` | 19.0.1.0.1 | Evidence provided (local) | 4 tests green, 2026-12-19: read-only on all 20 business models, exclusive of acting roles | not on the VPS; menus of apps outside this list not extended |
 | `pharma_e2e_tests` | 19.0.1.0.0 | Evidence provided (local, tests only) | 1 chain test green, 2026-12-19: purchase, partial receipt, quarantine, bill, payment, tax gate, channel order, QC gate, delivery, invoice, recall | never install on staging or production |
 | `pharma_accounting_hardening` | 19.0.1.1.0 | Evidence provided | live, controls verified | none |
@@ -49,3 +49,5 @@ Process → requirement → entity/field → UI → permission → test, kept in
 | 2026-11-20 | *(this change set)* | `docs/erp/` audit, architecture, standards, roadmap, backlog | documentation only |
 
 Defects found and fixed along the way (kept for lessons): seeder helper `_order` shadowed a reserved model attribute (module failed to load); neutralize flag compared against `True` while Odoo stores `true` (cron stayed active); a hardening test asserted on a comment; demo logins collided with test fixtures; `stage.sh` heredoc and quoting defects. The accounting hardening was found uninstalled once, cause not established, now surfaced by `verify`.
+
+- 2026-12-19: per-department record access; return refund (draft credit note, tax-event reversal on posting) and Returns Quarantine. Local only: `0 failed, 0 error(s) of 286`; upgrade from the deployed version rehearsed locally. Not on the VPS.
