@@ -274,3 +274,36 @@ class TestPharmaTax(TransactionCase):
         tax = self._linked_and_approved(self._tax("DEMO 10", 10))
         inv = self._invoice_with_tax(tax)
         _tax_link_check(self.env, inv.invoice_line_ids, date(2026, 11, 2))     # must not raise
+
+    # ------------------------------------------------------------------ authority and taxpayer status
+    def _wht_rule(self, code, rate, status="any", authority="fbr", tax_type="INCOME_TAX_153_2A"):
+        rule = self.env["pharma.tax.rule"].with_user(self.maker).create({
+            "name": code, "tax_type": tax_type, "tax_class": "DEMO_PAYOUT", "rate": rate, "authority": authority,
+            "taxpayer_status": status, "date_from": date(2026, 1, 1), "legal_ref": "DEMO legal ref",
+            "evidence_ref": "DEMO opinion", "is_demo": True})
+        rule.with_user(self.approver).action_approve()
+        return rule
+
+    def test_rule_by_class_picks_the_rule_for_the_taxpayer_status(self):
+        Rule = self.env["pharma.tax.rule"]
+        general = self._wht_rule("DEMO-W-ANY", 1.0)
+        off_list = self._wht_rule("DEMO-W-NON", 2.0, status="non_atl")
+        on_list = Rule.resolve_class("DEMO_PAYOUT", date(2026, 6, 1), 1000, "INCOME_TAX_153_2A", "fbr", "atl")
+        self.assertEqual((on_list["rule"], on_list["amount"]), (general, 10.0))
+        other = Rule.resolve_class("DEMO_PAYOUT", date(2026, 6, 1), 1000, "INCOME_TAX_153_2A", "fbr", "non_atl")
+        self.assertEqual((other["rule"], other["amount"]), (off_list, 20.0))
+        none = Rule.resolve_class("NO_SUCH_CLASS", date(2026, 6, 1), 1000, "INCOME_TAX_153_2A", "fbr", "atl")
+        self.assertEqual((none["resolution"], none["amount"]), ("blocked", None))
+
+    def test_provincial_and_federal_rules_need_the_right_authority(self):
+        with self.assertRaises(ValidationError):
+            self._wht_rule("DEMO-P-BAD", 5.0, authority="fbr", tax_type="PROVINCIAL_SERVICE_TAX")
+        with self.assertRaises(ValidationError):
+            self._wht_rule("DEMO-F-BAD", 5.0, authority="srb", tax_type="INCOME_TAX_153_1")
+        sindh = self._wht_rule("DEMO-P-SRB", 5.0, authority="srb", tax_type="PROVINCIAL_SERVICE_TAX")
+        punjab = self._wht_rule("DEMO-P-PRA", 6.0, authority="pra", tax_type="PROVINCIAL_SERVICE_TAX")
+        Rule = self.env["pharma.tax.rule"]
+        got = Rule.resolve_class("DEMO_PAYOUT", date(2026, 6, 1), 1000, "PROVINCIAL_SERVICE_TAX", "pra")
+        self.assertEqual((got["rule"], got["amount"]), (punjab, 60.0))
+        self.assertEqual(Rule.resolve_class("DEMO_PAYOUT", date(2026, 6, 1), 1000, "PROVINCIAL_SERVICE_TAX",
+                                            "srb")["rule"], sindh)

@@ -101,11 +101,15 @@ class PharmaDemoSeed(models.AbstractModel):
     def _rule(self, users, name, ttype, tclass, rate, dfrom, dto=None, state="approved", creator=None,
               legal="DEMO-LEGAL-REF", evid="DEMO-EVID-1"):
         Rule = self.env["pharma.tax.rule"]
+        # a provincial rule needs a provincial authority; the demo one is given Sindh (fictional rate either way)
+        authority = "srb" if ttype.startswith("PROVINCIAL_") else "fbr"
         r = Rule.search([("name", "=", name)], limit=1)
         if r:
+            if r.authority != authority and r.state == "draft":
+                r.authority = authority
             return r
         vals = {"name": name, "tax_type": ttype, "tax_class": tclass, "rate": rate, "date_from": dfrom,
-                "date_to": dto, "legal_ref": legal, "evidence_ref": evid, "is_demo": True}
+                "date_to": dto, "legal_ref": legal, "evidence_ref": evid, "is_demo": True, "authority": authority}
         if state == "draft":
             return Rule.with_user(creator or users["maker"]).create(vals)
         r = Rule.with_context(pharma_internal=True).create(dict(
