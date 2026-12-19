@@ -62,3 +62,27 @@ class TestCommandCentre(TransactionCase):
         self.assertIn("channel_issues", self._keys(self.ops))    # Sales
         self.assertNotIn("channel_issues", self._keys(self.logi))  # Logistics
         self.assertIn("channel_issues", self._keys(self.boss))   # Management sees every department
+
+    def test_launchpad_shows_each_department_its_own_tiles(self):
+        Pad = self.env["pharma.launchpad"]
+        sales = Pad.with_user(self.ops).get_data()
+        keys = {step["key"] for step in sales["steps"]}
+        self.assertIn("sell", keys)
+        self.assertNotIn("quality", keys)          # Sales cannot read batch records
+        boss = Pad.with_user(self.boss).get_data()
+        self.assertTrue({"quality", "sell"} <= {step["key"] for step in boss["steps"]})
+        for step in boss["steps"]:
+            for tile in step["tiles"]:
+                self.assertEqual(tile["action"]["type"], "ir.actions.act_window")
+                self.assertIsInstance(tile["value"], int)
+
+    def test_launchpad_attention_lines_open_their_records(self):
+        channel = self.env["pharma.channel"].create({"name": "CC Pad", "code": "CCP", "channel_type": "store"})
+        partner = self.env["res.partner"].create({"name": "CC Pad Buyer"})
+        channel.ingest_order("CCP-1", partner, [{"external_sku": "NOPE", "qty": 1, "price_unit": 1.0}])
+        data = self.env["pharma.launchpad"].with_user(self.ops).get_data()
+        line = next(l for l in data["attention"] if l["key"] == "channel_issues")
+        self.assertEqual(line["action"]["res_model"], "pharma.channel.issue")
+        self.assertGreaterEqual(line["count"], 1)
+        tile = next(t for s in data["steps"] if s["key"] == "sell" for t in s["tiles"] if t["key"] == "issues")
+        self.assertEqual((tile["value"], tile["tone"]), (line["count"], "danger"))

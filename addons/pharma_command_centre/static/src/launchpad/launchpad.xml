@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="pharma_command_centre.Launchpad">
+        <div class="o_pharma_launchpad o_action">
+            <div class="o_pl_shell" t-if="state.data">
+                <header class="o_pl_header">
+                    <div>
+                        <div class="o_pl_company" t-esc="state.data.company"/>
+                        <h1 class="o_pl_title">Good day, <t t-esc="state.data.user"/></h1>
+                    </div>
+                    <div class="o_pl_facts">
+                        <div class="o_pl_fact">
+                            <span class="o_pl_fact_label">Needs a decision</span>
+                            <span class="o_pl_fact_value" t-esc="totalWaiting"/>
+                        </div>
+                        <div class="o_pl_fact">
+                            <span class="o_pl_fact_label">Books locked up to</span>
+                            <span class="o_pl_fact_value o_pl_fact_small" t-esc="state.data.locked_to or 'Not locked'"/>
+                        </div>
+                        <button class="btn btn-light o_pl_refresh" t-on-click="() => this.load()">Refresh</button>
+                    </div>
+                </header>
+
+                <nav class="o_pl_chain" aria-label="Business chain">
+                    <button t-foreach="state.data.steps" t-as="step" t-key="step.key" class="o_pl_step"
+                            t-att-class="{ o_pl_step_on: state.step === step.key, o_pl_step_alert: step.waiting }"
+                            t-on-click="() => this.pick(step.key)">
+                        <span class="o_pl_step_no" t-esc="step_index + 1"/>
+                        <span class="o_pl_step_name" t-esc="step.title"/>
+                        <span class="o_pl_step_badge" t-if="step.waiting" t-esc="step.waiting"/>
+                    </button>
+                </nav>
+
+                <div class="o_pl_body">
+                    <main class="o_pl_main">
+                        <section t-foreach="steps" t-as="step" t-key="step.key" class="o_pl_section">
+                            <h2 class="o_pl_section_title" t-esc="step.title"/>
+                            <div class="o_pl_tiles">
+                                <button t-foreach="step.tiles" t-as="tile" t-key="tile.key" class="o_pl_tile"
+                                        t-att-class="'o_pl_tone_' + tile.tone" t-on-click="() => this.open(tile.action)">
+                                    <span class="o_pl_tile_title" t-esc="tile.title"/>
+                                    <span class="o_pl_tile_hint" t-esc="tile.hint"/>
+                                    <span class="o_pl_tile_value" t-esc="tile.value"/>
+                                </button>
+                            </div>
+                        </section>
+                        <div class="o_pl_empty" t-if="!state.data.steps.length">
+                            Nothing is assigned to your department yet. Ask an administrator to add you to one.
+                        </div>
+                    </main>
+                    <aside class="o_pl_side">
+                        <h2 class="o_pl_section_title">Needs a decision</h2>
+                        <div class="o_pl_empty" t-if="!state.data.attention.length">Nothing is waiting on you.</div>
+                        <button t-foreach="state.data.attention" t-as="line" t-key="line.key" class="o_pl_line"
+                                t-att-class="'o_pl_sev_' + line.severity" t-on-click="() => this.open(line.action)">
+                            <span class="o_pl_line_count" t-esc="line.count"/>
+                            <span class="o_pl_line_text">
+                                <span class="o_pl_line_label" t-esc="line.label"/>
+                                <span class="o_pl_line_dept" t-esc="line.department"/>
+                            </span>
+                        </button>
+                    </aside>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>
