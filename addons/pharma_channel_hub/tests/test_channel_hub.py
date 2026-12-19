@@ -1,3 +1,5 @@
+from psycopg2 import IntegrityError
+
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
@@ -69,9 +71,9 @@ class TestChannelHub(TransactionCase):
 
     @mute_logger("odoo.sql_db")
     def test_listing_constraints(self):
-        with self.assertRaises(Exception), self.cr.savepoint():
+        with self.assertRaises(IntegrityError), self.cr.savepoint():
             self.env["pharma.channel.listing"].create({"channel_id": self.channel.id, "external_sku": "S-1", "product_id": self.p2.id})
-        with self.assertRaises(Exception), self.cr.savepoint():
+        with self.assertRaises(IntegrityError), self.cr.savepoint():
             self.env["pharma.channel.listing"].create({"channel_id": self.channel.id, "external_sku": "S-9", "product_id": self.p1.id})
 
     def _settlement(self, **kw):

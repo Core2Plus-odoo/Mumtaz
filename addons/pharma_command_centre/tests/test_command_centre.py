@@ -62,4 +62,3 @@ class TestCommandCentre(TransactionCase):
         self.assertIn("channel_issues", self._keys(self.ops))    # Sales
         self.assertNotIn("channel_issues", self._keys(self.logi))  # Logistics
         self.assertIn("channel_issues", self._keys(self.boss))   # Management sees every department
-

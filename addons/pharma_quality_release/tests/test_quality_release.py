@@ -1,4 +1,6 @@
-from odoo.exceptions import UserError, ValidationError
+from psycopg2 import IntegrityError
+
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 from odoo.tools import mute_logger
@@ -94,13 +96,13 @@ class TestQualityRelease(TransactionCase):
     def test_plain_user_is_read_only(self):
         batch = self._batch()
         self.assertTrue(batch.with_user(self.plain).read(["name"]))
-        with self.assertRaises(Exception):
+        with self.assertRaises(AccessError):
             batch.with_user(self.plain).write({"quantity": 99})
 
     @mute_logger("odoo.sql_db")
     def test_one_batch_per_lot(self):
         batch = self._batch()
-        with self.assertRaises(Exception), self.cr.savepoint():
+        with self.assertRaises(IntegrityError), self.cr.savepoint():
             self.env["pharma.qc.batch"].create({"product_id": self.product.id, "lot_id": batch.lot_id.id})
 
     def test_lot_must_match_product(self):

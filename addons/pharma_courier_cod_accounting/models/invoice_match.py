@@ -92,8 +92,8 @@ class PharmaCourierShipmentInvoiceMatch(models.Model):
             credit = s._collection_credit_line()
             partner = credit.partner_id.commercial_partner_id
             debits = invoices.line_ids.filtered(
-                lambda l: l.account_id == credit.account_id and not l.reconciled and l.debit > 0
-                and l.partner_id.commercial_partner_id == partner)
+                lambda l, credit=credit, partner=partner: l.account_id == credit.account_id and not l.reconciled
+                and l.debit > 0 and l.partner_id.commercial_partner_id == partner)
             if credit.reconciled or not debits:
                 continue
             # sudo: reconciliation needs Accounting rights. The user stays the real one, so the audit trail names
