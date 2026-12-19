@@ -19,22 +19,25 @@ Action (original): confirm whether these live only on the VPS (`/opt/mumtaz`, `m
 
 ## 1. Process coverage (end to end)
 
+Updated 2026-12-19. "On staging" means deployed to `pharma.mumtaz.digital` after the server test run, rehearsal and upgrade. Nothing is Accepted: UAT C1 to C17 has not been run.
+
 | Stage | State | Gap |
 | --- | --- | --- |
-| Procure to pay | Evidenced locally | PHA-P2P-001: PO, partial receipt, bill, payment pass in `pharma_e2e_tests`; AP subledger vs control account not yet checked |
-| Quality and batch release | Missing from repo | See section 0 |
-| Manufacturing / BOM / batch costing | Not in any branch | No module, no spec. Needs a decision: native `mrp` or not |
-| Inventory: lots, expiry, recall | Built (local tests) | `pharma_lot_control`: FEFO default, expired-lot hard block, recall trace. Not on the VPS |
-| Order intake (multi-channel) | Missing from repo | See section 0 |
-| Order to delivery to invoice | Evidenced locally | PHA-REQ-L2C-003: a posted COD collection entry is matched to the parcel's customer invoices (8 tests, 2026-12-19); the link is per invoice, not per invoice line; return refund built and tested locally 2026-12-19 (PHA-RET-001) |
-| COD collection, remittance, settlement, reversal | Built, local tests only | Flow layer and reversal not run on the VPS (OPS-001..003) |
-| Returns | Not started | PHA-RET-001: refund entry and tax-event reversal |
-| Freight validation | Not started | PHA-FRT-001: needs rate-card structure |
-| Tax (PK withholding, sales tax) | Built | No SKU linked to a rule on live data; classification template is blank (PENDING_EVIDENCE) |
-| Bank import and matching | Not started | PHA-FIN-002 |
-| Period lock, chart of accounts | Blocked on decisions | PHA-FIN-001 needs D-006, D-011 |
-| Distribution partner stock | Built, tests only | Never run on a real stock location; M&P contract terms unconfirmed |
-| Reporting and BI | Not started | BI-001: metric dictionary, drillable role dashboards |
+| Procure to pay | On staging | PO, partial receipt, bill and payment pass in `pharma_e2e_tests`; AP subledger vs control account not checked; no automatic withholding on vendor bills |
+| Quality and batch release | On staging | `pharma_quality_release`; returns go to Returns Quarantine. A second company has no Returns Quarantine location |
+| Manufacturing / BOM | On staging | `pharma_manufacturing` on native `mrp`: blocked with unreleased or expired material lots. Batch costing and the valuation method are not decided |
+| Inventory: lots, expiry, recall | On staging | `pharma_lot_control`: FEFO default, expired-lot block, recall trace |
+| Order intake (multi-channel) | On staging | `pharma_channel_hub`; orders arrive by method call only. No marketplace or store connector, no statement file import |
+| Order to delivery to invoice | On staging | Collection entry matched to the parcel's invoices per invoice, not per invoice line |
+| COD collection, remittance, settlement | On staging | Courier return and statement file formats not confirmed with the couriers |
+| Marketplace settlement | On staging | Statement lines, entry, bank match, apply to invoices, entry reversal with a reason |
+| Returns | On staging | Cash refund by credit note; tax events reversed on posting; a parcel returned after collection can be booked |
+| Freight validation | Not started | PHA-FRT-001: needs the courier rate cards |
+| Tax (PK sales tax, withholding) | On staging | Rules carry authority and taxpayer status; withholding register. No SKU linked to a real rule; no rate is coded. FBR digital invoicing not built (needs a licensed integrator) |
+| Bank matching | Partly | Remittances and settlements match to a bank line. Bank feed or file import not decided |
+| Period lock, chart of accounts | On staging | `pharma_period_close`. `pharma_pk_chart` is built but not installed on staging, which keeps a USD generic chart |
+| Distribution partner stock | Built, tests only | Never run on a real stock location; partner contract terms unconfirmed |
+| Reporting and BI | Partly | Launchpad, order settlement board, channel performance, order journey bar. No metric dictionary, no charts |
 
 ## 2. Security and control gaps (P1)
 

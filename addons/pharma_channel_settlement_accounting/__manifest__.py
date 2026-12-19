@@ -5,7 +5,7 @@
     "description": "Accounts are configured per sales channel; nothing is assumed. The entry is created as a draft "
                    "by a Finance Controller and posted by an accountant. Commission, fees and tax withheld are "
                    "booked as printed on the statement. Applying uses Odoo's own reconciliation.",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "category": "Pharma",
     "author": "C2P Consultants",
     "license": "LGPL-3",

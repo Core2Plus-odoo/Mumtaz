@@ -52,6 +52,7 @@ class PharmaStoryDemoSeed(models.AbstractModel):
             ("marketplace", lambda: s._seed_marketplace(finance, product)),
             ("direct sales", lambda: s._seed_direct(product)),
             ("supply and quality", lambda: s._seed_supply_and_quality()),
+            ("shipping", lambda: s._seed_shipping(product)),
         ]
         # The month-end lock is company-wide. Under the test runner it would change the ground other suites stand
         # on, so there it is exercised by this module's own test instead.
@@ -237,6 +238,35 @@ class PharmaStoryDemoSeed(models.AbstractModel):
             self.env["account.payment.register"].with_context(
                 active_model="account.move", active_ids=invoices.ids).create(
                 {"payment_date": self._day(15)}).action_create_payments()
+
+    def _seed_shipping(self, product):
+        """Goods leave the warehouse for every order the story says was delivered or already paid. Orders still in
+        transit with no parcel, or not invoiced, keep their delivery waiting."""
+        env = self.env
+        warehouse = env["stock.warehouse"].search([("company_id", "=", env.company.id)], limit=1)
+        if not warehouse:
+            return
+        parcels = env["pharma.courier.shipment"].search([
+            ("is_demo", "=", True), ("sale_order_id", "!=", False), ("state", "in", ("delivered", "returned"))])
+        paid = env["sale.order"].search([("client_order_ref", "in", (
+            "DEMO-MKT-2001", "DEMO-MKT-2002", "DEMO-MKT-2003", "DEMO-MKT-2004", "DEMO-B2B-3001", "DEMO-B2B-3002"))])
+        pickings = (parcels.sale_order_id | paid).picking_ids.filtered(
+            lambda p: p.state not in ("done", "cancel") and p.picking_type_code == "outgoing")
+        if not pickings:
+            return
+        needed = sum(pickings.move_ids.filtered(lambda m: m.product_id == product).mapped("product_uom_qty"))
+        available = env["stock.quant"]._get_available_quantity(product, warehouse.lot_stock_id)
+        if needed > available:
+            # opening stock for the demo SKU, as a counted quantity; no purchase is invented for it
+            env["stock.quant"]._update_available_quantity(product, warehouse.lot_stock_id, needed - available)
+        for picking in pickings:
+            try:
+                with env.cr.savepoint():
+                    picking.action_assign()
+                    picking.move_ids.picked = True
+                    picking.with_context(**SKIP).button_validate()
+            except Exception as exc:  # noqa: BLE001
+                _logger.warning("pharma_story_demo: %s not shipped (%s)", picking.name, exc)
 
     def _quality_users(self):
         Users = self.env["res.users"].with_context(no_reset_password=True)

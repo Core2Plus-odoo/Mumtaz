@@ -98,6 +98,39 @@ class TestSettlementAccounting(TransactionCase):
         self.assertEqual(st.apply_state, "open")
         self.assertAlmostEqual(inv1.amount_residual, 1000.0)
 
+    def test_a_wrong_entry_is_reversed_with_a_reason_and_can_be_recreated(self):
+        _o1, inv1 = self._order("CS-O1", self.buyer_a, 1000.0)
+        self._order("CS-O2", self.buyer_b, 500.0)
+        st = self._statement()
+        st.action_create_entry()
+        draft = st.move_id.sudo()
+        with self.assertRaises(UserError):
+            st.action_reverse_entry()                  # no reason given
+        st.entry_reversal_reason = "wrong statement period"
+        with self.assertRaises(UserError):
+            st.with_user(self.sales).action_reverse_entry()   # not Finance
+        st.action_reverse_entry()                      # a draft is simply deleted
+        self.assertFalse(draft.exists())
+        self.assertEqual(st.apply_state, "no_entry")
+        st.action_create_entry()
+        posted = st.move_id.sudo()
+        posted.action_post()
+        st.action_apply_to_invoices()
+        st.entry_reversal_reason = "commission misread"
+        with self.assertRaises(UserError):
+            st.action_reverse_entry()                  # still applied to invoices
+        st.action_unapply_from_invoices()
+        st.action_reverse_entry()
+        self.assertEqual(posted.reversal_move_ids.state, "posted")
+        self.assertEqual(posted.state, "posted")       # the original is never edited
+        self.assertEqual(st.sudo().reversed_move_ids, posted)
+        self.assertFalse(st.entry_reversal_reason)
+        self.assertAlmostEqual(inv1.amount_residual, 1000.0)
+        self.assertAlmostEqual(sum(self.env["account.move.line"].sudo().search(
+            [("account_id.code", "=", "CHS01"), ("parent_state", "=", "posted")]).mapped("balance")), 0.0)
+        st.action_create_entry()                       # a corrected entry can now be created
+        self.assertEqual(st.apply_state, "draft")
+
     def test_an_explained_shortfall_goes_to_the_difference_account(self):
         self._order("CS-O1", self.buyer_a, 1000.0)
         self._order("CS-O2", self.buyer_b, 500.0)
