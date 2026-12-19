@@ -90,18 +90,20 @@ class TestEndToEnd(TransactionCase):
         self.assertEqual(delivery.move_line_ids.lot_id, lot)
 
         # 4. Quality gate: the Command Centre shows the batch, and delivery is refused until QA releases it
-        env["pharma.attention"].action_open_dashboard()
-        items = {a.key for a in env["pharma.attention"].search([("create_uid", "=", env.uid)])}
-        self.assertIn("qc_awaiting", items)
+        def waiting():
+            env["pharma.attention"].action_open_dashboard()
+            line = env["pharma.attention"].search([("create_uid", "=", env.uid), ("key", "=", "qc_awaiting")])
+            return sum(line.mapped("count"))
+        before_release = waiting()
+        self.assertGreaterEqual(before_release, 1)
         with self.assertRaises(UserError):
             delivery.with_context(**SKIP).button_validate()
         env["pharma.qc.test.line"].create({"batch_id": batch.id, "name": "Assay", "result": "pass"})
         batch.with_user(self.analyst).action_start_testing()
         batch.with_user(self.approver).action_release()
         self.assertEqual(batch.state, "released")
-        env["pharma.attention"].action_open_dashboard()
-        items = {a.key for a in env["pharma.attention"].search([("create_uid", "=", env.uid)])}
-        self.assertNotIn("qc_awaiting", items)
+        # other batches may be waiting (demo data): this one must have left the count
+        self.assertEqual(waiting(), before_release - 1)
 
         # 5. Deliver, then invoice what was sold
         delivery.with_context(**SKIP).button_validate()

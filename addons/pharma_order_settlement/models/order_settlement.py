@@ -90,9 +90,14 @@ class PharmaOrderSettlement(models.Model):
                        COALESCE(ship.outstanding, 0) AS cod_outstanding,
                        COALESCE(chan.settled, 0) AS channel_settled,
                        COALESCE(chan.pending, 0) AS channel_pending,
-                       (chan.order_id IS NOT NULL AND chan.settled IS NOT NULL) AS channel_paid
+                       (chan.order_id IS NOT NULL AND chan.settled IS NOT NULL) AS channel_paid,
+                       -- paid by statement: a marketplace or hosted store, or any order a statement already lists.
+                       -- An own website or a distributor is paid by the customer directly.
+                       (chan.order_id IS NOT NULL OR COALESCE(pc.channel_type, '') IN
+                            ('store', 'marketplace_dropship', 'marketplace_express')) AS by_statement
                   FROM sale_order so
                   JOIN res_company co ON co.id = so.company_id
+                  LEFT JOIN pharma_channel pc ON pc.id = so.channel_id
                   LEFT JOIN inv ON inv.order_id = so.id
                   LEFT JOIN ship ON ship.order_id = so.id
                   LEFT JOIN chan ON chan.order_id = so.id
@@ -102,7 +107,7 @@ class PharmaOrderSettlement(models.Model):
                    GREATEST((CURRENT_DATE - b.date_order::date), 0) AS days_open,
                    b.amount_order, b.amount_invoiced, b.amount_residual, b.parcel_count,
                    b.cod_collected, b.cod_net_received, b.cod_outstanding, b.channel_settled, b.channel_pending,
-                   CASE WHEN b.any_cod THEN 'cod' WHEN b.channel_id IS NOT NULL THEN 'channel' ELSE 'direct' END AS route,
+                   CASE WHEN b.any_cod THEN 'cod' WHEN b.by_statement THEN 'channel' ELSE 'direct' END AS route,
                    CASE WHEN b.parcel_count = 0 THEN 'none' WHEN b.any_returned THEN 'returned'
                         WHEN b.all_delivered THEN 'delivered' ELSE 'in_transit' END AS logistics_state,
                    CASE
@@ -113,8 +118,8 @@ class PharmaOrderSettlement(models.Model):
                      WHEN b.any_cod AND b.cod_outstanding > 0.005 THEN 'with_courier'
                      WHEN b.any_cod AND b.cod_collected > 0.005 THEN 'to_apply'
                      WHEN b.any_cod THEN 'with_courier'
-                     WHEN b.channel_id IS NOT NULL AND b.channel_paid THEN 'to_apply'
-                     WHEN b.channel_id IS NOT NULL THEN 'awaiting_channel'
+                     WHEN b.by_statement AND b.channel_paid THEN 'to_apply'
+                     WHEN b.by_statement THEN 'awaiting_channel'
                      ELSE 'awaiting_payment'
                    END AS stage
               FROM base b

@@ -34,7 +34,14 @@
                 <div class="o_pl_body">
                     <main class="o_pl_main">
                         <section t-foreach="steps" t-as="step" t-key="step.key" class="o_pl_section">
-                            <h2 class="o_pl_section_title" t-esc="step.title"/>
+                            <div class="o_pl_section_head">
+                                <h2 class="o_pl_section_title" t-esc="step.title"/>
+                                <div class="o_pl_screens" t-if="step.screens.length">
+                                    <button t-foreach="step.screens" t-as="screen" t-key="screen.action"
+                                            class="o_pl_screen" t-on-click="() => this.openScreen(screen.action)"
+                                            t-esc="screen.label"/>
+                                </div>
+                            </div>
                             <div class="o_pl_tiles">
                                 <button t-foreach="step.tiles" t-as="tile" t-key="tile.key" class="o_pl_tile"
                                         t-att-class="'o_pl_tone_' + tile.tone" t-on-click="() => this.open(tile.action)">
@@ -63,5 +70,11 @@
                 </div>
             </div>
         </div>
+    </t>
+
+    <t t-name="pharma_command_centre.HomeButton">
+        <button t-if="state.show" class="o_pl_home btn" title="Launchpad" aria-label="Launchpad" t-on-click="home">
+            <i class="fa fa-th-large"/>
+        </button>
     </t>
 </templates>
