@@ -82,7 +82,7 @@ Distribution partner contract (buy-sell, consignment, agency); marketplace commi
 
 ## 5. Evidence
 
-`pharma_e2e_tests` runs the whole chain as one test on a throwaway database: purchase order, partial receipt into quarantine, vendor bill and payment, channel order, tax gate, quality gate, delivery, invoice, recall trace and Command Centre. Result 2026-12-19, local Odoo 19: full pharma suite `0 failed, 0 error(s) of 327`. Not run on the VPS.
+`pharma_e2e_tests` runs the whole chain as one test on a throwaway database: purchase order, partial receipt into quarantine, vendor bill and payment, channel order, tax gate, quality gate, delivery, invoice, recall trace and Command Centre. Result 2026-12-19, local Odoo 19: full pharma suite `0 failed, 0 error(s) of 337`. Not run on the VPS.
 
 ## 6. Added on 2026-12-19 (second round)
 

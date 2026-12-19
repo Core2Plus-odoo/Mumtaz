@@ -11,7 +11,21 @@ TAX_TYPES = [
     ("INCOME_TAX_236G", "Income tax s.236G"),
     ("INCOME_TAX_236H", "Income tax s.236H"),
     ("PROVINCIAL_SERVICE_TAX", "Provincial service tax"),
+    ("PROVINCIAL_SALES_TAX_WITHHOLDING", "Provincial sales tax: withholding"),
+    ("INCOME_TAX_OTHER", "Income tax: other withholding"),
 ]
+# Who levies and collects. Sales tax on goods and income tax are federal; sales tax on services belongs to the
+# province where the service is rendered (Islamabad Capital Territory is administered federally).
+AUTHORITIES = [
+    ("fbr", "FBR (federal)"),
+    ("srb", "SRB (Sindh)"),
+    ("pra", "PRA (Punjab)"),
+    ("kpra", "KPRA (Khyber Pakhtunkhwa)"),
+    ("bra", "BRA (Balochistan)"),
+    ("ict", "ICT (Islamabad, administered by FBR)"),
+]
+PROVINCIAL_TYPES = ("PROVINCIAL_SERVICE_TAX", "PROVINCIAL_SALES_TAX_WITHHOLDING")
+TAXPAYER_STATUS = [("any", "Any"), ("atl", "On the Active Taxpayers List"), ("non_atl", "Not on the list")]
 
 
 class PharmaTaxRule(models.Model):
@@ -24,6 +38,11 @@ class PharmaTaxRule(models.Model):
     tax_type = fields.Selection(TAX_TYPES, required=True)
     tax_class = fields.Char(string="Tax Class Key", required=True,
                             help="Matched against the product's approved tax class (set from the adviser opinion).")
+    authority = fields.Selection(AUTHORITIES, required=True, default="fbr", index=True,
+                                 help="The revenue authority whose law this rule applies.")
+    taxpayer_status = fields.Selection(
+        TAXPAYER_STATUS, string="Applies To", required=True, default="any",
+        help="Use two rules when the law sets a different rate for a person who is not on the Active Taxpayers List.")
     rate = fields.Float(string="Rate %", digits=(8, 4), required=True)
     date_from = fields.Date(string="Effective From", required=True)
     date_to = fields.Date(string="Effective To")
@@ -49,6 +68,15 @@ class PharmaTaxRule(models.Model):
         for r in self:
             if r.date_to and r.date_to < r.date_from:
                 raise ValidationError("Effective To cannot be before Effective From.")
+
+    @api.constrains("tax_type", "authority")
+    def _check_authority(self):
+        for r in self:
+            provincial = r.tax_type in PROVINCIAL_TYPES
+            if provincial and r.authority == "fbr":
+                raise ValidationError("A provincial tax rule needs its provincial authority (SRB, PRA, KPRA, BRA or ICT).")
+            if not provincial and r.authority not in ("fbr", "ict"):
+                raise ValidationError("Income tax and sales tax on goods are federal: the authority must be FBR.")
 
     @api.constrains("account_tax_id", "tax_type", "rate")
     def _check_account_tax(self):
@@ -103,18 +131,28 @@ class PharmaTaxRule(models.Model):
         return self.env["ir.config_parameter"].sudo().get_param("pharma.mode", "production")
 
     @api.model
-    def resolve(self, product, on, base, tax_type="SALES_TAX_OUTPUT"):
+    def resolve(self, product, on, base, tax_type="SALES_TAX_OUTPUT", authority=None, taxpayer_status=None):
         """Return dict(resolution, rule, reason, amount). Never assumes a rate."""
         tmpl = product.product_tmpl_id if product._name == "product.product" else product
         if tmpl.pharma_tax_status != "approved" or not tmpl.pharma_tax_class:
             return {"resolution": "blocked", "rule": self.browse(), "amount": None,
                     "reason": f"{tmpl.display_name}: no approved tax classification (pending adviser evidence)"}
-        cands = self.sudo().search([
-            ("tax_type", "=", tax_type), ("tax_class", "=", tmpl.pharma_tax_class),
-            ("date_from", "<=", on), "|", ("date_to", "=", False), ("date_to", ">=", on)])
+        return self.resolve_class(tmpl.pharma_tax_class, on, base, tax_type, authority, taxpayer_status)
+
+    @api.model
+    def resolve_class(self, tax_class, on, base, tax_type, authority=None, taxpayer_status=None):
+        """Resolve by a tax class key directly, for taxes that do not hang on a product (withholding on a payout,
+        on a payment for services). Same discipline: one approved, evidenced, effective rule or nothing."""
+        domain = [("tax_type", "=", tax_type), ("tax_class", "=", tax_class),
+                  ("date_from", "<=", on), "|", ("date_to", "=", False), ("date_to", ">=", on)]
+        if authority:
+            domain.append(("authority", "=", authority))
+        if taxpayer_status:
+            domain.append(("taxpayer_status", "in", ("any", taxpayer_status)))
+        cands = self.sudo().search(domain)
         if not cands:
             return {"resolution": "blocked", "rule": self.browse(), "amount": None,
-                    "reason": f"No rule for {tax_type} class={tmpl.pharma_tax_class} on {on}"}
+                    "reason": f"No rule for {tax_type} class={tax_class} on {on}"}
         usable, notes = self.browse(), []
         for r in cands:
             if r.state != "approved":
@@ -128,6 +166,9 @@ class PharmaTaxRule(models.Model):
         if not usable:
             return {"resolution": "needs_approval", "rule": self.browse(), "amount": None,
                     "reason": "; ".join(notes)}
+        if taxpayer_status and len(usable) > 1:
+            # a rule written for this status wins over the catch-all
+            usable = usable.filtered(lambda r: r.taxpayer_status == taxpayer_status) or usable
         if len(usable) > 1:
             return {"resolution": "blocked", "rule": self.browse(), "amount": None,
                     "reason": "ambiguous: multiple approved rules overlap: " + ", ".join(usable.mapped("name"))}

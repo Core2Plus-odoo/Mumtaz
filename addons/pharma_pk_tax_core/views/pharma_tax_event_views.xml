@@ -6,7 +6,7 @@
         <field name="arch" type="xml">
             <list string="Tax Events" create="0" edit="0" delete="0" decoration-muted="kind == 'reversal'">
                 <field name="order_ref"/><field name="channel"/><field name="settlement_ref"/>
-                <field name="tax_type"/><field name="kind"/>
+                <field name="tax_type"/><field name="authority" optional="show"/><field name="kind"/>
                 <field name="currency_id" column_invisible="True"/>
                 <field name="base" sum="Base"/><field name="amount" sum="Tax"/>
                 <field name="rule_code"/><field name="is_demo" string="DEMO"/>

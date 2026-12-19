@@ -28,6 +28,12 @@ ATTENTION_SOURCES = [
     ("awaiting_channel", "Finance", "Orders waiting for a channel payout", "medium", "pharma.order.settlement",
      [("stage", "=", "awaiting_channel")],
      ("pharma_core.group_pharma_finance",)),
+    ("wht_no_evidence", "Tax", "Tax withheld from us without a certificate", "medium", "pharma.wht.entry",
+     [("direction", "=", "suffered"), ("state", "=", "open")],
+     ("pharma_core.group_pharma_dept_tax", "pharma_core.group_pharma_finance")),
+    ("wht_to_deposit", "Tax", "Tax we withheld without a deposit receipt", "high", "pharma.wht.entry",
+     [("direction", "=", "deducted"), ("state", "=", "open")],
+     ("pharma_core.group_pharma_dept_tax", "pharma_core.group_pharma_finance")),
 ]
 SEVERITY = [("high", "Act today"), ("medium", "This week")]
 

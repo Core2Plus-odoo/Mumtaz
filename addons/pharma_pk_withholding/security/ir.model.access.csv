@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_pharma_wht_entry_tax,pharma.wht.entry tax,model_pharma_wht_entry,pharma_core.group_pharma_dept_tax,1,1,1,1
+access_pharma_wht_entry_finance,pharma.wht.entry finance,model_pharma_wht_entry,pharma_core.group_pharma_finance,1,1,1,1
+access_pharma_wht_entry_mgmt,pharma.wht.entry management,model_pharma_wht_entry,pharma_core.group_pharma_dept_management,1,0,0,0
