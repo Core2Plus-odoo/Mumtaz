@@ -15,8 +15,12 @@ class PharmaCourierShipmentReturnRefund(models.Model):
     Payment. When the credit note is posted, the order's tax events are reversed by new events, never edited."""
     _inherit = "pharma.courier.shipment"
 
-    refund_move_ids = fields.Many2many("account.move", compute="_compute_return_refund", string="Credit Notes")
-    return_refund_state = fields.Selection(REFUND_STATES, compute="_compute_return_refund", string="Return Refund")
+    # compute_sudo: the state is read by Finance, who has no Accounting rights; the credit notes themselves are still
+    # only shown to accountants (see the view).
+    refund_move_ids = fields.Many2many("account.move", compute="_compute_return_refund", string="Credit Notes",
+                                       compute_sudo=True)
+    return_refund_state = fields.Selection(REFUND_STATES, compute="_compute_return_refund", string="Return Refund",
+                                           compute_sudo=True)
 
     def _needs_return_refund(self):
         self.ensure_one()

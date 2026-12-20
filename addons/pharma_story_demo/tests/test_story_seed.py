@@ -63,6 +63,8 @@ class TestStorySeed(TransactionCase):
         self.assertEqual(closes[0].state, "closed")
         self.assertEqual(env.company.fiscalyear_lock_date, closes[0].date_end)
         self.assertTrue(all(c.state == "open" for c in closes[1:]))
+        ends = closes.mapped("date_end")   # one record per month, none skipped
+        self.assertTrue(all((b - a).days in (28, 29, 30, 31) for a, b in zip(ends, ends[1:])))
 
     def test_delivered_orders_left_the_warehouse(self):
         order = self.env["sale.order"].search([("client_order_ref", "=", "DEMO-MKT-2001")], limit=1)

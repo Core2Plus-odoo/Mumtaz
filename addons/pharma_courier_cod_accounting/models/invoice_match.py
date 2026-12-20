@@ -16,17 +16,18 @@ class PharmaCourierShipmentInvoiceMatch(models.Model):
     parcel's own order, with Odoo's native reconciliation, so the invoice shows paid by the courier clearing."""
     _inherit = "pharma.courier.shipment"
 
-    invoice_ids = fields.Many2many("account.move", compute="_compute_invoice_match", string="Customer Invoices")
-    invoice_count = fields.Integer(compute="_compute_invoice_match")
-    match_currency_id = fields.Many2one("res.currency", compute="_compute_invoice_match")
-    invoice_residual = fields.Monetary(compute="_compute_invoice_match", currency_field="match_currency_id",
+    # compute_sudo: Finance reads the match status without Accounting rights; the invoices stay accountant-only in views
+    invoice_ids = fields.Many2many("account.move", compute="_compute_invoice_match", compute_sudo=True, string="Customer Invoices")
+    invoice_count = fields.Integer(compute="_compute_invoice_match", compute_sudo=True)
+    match_currency_id = fields.Many2one("res.currency", compute="_compute_invoice_match", compute_sudo=True)
+    invoice_residual = fields.Monetary(compute="_compute_invoice_match", compute_sudo=True, currency_field="match_currency_id",
                                        string="Invoice Still Open")
-    collection_matched_amount = fields.Monetary(compute="_compute_invoice_match", currency_field="match_currency_id",
+    collection_matched_amount = fields.Monetary(compute="_compute_invoice_match", compute_sudo=True, currency_field="match_currency_id",
                                                 string="Applied to Invoices")
-    collection_unapplied = fields.Monetary(compute="_compute_invoice_match", currency_field="match_currency_id",
+    collection_unapplied = fields.Monetary(compute="_compute_invoice_match", compute_sudo=True, currency_field="match_currency_id",
                                            string="Collected, Not Applied",
                                            help="Cash collected beyond what the invoices asked for stays as a customer credit.")
-    invoice_match_state = fields.Selection(MATCH_STATES, compute="_compute_invoice_match", string="Invoice Match")
+    invoice_match_state = fields.Selection(MATCH_STATES, compute="_compute_invoice_match", compute_sudo=True, string="Invoice Match")
 
     # ------------------------------------------------------------------ lookups
     def _customer_invoices(self):

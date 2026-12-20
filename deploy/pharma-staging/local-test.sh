@@ -13,7 +13,7 @@ set -euo pipefail
 MODE="${1:-}"; REV="${2:-}"
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 WORK="${WORK:-$HOME/pharma-local}"; ODOO="$WORK/odoo"; VENV="$WORK/venv"; PORT="${PORT:-8199}"
-MODS=base,account,sale_management,purchase,stock,mrp,website_sale,contacts,pharma_core,pharma_pk_tax_core,pharma_reconciliation_hub,pharma_partner_stock,pharma_demo_data,pharma_website_demo,pharma_courier_cod,pharma_courier_cod_accounting,pharma_courier_cod_demo,pharma_quality_release,pharma_channel_hub,pharma_lot_control,pharma_command_centre,pharma_auditor,pharma_manufacturing,pharma_period_close,pharma_order_settlement,pharma_channel_settlement_accounting,pharma_pk_withholding,pharma_story_demo,pharma_pk_chart,pharma_e2e_tests
+MODS=base,account,sale_management,purchase,stock,mrp,website_sale,contacts,pharma_core,pharma_pk_tax_core,pharma_reconciliation_hub,pharma_partner_stock,pharma_demo_data,pharma_website_demo,pharma_courier_cod,pharma_courier_cod_accounting,pharma_courier_cod_demo,pharma_quality_release,pharma_channel_hub,pharma_lot_control,pharma_command_centre,pharma_auditor,pharma_manufacturing,pharma_period_close,pharma_order_settlement,pharma_channel_settlement_accounting,pharma_pk_withholding,pharma_story_demo,pharma_workspace,pharma_pk_chart,pharma_e2e_tests
 say() { printf '\n==> %s\n' "$*"; }
 
 prepare() {

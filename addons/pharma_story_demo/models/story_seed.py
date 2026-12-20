@@ -355,8 +355,8 @@ class PharmaStoryDemoSeed(models.AbstractModel):
         ends = []
         while end < today:
             ends.append(end)
-            end = (end + timedelta(days=32)).replace(day=1) + timedelta(days=31)
-            end = end.replace(day=1) - timedelta(days=1)
+            next_start = end + timedelta(days=1)
+            end = (next_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
         for date_end in ends:
             if not Close.search_count([("date_end", "=", date_end), ("company_id", "=", env.company.id)]):
                 Close.create({"date_end": date_end})

@@ -7,7 +7,7 @@
                    "the withholding register, material lots in quarantine, under test, released and rejected, a "
                    "purchase order, a manufacturing order and the month-end close. Uses the real business methods "
                    "as the demo users. Idempotent.",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.1.1",
     "category": "Pharma",
     "author": "C2P Consultants",
     "license": "LGPL-3",
