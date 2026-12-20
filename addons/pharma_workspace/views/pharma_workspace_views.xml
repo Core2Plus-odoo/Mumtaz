@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_pharma_workspace" model="ir.actions.client">
+        <field name="name">My Work</field>
+        <field name="tag">pharma_workspace</field>
+    </record>
+
+    <!-- The Command Centre now opens on the user's own workspace; the chain overview stays one click away. -->
+    <record id="pharma_command_centre.menu_pharma_command_centre" model="ir.ui.menu">
+        <field name="action" ref="action_pharma_workspace"/>
+    </record>
+    <menuitem id="menu_pharma_workspace" name="My Work" parent="pharma_command_centre.menu_pharma_command_centre"
+              action="action_pharma_workspace" sequence="0"/>
+    <record id="pharma_command_centre.menu_pharma_launchpad" model="ir.ui.menu">
+        <field name="name">Overview</field>
+    </record>
+</odoo>

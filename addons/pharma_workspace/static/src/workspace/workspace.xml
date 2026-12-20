@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="pharma_workspace.Workspace">
+        <div class="o_action o_pw">
+            <t t-if="state.data">
+                <header class="o_pw_head">
+                    <div class="o_pw_head_title">
+                        <div class="o_pw_kicker" t-esc="state.data.company"/>
+                        <h1>My Work</h1>
+                    </div>
+                    <nav class="o_pw_tabs" aria-label="Departments">
+                        <button t-if="state.data.overview" class="o_pw_tab"
+                                t-att-class="{ o_pw_tab_on: state.role === 'overview' }" t-on-click="() => this.pickRole('overview')">
+                            <i class="fa fa-th-large"/>
+                            <span class="o_pw_tab_name">Overview</span>
+                        </button>
+                        <button t-foreach="state.data.roles" t-as="tab" t-key="tab.key" class="o_pw_tab"
+                                t-att-class="{ o_pw_tab_on: state.role === tab.key }" t-on-click="() => this.pickRole(tab.key)">
+                            <i t-att-class="'fa ' + tab.icon"/>
+                            <span class="o_pw_tab_name" t-esc="tab.title"/>
+                            <span class="o_pw_tab_count" t-att-class="{ o_pw_zero: !tab.count }" t-esc="tab.count"/>
+                        </button>
+                    </nav>
+                    <button class="btn btn-light o_pw_refresh" title="Refresh" aria-label="Refresh" t-on-click="() => this.refresh()">
+                        <i class="fa fa-refresh"/>
+                    </button>
+                </header>
+
+                <div class="o_pw_overview" t-if="state.role === 'overview'">
+                    <PharmaLaunchpad/>
+                </div>
+
+                <div class="o_pw_body" t-elif="currentRole">
+                    <aside class="o_pw_queues" aria-label="Work queues">
+                        <div class="o_pw_queues_title" t-esc="currentRole.title"/>
+                        <button t-foreach="currentRole.queues" t-as="q" t-key="q.key" class="o_pw_queue"
+                                t-att-class="{ o_pw_queue_on: state.queue === q.key }" t-on-click="() => this.pickQueue(q.key)">
+                            <span class="o_pw_queue_text">
+                                <span class="o_pw_queue_title" t-esc="q.title"/>
+                                <span class="o_pw_queue_hint" t-esc="q.hint"/>
+                            </span>
+                            <span class="o_pw_queue_count" t-att-class="'o_pw_tone_' + q.tone" t-esc="q.count"/>
+                        </button>
+                    </aside>
+
+                    <main class="o_pw_list" t-if="state.list">
+                        <div class="o_pw_list_head">
+                            <h2 t-esc="state.list.title"/>
+                            <span class="o_pw_list_hint" t-esc="state.list.hint"/>
+                        </div>
+                        <div class="o_pw_empty" t-if="!state.list.items.length">
+                            <i class="fa fa-check-circle"/> Nothing waiting here.
+                        </div>
+                        <table class="o_pw_table" t-else="">
+                            <thead>
+                                <tr><th t-foreach="state.list.columns" t-as="col" t-key="col_index" t-esc="col"/></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.list.items" t-as="item" t-key="item.id"
+                                    t-att-class="{ o_pw_row_on: state.selected and state.selected.id === item.id }"
+                                    t-on-click="() => this.select(item)">
+                                    <td t-foreach="item.cells" t-as="cell" t-key="cell_index" t-esc="cell"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </main>
+
+                    <section class="o_pw_detail" t-if="state.selected and state.list">
+                        <div class="o_pw_detail_head">
+                            <div class="o_pw_kicker" t-esc="state.list.title"/>
+                            <h3 t-esc="state.selected.name"/>
+                        </div>
+                        <dl class="o_pw_facts">
+                            <t t-foreach="state.selected.facts" t-as="fact" t-key="fact_index">
+                                <div class="o_pw_fact">
+                                    <dt t-esc="fact.label"/>
+                                    <dd t-esc="fact.value or '-'"/>
+                                </div>
+                            </t>
+                        </dl>
+                        <form class="o_pw_form" t-if="state.form" t-on-submit="submitForm">
+                            <div class="o_pw_form_title" t-esc="state.form.act.label"/>
+                            <label t-foreach="state.form.act.inputs" t-as="input" t-key="input.field" class="o_pw_input">
+                                <span t-esc="input.label"/>
+                                <textarea t-if="input.kind === 'text'" class="form-control" rows="3"
+                                          t-model="state.form.values[input.field]"/>
+                                <input t-elif="input.kind === 'date'" type="date" class="form-control"
+                                       t-model="state.form.values[input.field]"/>
+                                <input t-else="" type="text" class="form-control" t-model="state.form.values[input.field]"/>
+                            </label>
+                            <div class="o_pw_form_buttons">
+                                <button type="submit" class="btn btn-primary" t-att-disabled="state.busy" t-esc="state.form.act.label"/>
+                                <button type="button" class="btn btn-secondary" t-on-click="() => this.cancelForm()">Cancel</button>
+                            </div>
+                        </form>
+                        <div class="o_pw_actions" t-elif="state.list.actions.length">
+                            <button t-foreach="state.list.actions" t-as="act" t-key="act.method" class="btn"
+                                    t-att-class="act.style === 'primary' ? 'btn-primary' : act.style === 'danger' ? 'btn-outline-danger' : 'btn-secondary'"
+                                    t-att-disabled="state.busy" t-on-click="() => this.startAction(act)" t-esc="act.label"/>
+                        </div>
+                        <button class="btn btn-link o_pw_open" t-on-click="() => this.openRecord()">
+                            <i class="fa fa-external-link"/> Open full record
+                        </button>
+                    </section>
+                </div>
+
+                <div class="o_pw_empty o_pw_noroles" t-if="!state.data.roles.length and !state.data.overview">
+                    You are not in a department yet. Ask an administrator to add you to one.
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

@@ -37,6 +37,15 @@ class TestReturnRefund(AccountingCase):
         self.assertEqual(s.return_refund_state, "draft")
         self.assertAlmostEqual(inv.amount_residual, 1000.0)  # nothing is posted or paid by this step
 
+    def test_finance_can_read_the_refund_state_without_accounting_rights(self):
+        s, _inv = self._returned("RR6")
+        self.assertFalse(self.fin.has_group("account.group_account_invoice"))
+        self.assertEqual(s.with_user(self.fin).return_refund_state, "to_refund")
+        self.assertEqual(s.with_user(self.fin).invoice_match_state, "awaiting_entry")
+        s.with_user(self.fin).action_create_return_refund()
+        s.invalidate_recordset()
+        self.assertEqual(s.with_user(self.fin).return_refund_state, "draft")
+
     def test_guards(self):
         s, _inv = self._returned("RR2")
         with self.assertRaises(UserError):
