@@ -94,4 +94,12 @@
         <field name="number_next">1</field>
     </record>
 
+    <record id="seq_faizy_vendor_job" model="ir.sequence">
+        <field name="name">Faizy Vendor Job</field>
+        <field name="code">faizy.vendor.job</field>
+        <field name="prefix">FZJ-</field>
+        <field name="padding">5</field>
+        <field name="number_next">1</field>
+    </record>
+
 </odoo>

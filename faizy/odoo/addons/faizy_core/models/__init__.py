@@ -26,3 +26,4 @@ from . import faizy_profile
 from . import faizy_contact
 from . import faizy_payment
 from . import faizy_delivery
+from . import faizy_vendor_job

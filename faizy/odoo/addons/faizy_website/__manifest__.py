@@ -16,7 +16,7 @@ The customer-facing half of Faizy.
 The site's domain is configured on the Website record (Settings > Website), not
 hardcoded here — see faizy/docs/02-odoo-deployment.md.
 """,
-    "version": "19.0.1.45.0",
+    "version": "19.0.1.46.0",
     "category": "Website",
     "author": "C2P Consultants FZC LLC",
     "website": "https://faizy.pk",
@@ -26,6 +26,7 @@ hardcoded here — see faizy/docs/02-odoo-deployment.md.
         "security/ir.model.access.csv",
         "views/faizy_website_templates.xml",
         "views/faizy_portal_templates.xml",
+        "views/faizy_vendor_templates.xml",
         "data/website_menu_data.xml",
         "data/session_data.xml",
     ],

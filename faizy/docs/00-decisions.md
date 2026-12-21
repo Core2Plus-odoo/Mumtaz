@@ -2489,3 +2489,58 @@ Added 12 Dec, afternoon (still decision 76):
 - Release commit `d8bddfa` pushed to `faizy/release-app-2026-11-29`.
   NOT deployed: the server could not be reached from this session (the
   founder was on his phone). Production is still running 4586e48.
+
+## 77. Vendor portal at /vendor (21 Dec 2026) — BUILT AND TESTED, NOT DEPLOYED
+
+Founder decisions it implements (11 and 12 Dec): vendors sign in to a portal;
+they see delivery details only, never the customer's name or phone; the office
+approves every price; a new vendor is approved before getting a sign-in;
+vendors are paid weekly by the office; an installable portal, not a store app.
+Built under the founder's 12 Dec instruction to build the remaining items.
+
+Design:
+- New model `faizy.vendor.job`: one piece of an order offered to one vendor.
+  The portal shows this and nothing else. The office writes the brief; only
+  the brief, area, day and window are shown. The street address is shown only
+  when the office ticks the box on that job.
+- Portal users have no access right on the model. Every page goes through
+  the controller, which finds a job only inside the signed-in vendor's own
+  sent jobs and renders plain values (`_vendor_view`), never a record.
+- States: not sent, offered, price to approve, approved, evidence to check,
+  completed, declined, expired, cancelled. A changed price returns to
+  approval. Evidence stays on the job; nothing is written to the order's
+  customer-visible fields. `purchase_value` is not set automatically, so the
+  receipt gate on the order is untouched.
+- Offers close after 24 hours unanswered (hourly job) and the office gets a
+  to-do. Decline and "report a problem" do the same.
+- Sign-in: Operations only, only for an approved vendor, one per person
+  (a contact under the shop). No email is sent by the system: the person
+  sets a password with "Forgot password". Suspension is checked on every
+  request, so it ends access on the next tap.
+- Earnings page: the vendor's own completed jobs with price, commission,
+  payable and paid or not (read from the vendor bill when one exists).
+- Office: Network > Vendor Jobs, Network > Vendor Settlement (completed jobs
+  by vendor and week; a list to pay from, it posts nothing), and "Offer to a
+  Vendor" on the order.
+- Installable: /vendor/manifest.webmanifest, start page /vendor.
+
+Verified on a local test copy only (Odoo 19.0, fresh database):
+- 378 tests, 0 failed, 0 errors (7 modules); 25 new in
+  `test_vendor_portal.py`, covering VEN-01 to VEN-13 and VEN-17.
+- `validate_modules.py` and the six `check_*.py` tools: OK.
+- Pages looked at on a 360px screen through a real sign-in.
+- Test history: the first runs failed on test set-up only (a required city,
+  contact rights for the test Operations user, and how tracking is flushed
+  in a test). One code change came from testing: the sign-in action now also
+  allows the system account.
+
+Not done:
+- Alerts to the vendor's phone (push or WhatsApp). The vendor has to open
+  the portal to see a new offer.
+- VEN-08 (customer approval of a price where required): no rule decided.
+- VEN-14 (real low-end Android phone) and VEN-15, VEN-16 (posted settlement
+  and bank reconciliation): accounting decisions are still open.
+- Sign-in is by email and password, because phone sign-up is not built.
+- Urdu wording. The pages are in English.
+
+faizy_core 19.0.1.44.0, faizy_website 19.0.1.46.0.
