@@ -194,6 +194,13 @@
                         </group>
                         <group string="Vendor">
                             <field name="vendor_id"/>
+                            <button name="action_offer_vendor" type="object" string="Offer to a Vendor"
+                                    class="btn-link" colspan="2" groups="faizy_core.group_faizy_ops"
+                                    invisible="state in ('completed', 'cancelled')"/>
+                            <button name="action_view_vendor_jobs" type="object" class="btn-link" colspan="2"
+                                    invisible="vendor_job_count == 0">
+                                <field name="vendor_job_count"/> vendor job(s)
+                            </button>
                             <field name="vendor_commission" readonly="1"
                                    invisible="not vendor_id"/>
                             <field name="vendor_bill_id" readonly="1"

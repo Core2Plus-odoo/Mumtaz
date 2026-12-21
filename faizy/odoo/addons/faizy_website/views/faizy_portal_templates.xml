@@ -34,7 +34,7 @@
     <template id="faizy_app_head" name="Faizy — web app head"
               inherit_id="website.layout">
         <xpath expr="//head" position="inside">
-            <link rel="manifest" href="/faizy/manifest.webmanifest"/>
+            <link rel="manifest" t-att-href="fz_manifest or '/faizy/manifest.webmanifest'"/>
             <meta name="theme-color" content="#1e2842"/>
             <meta name="mobile-web-app-capable" content="yes"/>
             <meta name="apple-mobile-web-app-capable" content="yes"/>

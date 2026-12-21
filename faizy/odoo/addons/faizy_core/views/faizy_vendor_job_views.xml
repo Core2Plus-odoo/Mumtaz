@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vendor jobs (decision §77): what the office offers a vendor, and the
+         only thing the vendor portal ever shows. -->
+    <record id="view_faizy_vendor_job_list" model="ir.ui.view">
+        <field name="name">faizy.vendor.job.list</field>
+        <field name="model">faizy.vendor.job</field>
+        <field name="arch" type="xml">
+            <list decoration-warning="state in ('quoted', 'done')" decoration-danger="disputed"
+                  decoration-muted="state in ('declined', 'expired', 'cancelled')">
+                <field name="name"/>
+                <field name="vendor_id"/>
+                <field name="order_id"/>
+                <field name="needed_date"/>
+                <field name="needed_window" optional="show"/>
+                <field name="quoted_price" optional="show"/>
+                <field name="approved_price" sum="Approved"/>
+                <field name="commission" sum="Commission" optional="show"/>
+                <field name="net_payable" sum="Payable"/>
+                <field name="payment_status" optional="show"/>
+                <field name="verified_on" optional="hide"/>
+                <field name="disputed" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'verified'"
+                       decoration-info="state in ('offered', 'approved')"
+                       decoration-warning="state in ('quoted', 'done')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_faizy_vendor_job_form" model="ir.ui.view">
+        <field name="name">faizy.vendor.job.form</field>
+        <field name="model">faizy.vendor.job</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_send" type="object" string="Send to Vendor" class="btn-primary"
+                            invisible="state != 'draft'" groups="faizy_core.group_faizy_ops"/>
+                    <button name="action_approve_price" type="object" string="Approve Price" class="btn-primary"
+                            invisible="state != 'quoted'" groups="faizy_core.group_faizy_ops"/>
+                    <button name="action_reject_price" type="object" string="Ask for Another Price"
+                            invisible="state != 'quoted'" groups="faizy_core.group_faizy_ops"/>
+                    <button name="action_verify" type="object" string="Evidence Checked" class="btn-primary"
+                            invisible="state != 'done'" groups="faizy_core.group_faizy_ops"/>
+                    <button name="action_return" type="object" string="Send Back to Vendor"
+                            invisible="state != 'done'" groups="faizy_core.group_faizy_ops"/>
+                    <button name="action_cancel" type="object" string="Cancel Job"
+                            invisible="state not in ('draft', 'offered', 'quoted', 'approved', 'done')"
+                            groups="faizy_core.group_faizy_ops"/>
+                    <button name="action_close_dispute" type="object" string="Problem Resolved"
+                            invisible="not disputed" groups="faizy_core.group_faizy_ops"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,offered,quoted,approved,done,verified"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="not disputed">
+                        The vendor reported a problem: <field name="dispute_reason" readonly="1" nolabel="1"/>
+                    </div>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group string="Job">
+                            <field name="order_id" readonly="state != 'draft'"/>
+                            <field name="vendor_id" readonly="state != 'draft'"/>
+                            <field name="expires_at" readonly="state not in ('draft', 'offered')"/>
+                            <field name="disputed" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="What the vendor sees">
+                            <field name="area" readonly="state != 'draft'"/>
+                            <field name="needed_date" readonly="state != 'draft'"/>
+                            <field name="needed_window" readonly="state != 'draft'"/>
+                            <field name="share_address" readonly="state not in ('draft', 'offered', 'quoted', 'approved')"/>
+                            <field name="address" invisible="not share_address"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert" invisible="state != 'draft'">
+                        The vendor sees this text exactly as written. Leave out the customer's name,
+                        phone number and family details.
+                    </div>
+                    <field name="brief" readonly="state != 'draft'" placeholder="What to prepare, how much, any brand or size."/>
+                    <group>
+                        <group string="Vendor's answer">
+                            <field name="quoted_price"/>
+                            <field name="availability"/>
+                            <field name="vendor_note"/>
+                            <field name="quoted_by"/>
+                            <field name="quoted_on"/>
+                            <field name="decline_reason" invisible="state != 'declined'"/>
+                        </group>
+                        <group string="Approved">
+                            <field name="approved_price"/>
+                            <field name="commission_rate"/>
+                            <field name="commission"/>
+                            <field name="net_payable"/>
+                            <field name="approved_by"/>
+                            <field name="approved_on"/>
+                            <field name="payment_status"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Evidence">
+                            <field name="evidence_image" widget="image" options="{'size': [320, 320]}" readonly="1"/>
+                            <field name="evidence_note" readonly="1"/>
+                            <field name="done_by"/>
+                            <field name="done_on"/>
+                        </group>
+                        <group string="Office">
+                            <field name="return_reason" placeholder="Why it is going back to the vendor"/>
+                            <field name="cancel_reason" placeholder="Why the job is cancelled"/>
+                            <field name="verified_by"/>
+                            <field name="verified_on"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_faizy_vendor_job_search" model="ir.ui.view">
+        <field name="name">faizy.vendor.job.search</field>
+        <field name="model">faizy.vendor.job</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="vendor_id"/>
+                <field name="order_id"/>
+                <filter name="needs_office" string="Needs the office" domain="['|', ('state', 'in', ('quoted', 'done')), ('disputed', '=', True)]"/>
+                <filter name="open" string="Open" domain="[('state', 'in', ('draft', 'offered', 'quoted', 'approved', 'done'))]"/>
+                <filter name="to_settle" string="Completed" domain="[('state', '=', 'verified')]"/>
+                <filter name="problems" string="Problems" domain="[('disputed', '=', True)]"/>
+                <group>
+                    <filter name="by_vendor" string="Vendor" context="{'group_by': 'vendor_id'}"/>
+                    <filter name="by_week" string="Week completed" context="{'group_by': 'verified_on:week'}"/>
+                    <filter name="by_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_faizy_vendor_job" model="ir.actions.act_window">
+        <field name="name">Vendor Jobs</field>
+        <field name="res_model">faizy.vendor.job</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_needs_office': 1}</field>
+    </record>
+
+    <!-- Weekly settlement view: completed and checked jobs, by vendor and week.
+         A list to pay from. It posts nothing. -->
+    <record id="action_faizy_vendor_settlement" model="ir.actions.act_window">
+        <field name="name">Vendor Settlement</field>
+        <field name="res_model">faizy.vendor.job</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_to_settle': 1, 'search_default_by_vendor': 1, 'search_default_by_week': 1}</field>
+    </record>
+
+    <record id="view_faizy_vendor_form_portal" model="ir.ui.view">
+        <field name="name">res.partner.faizy.vendor.form.portal</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="faizy_core.view_faizy_vendor_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_faizy_vendor_suspend']" position="after">
+                <button name="action_faizy_vendor_portal_grant" type="object" string="Give Portal Sign-in"
+                        groups="faizy_core.group_faizy_ops"
+                        invisible="faizy_vendor_state != 'active'"
+                        confirm="Create a portal sign-in for this contact? They will see jobs offered to this vendor."/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
