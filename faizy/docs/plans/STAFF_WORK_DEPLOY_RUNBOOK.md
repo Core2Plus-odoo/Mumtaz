@@ -6,7 +6,7 @@ paste the output back before the next step. **Do not start without Umer's writte
 
 ## 0. Preconditions (read, do not skip)
 
-- `main` contains PR #203 (faizy_ai 19.0.1.5.0) and the consolidation PR (§27). CI green on both.
+- `main` contains PR #203 (faizy_ai 19.0.1.5.0) and PR #215 (§25–27, faizy_ai 19.0.1.5.3 after merging the §43–§44 bumps). CI green on both.
 - Real logins for Mashood and Raza exist (they do, per `docs/work/README.md`); write their exact logins here:
   `CARE_LOGIN=________  OPS_LOGIN=________  MANAGER_LOGIN=________` (Umer's own login).
 - Outgoing mail (SMTP) is **not** configured. Step 6 (two-factor) therefore waits.
@@ -30,7 +30,7 @@ Then confirm, and paste back:
 sudo -u postgres psql -d faizy_prod -c "select name, state, latest_version from ir_module_module where name in ('project','faizy_core','faizy_ai','faizy_pilot','faizy_website','faizy_work','faizy_work_project') order by name;"
 ```
 
-Expected: all `installed`; `faizy_ai` 19.0.1.5.0, `faizy_work` 19.0.1.1.0, `project` installed, `faizy_work_project` installed (auto).
+Expected: all `installed`; `faizy_ai` 19.0.1.5.3, `faizy_work` 19.0.1.1.0, `project` installed, `faizy_work_project` installed (auto).
 
 ## 3. Provision the two workspaces (idempotent; re-run is safe)
 

@@ -26,7 +26,7 @@ finance approval or deletion. Restricted checklist steps need a Manager who is n
 
 ## 3. Checklist engine
 
-Template (versioned) -> checklist -> lines, attached to a CRM lead, FAIZY order, vendor, AI draft or standalone.
+Template (versioned) -> checklist -> lines, attached to a CRM lead, Faizy order, vendor, AI draft or standalone.
 One accountable owner. Mandatory steps cannot be skipped. Gates are re-checked on the server (`verify`, `qualify`, `assign`,
 `complete`, `approve`). User and time recorded on every tick. Evidence is a link to the existing record, a URL or a note.
 Conditional steps (organisation, individual, purchase). Blocked state needs a reason and creates an escalation activity.
