@@ -35,6 +35,7 @@ Eight `apps/*` folders moved on 21 Nov 2026 when the repository was organized by
 | `website/` | Landing page plus the Jawhar public site (`website/jewel`) | Mumtaz, Jawhar |
 | `brand/` | CSS design tokens and components | Mumtaz |
 | `deploy/jewel-staging` | Jawhar staging deployment | Jawhar |
+| `deploy/tshirtmart` | Installer and backup for the TShirt Mart Odoo instance | TShirt Mart |
 | `ops/`, `scripts/`, `config/` | Deployment, CI and maintenance scripts | Operations |
 | `docs/` | Programme documentation | All |
 | `c2p-delivery-system/` | C2P Agency OS (FastAPI + console) | C2P, separate product |
