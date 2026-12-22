@@ -1280,7 +1280,32 @@ lead routing, planned work). Nothing a person needs is lost; what was built twic
 - **Runbook.** `faizy/docs/plans/STAFF_WORK_DEPLOY_RUNBOOK.md`: backup, pull, upgrade, provision, checks,
   rollback, in the order and with the chaining `faizy/CLAUDE.md` requires. `docs/work/README.md` updated.
 
-**Verified** on Odoo 19.0 + PostgreSQL 16, throwaway database, all six modules installed together: VERIFY_27
+- **Look (faizy_ai 19.0.1.5.1 on this branch; shipped as 19.0.1.5.3 after merging main, whose own 19.0.1.5.1 and 19.0.1.5.2 were §43 and §44).** Umer, 28 Nov: "more attractive and professional, enterprise SAP look and feel".
+  `faizy_ai/static/src/scss/desk.scss`, scoped to `.o_faizy_desk` (My desk only; the shared Odoo chrome and
+  `faizy.dashboard` are untouched): Fiori idiom, shell grey behind white tiles of one size, a white header band
+  with the brand line, sentence-case section titles with an accent bar, title on top of each tile and the
+  figure at the bottom in light numerals. One accent blue for neutral figures; a tile a person must watch today
+  carries a thin orange top bar, and its figure turns orange (waiting, due) or red (overdue, blocked) only when
+  it is not zero (standard `decoration-warning` / `decoration-danger` on the fields). The "Done this week, by
+  type" group hides itself when empty. Checked in a headless browser as Mashood and Umer.
+
+**Verified** on Odoo 19.0 (shallow clone of `odoo/odoo` 19.0) + PostgreSQL 16, throwaway databases, 28 Nov 2026:
+
+- Fresh install of all six modules with every test, after the consolidation: `0 failed, 0 error(s) of 165
+  tests`, no ERROR line. After the look and the follow-up fixes, `-u faizy_ai,faizy_work` with the `faizy_ai`,
+  `faizy_work` and bridge suites on that database: `0 failed, 0 error(s) of 84 tests`, no ERROR line; `-u faizy_ai`
+  on the four-module database: `0 failed, 0 error(s) of 52 tests`.
+- Upgrade path: the seeded 1.5.0 staging database took `faizy_work` 19.0.1.1.0 and the bridge (`-i faizy_work
+  -u faizy_ai`) with no ERROR line. `provision_staff.py --align-crm-rights` re-run on it: 10 + 10 milestone
+  tasks created, 55 task checklists started and handed to the assignees, care and ops left with own-documents
+  CRM only; `faizy_ai` and `faizy_work` updated again for the look with no ERROR line.
+- `validate_modules.py`, `check_view_schemas.py`, `check_self_fields.py`, `check_portal_access.py`, the Faizy CI
+  flake8 command and the module registry check: pass.
+- Headless browser as `stg.mashood`, `stg.raza`, `stg.umer`: the one desk with its Checklists band and the new
+  look, a planned task carrying its "End of shift" checklist, My checklists, the manager's team table and
+  "Checklists to review". Screenshots with Umer; not in git.
+- One lesson recorded for the next person: cloning a database with `createdb -T` without copying Odoo's
+  filestore leaves the asset bundles missing and every page blank; copy the filestore directory too.
 
 **Not done / needs Umer:** everything in the runbook is yours to run on the VPS with written go-ahead; no
 staging server; outgoing mail, WhatsApp sending, plan prices and the payment gateway are unchanged and open.
@@ -1378,3 +1403,1038 @@ the cloud workspace and stopped at Gradle plugin download (see the build record)
 Urdu new-request screen with translated service names, and the typed request flow still completes.
 
 **NOT RUN:** the English or Urdu voice conversation; a phone build.
+
+## 32. Correction: production already has outgoing mail (28 Nov 2026)
+
+§30 said app sign-up could not complete on production because outgoing mail (FD-06) was not
+configured. That was wrong. Per the 23 Nov 2026 mail note, `faizy_prod` has an outgoing mail server:
+smtp.titan.email, port 465, SSL/TLS, user and FROM filter mashood@myfaizy.com, connection test passed;
+`mail.default.from` = mashood@myfaizy.com. The sign-up code mail uses the company email as sender, which
+is mashood@myfaizy.com, so it matches the filter. Umer confirmed on 28 Nov to use an existing mailbox for
+now. Not tested: an actual code reaching an inbox. Hostinger's published Titan Free limit is 50 emails an
+hour and 300 a day per mailbox.
+
+## 33. Customer app: visual redesign (28 Nov 2026)
+
+Umer judged the first build "very very basic visuals". Redesigned all screens in the app code (no logic
+change): navy header bands with rounded bottoms on every screen, a large orange talk button with a mic
+icon lifted over the home header, white cards with soft shadows on a warm grey page, Ionicons
+(`@expo/vector-icons`) for every service, category, tab and action, services as a two-column icon grid in
+three numbered steps, people as avatar chips, a progress timeline on request detail, coloured status
+pills, a fixed action bar for Review and Send, and safe-area insets (`react-native-safe-area-context`).
+Icons and tints live in `src/icons.ts` with a neutral fallback for services the ERP adds later.
+
+**Verified:** `npm run typecheck` clean; `npm test` 12 of 12; the browser build with sample data was
+clicked through sign-in, home, new request, review, send, requests, detail, family, Urdu home and the
+talk screen on a phone-sized viewport with no page errors.
+
+**NOT RUN:** on a phone.
+
+## 34. Location pin on requests and family members (28 Nov 2026)
+
+Umer asked for a location pin and map on addresses and approved building it with OpenStreetMap (free,
+no API key). ERP: new abstract `faizy.geo.mixin` in `faizy_core` (latitude, longitude, computed Google
+Maps link for staff, range constraint) used by `faizy.order` and `faizy.family.member`; recurring orders
+and the family member onchange copy the pin. `faizy_website` `_create_care_request` takes an optional
+pin (both values or neither, valid range, not 0,0), falls back to the member's saved pin, and saves it on
+the member only when `save_location` is set; the JSON API returns pins. App: map in step 3 of a new
+request (`src/MapPicker.tsx` WebView, `src/MapPicker.web.tsx` browser), "Use my current location" via
+`expo-location` (permission asked only on tap; most customers are abroad, so dragging is the normal path),
+save-pin switch, pinned line on review, "View on map" on request detail, "Pin saved" on family cards.
+Versions: faizy_core 19.0.1.27.0, faizy_website 19.0.1.29.0. New app packages: react-native-webview,
+expo-location; Android location permissions added in `app.json`.
+
+Tradeoff: OSM's public tile server is for light use only. If app traffic grows, switch tiles to a provider
+(free tiers exist) — a one-line change in `src/geo.ts` and `src/MapPicker.web.tsx`.
+
+**Verified:** 83 of 83 faizy_core + faizy_website tests on a fresh database (6 new pin tests); upgrade of
+an existing database clean; validate_modules and the four check tools OK; app typecheck clean, lint clean,
+`npm test` 14 of 14 (2 new geo tests); browser build: Abbu's saved pin loads on the map with OSM tiles.
+
+**NOT RUN:** on a phone; not deployed.
+
+## 35. App: add family, Karachi only, care needs, profile, plan and wallet (29 Nov 2026)
+
+Umer tested the live app and asked for: adding family members in the app (not only via WhatsApp), city
+limited to Karachi, care needs asked when a member is added, request dates visible, a profile with plan
+and pricing, and the wallet balance. Also: sign-up open to every country.
+
+- faizy_website 19.0.1.30.0: `POST /api/care/family` (own partner only, cap 20, 15/hour), `GET/POST
+  /api/care/profile` (name and phone editable; login email is not), wallet balance and last ten ledger
+  lines (own partner only). Served cities from system parameter `faizy.service_cities` (unset = Karachi);
+  the app shows only those and the server refuses others for members and app requests. The website
+  portal form is unchanged.
+- Care needs: six fixed options plus a note, saved only to `medical_notes` (Operations group), only with
+  the customer's consent toggle, never returned by any API route.
+- Customer phone must be international (+ or 00); members' local 03… numbers get +92. Stored as +digits.
+- Plan prices go out only when `faizy.plan.prices_public()` is true; otherwise "price confirmed on WhatsApp".
+- The sign-up code mail is sent at once instead of waiting for the hourly mail queue (the first live test
+  waited). Global sign-up cap 60 → 150 an hour.
+- Found live (not code): nginx does not pass the visitor's address, so the per-address limit counted all
+  visitors as one; the database manager page is publicly reachable (list_db is off, so Odoo refuses
+  backup/restore, but it should not be public); no HSTS. Fix is an nginx change, pending.
+- "Coins": FAIZY has two balances today — plan activities (included/used/remaining per period) and a
+  money wallet ledger. The app shows both. Nothing automatically credits the wallet when a plan is bought;
+  that is a product decision for Umer.
+
+**Verified:** faizy_website 67 of 67 tests; app typecheck, lint, logic tests 14 of 14; browser build
+clicked through sign-up errors, requests with dates, detail, add family with care consent, profile, wallet.
+**NOT RUN:** on a phone against production; not deployed.
+
+## 36. Karachi Favourites category (3 Dec 2026)
+
+Umer shared a reel of a famous North Nazimabad soup shop and asked for shops
+like it to be offered, in proper categories, to attract customers.
+
+- New category **Karachi Favourites** (`cat_favourites`) with four services:
+  Famous Karachi Food, Mithai & Sweets, Bakery & Cakes, Nimco & Dry Fruits.
+  **Flowers & Bouquets** added under Occasions.
+- The customer names the shop and the item; FAIZY buys it and takes it to the
+  family. **No shop is named in the catalogue and none is a FAIZY partner** —
+  naming or featuring a shop needs that shop's agreement first.
+- **No service charge is set** (`price_pkr` empty). The charge is Umer's to
+  decide; until then the team confirms it on WhatsApp, as the app already says.
+- Data file is `noupdate`, so an upgrade creates the new records and leaves
+  every existing service as ops last set it.
+- faizy_core 19.0.1.29.0. Test: `TestServiceCatalogue`.
+
+## 37. Route Planner (3 Dec 2026)
+
+Umer asked for route optimisation. Odoo Community has none (Enterprise Field
+Service needs a paid map token), so this is a small add-on in `faizy_core`.
+
+- **Operations → Route Planner** (`faizy.route`, `faizy.route.stop`): one Faizy,
+  one day. *Load the day's orders* pulls that Faizy's open orders scheduled
+  that day (Karachi time) or assigned with no date; *Optimise route* orders the
+  stops. One route per Faizy per day; at most 60 stops.
+- Rules: urgent orders first; a pick-up always before its delivery; then the
+  shortest path (nearest-neighbour start, then relocate and reverse moves).
+  Tests check the result against the true best order on small sets.
+- **Pick-up point on an order** (`pickup_name`, `pickup_latitude/longitude`),
+  set by staff: the shop for Karachi Favourites, a pharmacy, a relative's home.
+  With it an order becomes two stops.
+- **Start pin on a Faizy** (`faizy.worker` now carries the map-pin mixin).
+- Output: km and minutes per leg, arrival times, km saved, a Google Maps
+  multi-stop link (free, no API key) and a run sheet to copy to the Faizy.
+  **Nothing is sent automatically.**
+- **Honest limits:** distances are straight-line × a road allowance (1.4) at
+  one average speed (20 km/h) with 10 minutes per stop. Not live traffic, no
+  time windows yet. Tunable: `faizy.route_road_factor`, `faizy.route_speed_kmh`,
+  `faizy.route_stop_minutes`. Orders without a pin are listed, not guessed.
+- faizy_core 19.0.1.30.0. Tests: `TestRoutePlanner` (5). Upgrade from the live
+  release branch: 108 tests, 0 failed.
+
+## 38. Places to order from, occasions, video call, vendor contact queue (3 Dec 2026)
+
+Umer: FAIZY is to be a super app. The customer can be anywhere in the world;
+the family is in Karachi, with Lahore and Islamabad coming soon. Customers
+should browse the shops and brands FAIZY can buy from (Eid, winter and other
+occasions), be taken on a video call from the shop, and get proof of purchase.
+Operations need vendors categorised and a queue of vendors to contact.
+
+- **`faizy.place`**: a directory of shops, brands, malls and markets, each under
+  a service, with area, what it is known for, and occasions
+  (`faizy.place.collection`: Eid, Winter, Weddings, Birthdays & Gifts). Seeded
+  with 46 well-known Karachi names. **A directory, not partners**: no logos,
+  prices, hours or pins in the seed; the app says so. Staff-only fields: phone,
+  who to ask for, linked vendor record. Configuration → Places to Order From.
+- New service **Brands & Shopping** under Karachi Favourites (no charge set).
+- **App**: "Karachi Favourites" screen with search, occasion chips and kind
+  chips; "Order from here" opens the request with the shop attached. Cities:
+  served ones selectable, **coming-soon ones shown but not bookable**
+  (`faizy.coming_soon_cities`, default "Lahore, Islamabad"; a city drops off
+  the list once it is in `faizy.service_cities`). App 1.1.0, versionCode 2.
+- **Video call from the shop**: a switch on a request from a place
+  (`faizy.order.wants_video_call`). It records the wish; a person makes the
+  call on WhatsApp, 10:00–21:00 Karachi. Nothing is automated.
+- **Proof of purchase**: unchanged, the existing evidence gate (receipt photo
+  when money is spent, reviewed before the customer sees it).
+- **Vendor Contact Queue** (`faizy.vendor.contact`, Operations menu): an order
+  from a named place queues a call automatically (check availability and
+  price). Urgent first, then oldest. Outcomes: confirmed, not available, no
+  answer (stays queued, attempt counted). Lines can be added by hand for any
+  vendor. Vendor types extended: food, sweets/bakery, clothing, market/mall,
+  flowers/gifts, household help, documents agent.
+- API: `GET /api/care/places`; `place_id` and `video_call` on a request;
+  `cities_soon` on home and request options. A place's phone never reaches
+  the app; a hidden or archived place cannot be ordered from.
+- faizy_core 19.0.1.31.0, faizy_website 19.0.1.33.0.
+- **Business & Money** category (same day, Umer): Company Registration, NTN &
+  Business Tax Registration, Bank & Account Errands, Power of Attorney,
+  Succession & Inheritance Papers, Property Purchase & Sale Papers, Investment
+  Paperwork. FAIZY collects, submits and follows up papers; licensed work goes
+  through verified professionals. **No legal, tax or investment advice**, and
+  the investment service says so in its description. No charges set.
+  Open: which professionals are engaged, and Umer's check that offering these
+  needs no licence of FAIZY's own.
+- **Logos and hours** (Umer allowed both, same day): each place has an image
+  and an opening-hours field, shown in the app when filled. They ship empty:
+  a brand's logo is that brand's property, so it is added by staff once the
+  shop has agreed or supplied it, and hours are entered as the shop confirms
+  them on the contact call. Until then each place has a "Hours and photos on
+  Google Maps" link, which is live and needs no copying.
+- **Legacy services tidied on production** (Umer approved, 3 Dec 2026 19:26
+  UTC, backup `/root/faizy_pretidy_2026-12-03_1926.dump`): Emergency Response,
+  Other and Product Sourcing moved into the Other category; Groceries, Medicine
+  Run, Doctor Visit, Documents & NADRA, Companionship Visit and Gift Delivery
+  archived as duplicates of the categorised catalogue. The 2 orders on
+  Groceries are untouched. Data-only change, no code.
+
+## 39. App 1.2.0: compact layout, scheduling, coming-soon items (3 Dec 2026)
+
+Umer: the app showed too much at once; make it compact and easy to navigate.
+Also: customers schedule tasks and appointments; wallet, remittance and
+exchange rates are "coming soon".
+
+- **Compact**: New request step 1 is a grid of categories; a tap opens that
+  category's services as rows; the chosen service collapses to one row with
+  Change. The places directory is grouped rows (three per group, Show all),
+  one line each, with a map icon. Home quick actions are a four-across row.
+- **When**: date chips for the next 14 days (from tomorrow; today is "As soon
+  as possible") sent as `scheduled_date`, and Repeat (one time, every week,
+  every month) sent as `repeat` and stored as `faizy.order.repeat_wish`.
+  A wish for the team to confirm: it does **not** create repeat orders.
+- **Coming soon** on Home: Wallet, Remittance, Exchange rates (labels only,
+  nothing behind them). The profile wallet shows "Coming soon" until the
+  customer has wallet activity.
+- faizy_core 19.0.1.32.0, faizy_website 19.0.1.34.0, app versionCode 3.
+- **Same day, further direction from Umer** (easy, spacious, vibrant, smart,
+  tailored; Eid hidden out of season; customers make care schedules):
+  - Home: time-of-day greeting, one orange call to action, one search box over
+    services and shops, "Suggested for you" (order again, in season, care
+    schedule for a family member), two Explore tiles, a three-number strip.
+  - New request is four steps with a progress bar, one question per screen.
+  - Screens ease in (skipped when the phone asks for reduced motion); a
+    stronger colour set for categories.
+  - **Occasions are seasonal**: `published`, `show_from`, `show_until` on
+    `faizy.place.collection` (Configuration → Shopping Occasions). Eid ships
+    hidden; a migration hides it on the live database.
+  - **Care schedules**: the app lists what the customer asked to repeat
+    (`GET /api/care/schedules`). A repeat runs only after operations press
+    "Confirm the repeat" on the order, which switches on the standard
+    recurrence; until then it shows as waiting.
+
+## 40. The plan unit is a "Care Credit" (4 Dec 2026)
+
+Umer chose the name. Wording only: every customer- and staff-facing "activity"
+(app, portal, website, ERP labels, invoice lines, plan features) now reads
+Care Credit. Field and model names are unchanged. Metering is unchanged: a
+credit is used when operations confirm the booking, free credits first,
+Emergency Response exempt. A migration renames the plan features and billing
+product on a running database, leaving hand-edited text alone.
+faizy_core 19.0.1.33.0, faizy_website 19.0.1.35.0. Urdu: کیئر کریڈٹس (draft,
+pending Mashood's review).
+
+## 41. Forgotten password and app lock (4 Dec 2026)
+
+Umer: the app needs password recovery, or a code by email, and a PIN or
+biometric.
+
+- **Forgotten password**: `POST /api/care/password/code` emails a six-digit
+  code (15 minutes, five wrong tries burn it, stored only as a keyed hash);
+  `POST /api/care/password/reset` sets the new password with it. **Customers
+  (portal accounts) only**: a staff login is never reset here, even with a
+  valid code. Both routes give the same answer for any email. Limits per hour:
+  3 codes per email, 5 calls per network address, 150 overall. A note is left
+  on the customer's record.
+- **App lock**: a switch in Profile. FAIZY then opens with the phone's
+  fingerprint or face, with the phone's own screen-lock PIN as the fallback,
+  and locks again after a minute in the background. The app stores no PIN and
+  no password: only that the lock is on. A separate in-app PIN was not built;
+  the phone's PIN is the safer equivalent.
+- Not built: signing in with a code alone (no password). The reset signs the
+  customer in straight after, which covers the same need with less exposure.
+- faizy_website 19.0.1.36.0, app 1.3.0 (versionCode 4, adds
+  expo-local-authentication).
+
+## 42. ERP menu tidy (4 Dec 2026)
+
+Umer could not follow the flow in the ERP and approved hiding redundant
+options. Six menus are hidden (`active=False`), none deleted, no data touched:
+Needs Assignment (a filter of Orders), Bridge Requests and Product Requests
+(both go through Orders), Wallet Ledger (wallet is "coming soon"), WhatsApp
+Queue (nothing sends yet) and Sample Data. Billing and Messaging, now empty,
+drop out of the top bar by themselves. Daily screens: Orders, Vendor Contact
+Queue, Route Planner. Any menu can be switched back on under Settings >
+Technical > Menu Items. Left alone pending Umer's word: Document Vault and
+Applications. faizy_core 19.0.1.34.0.
+
+## 43. Morning summary email sender (4 Dec 2026)
+
+Found on production while checking a forgotten-password report: 32 "FAIZY:
+your work today" emails had failed, because the cron runs as OdooBot and the
+mail provider refuses odoobot@example.com as a sender. The summary is now sent
+from the company address. Users set to "Handle in Odoo" still get it in the
+Inbox only. faizy_ai 19.0.1.5.1 on main; the same two-line fix is on the
+release branch as 19.0.1.3.1, because production runs faizy_ai 1.3.
+
+## 44. The brand is written "Faizy" (4 Dec 2026)
+
+Umer: always write Faizy, not FAIZY. Every display text in the app, website,
+emails and ERP labels now says Faizy; the app's name on the phone too. The
+logo image is untouched. Identifiers (FAIZY_SERVICES, FAIZY_ROLES) and the
+FAIZY_SPEC.md references stay. Migrations fix the stored names an upgrade
+leaves alone (activity types, scheduled jobs, one service description).
+faizy_core 19.0.1.35.0, faizy_website 19.0.1.37.0, faizy_ai 19.0.1.5.2 on main
+and 19.0.1.3.2 on the release branch, app 1.3.1 (versionCode 5). Older
+entries in this log keep the spelling they were written with.
+
+## 45. One family, several logins (4 Dec 2026)
+
+Umer: he made the account and added his wife as family; if she then signs up
+with her own details there are two accounts. Approved fix: a shared family
+account.
+
+- The customer who signed up owns the account. Another adult gets a login of
+  their own whose partner points at the owner (`faizy_household_id`).
+  Everything they read and file goes against the owner's partner: one family,
+  one plan, one pool of Care Credits. Each request records who asked.
+- **Invite**: the owner saves a family member's email in the app ("Give app
+  access", or the optional email when adding a member). We email them how to
+  join. Owner only; a family login cannot invite or remove others.
+- **Join at sign-up**: when that email signs up, the emailed code proves the
+  address and the sign-up joins the family instead of making a customer. The
+  app sees the same answers either way, so the route still does not reveal
+  who is a customer. A join always needs the code, even if email
+  verification is switched off.
+- **Only email is matched, never the phone**: the phone is not proven, and
+  matching on it would hand a stranger who knows the number somebody's family.
+  Same phone or email on a second customer shows instead in the ERP under
+  Customers > Possible Duplicate Sign-ups, for staff to sort out. No automatic
+  merge was built.
+- The owner can take access back (login closed). A family login that deletes
+  its account closes only itself; the family and plan stay.
+- The document vault stays owner-only.
+- Not built: per-person Care Credit limits (full sharing for now), merge of
+  two existing accounts, joining by phone.
+- faizy_core 19.0.1.36.0, faizy_website 19.0.1.38.0, app 1.4.0 (versionCode 6).
+
+## 46. Speaking assistant switched on; daily cap 20 (4 Dec 2026)
+
+Umer created a restricted ElevenLabs key (ElevenAgents only) and saved it on
+production himself; the agent id was set alongside. The server's token call
+succeeded. Conversations draw on the plan's shared credit pool (about $0.08 a
+minute of allowance). The all-customers cap drops from 200 to 20 conversations
+a day while there is one customer account, so one bad day cannot use more than
+about an hour of credit. Per customer stays 3 a day, 3 minutes each.
+
+## 47. Speaking assistant: first live test fixes (4 Dec 2026)
+
+Umer's first real conversation (medicine for his mother) broke: the assistant
+took his wife, the only family member, for his mother, then opened the
+add-family form, which ended the call and lost the request. Its Urdu also
+sounded wrong.
+
+- Live agent prompt changed the same night: never guess who a family name is;
+  if the person is not in the list, fill the request with `for_whom` empty and
+  name them in the details; never open another screen while a request is
+  being made; reply in Urdu script (not Roman, not Devanagari) when the
+  customer speaks Urdu, so it is pronounced properly; write Faizy, not FAIZY.
+- App 1.4.1: the family list sent to the assistant now carries each
+  member's relation (name and relation only; no ID, phone or address). The
+  assistant listens and speaks in Urdu by default whatever the app language,
+  with a "Speak in English instead" switch: with the app in English the
+  session had been forced to English, which mangled Urdu speech both ways.
+- Not built: adding a family member by voice inside the conversation.
+
+## 48. Assistant knows the whole app, can show it and suggest (4 Dec 2026)
+
+Umer: give the assistant complete knowledge of the app, let it walk the
+customer through all of it, and upsell.
+
+- **One conversation for the whole app** (app 1.4.1): the assistant is mounted
+  at the top of the app, not on the Talk screen, so the conversation carries on
+  while screens change. Away from Talk it shows as a small bar (status, End,
+  tap to return). This also fixes the loop that broke on adding a family
+  member: the customer adds her and the assistant carries on with the request.
+- `open_screen` now also opens new_request, places, schedules and profile.
+  The app tells the assistant which screen the customer is on and re-sends the
+  facts when they change (family, plan, Care Credits left, open requests).
+- The live prompt has an app guide (every screen, Care Credits, cities,
+  coming-soon items), a one-screen-at-a-time tour, and rules for suggesting
+  more: at most one suggestion per conversation, only things that exist, never
+  an invented offer, price, discount or deadline, never in an emergency.
+- Limits unchanged: 3 minutes per conversation, 3 a day per customer, 20 a day
+  overall. A full tour may not fit in 3 minutes.
+
+## 49. No Hindi script in the assistant's transcript (4 Dec 2026)
+
+Umer: do not show the typing as Hindi. Speech recognition sometimes writes
+Urdu speech in Devanagari. From app 1.4.1 the session runs in Urdu by default,
+which makes that rare, and any line that still contains Devanagari is simply
+not shown. The assistant still hears and understands it; only the on-screen
+text is dropped. The prompt already tells the assistant never to write it.
+
+## 50. Easy sign-up, optional profile, saved places, Grave Visit (4 Dec 2026)
+
+Umer: keep onboarding very easy, but let customers add interests, city,
+profession and more so Faizy can suggest what fits; later this supports
+property work and visits to a loved one's grave. Credits may be given.
+
+- Sign-up is unchanged (name, WhatsApp number, email, password).
+- **About you** (app 1.5.0, optional, editable): where they live, who they
+  care for, what matters to them, their work, property or paperwork in
+  Pakistan. Answers are records (Configuration > Profile Answers), each linked
+  to the real services it can lead to. Religion, sect and income are never
+  asked.
+- **Reward**: a complete profile adds free Care Credits once. System parameter
+  `faizy.profile_reward_credits`, default 2 (Umer, 4 Dec 2026).
+- **Saved places**: a grave, property or home marked on the map once and kept
+  on the profile. **Dates to remember** (birthday, anniversary, remembrance)
+  are stored and listed for staff; the app screen for adding them is not
+  built yet, and nothing is sent automatically.
+- **Grave Visit** service added (visit, tidy, flowers on request, photos). No
+  charge set. Property site visits use the existing Property Visits service.
+- **For you / Worth suggesting**: services that fit the stated interests and
+  have not been ordered, shown to the customer and to staff on the customer
+  screen. Rules are plain and readable; no automatic offers are sent.
+- faizy_core 19.0.1.37.0, faizy_website 19.0.1.39.0.
+
+## 51. Spoken app tour in the assistant's voice (4 Dec 2026)
+
+Umer: add an app tour in the Faizy voice, pre-recorded, so a customer knows
+the app when they start. Five short screens (welcome, asking for help, Places
+and Schedules, photo and receipt, family and profile), each read aloud. The
+script was approved by Umer. Recorded once with the assistant's own voice in
+Urdu and in English and shipped inside the app (ten clips, about 0.5 MB), so
+playing it costs nothing and works offline. It plays once, the first time a
+phone reaches Home, can be skipped or muted, switches between Urdu and
+English, and can be replayed from Home. The words are always on screen, so
+the tour still works with the sound off. App 1.5.0 adds expo-audio for
+playback. The clips were cut from one take per language at the pauses; they
+have not been listened to by a person yet.
+
+## 52. Country code picker on app sign-up (4 Dec 2026)
+
+Sign-up asked for the WhatsApp number "with your country code" and refused numbers
+typed without one. The app now shows a row of countries with their dial codes above
+the number field (UAE picked first; "Other" keeps the old type-it-all behaviour). The
+customer types the local number, a line under the field shows the full number that
+will be saved, and a leading 0 is dropped. A number typed with + or 00 is kept as
+typed. The picked country is also sent as `country_code`, which the sign-up API
+already accepted. App only (`src/phone.ts`, `App.tsx`, three strings per language,
+one logic test); no server change. Not yet in a phone build.
+
+## 53. One number one family, several numbers per customer, service wishes, 90-day sign-in (4 Dec 2026)
+
+Asked for by Umer on 4 Dec 2026.
+
+- **Flag and code inside the number field.** §52's chip row was replaced the same day:
+  the flag and dial code sit inside the WhatsApp number field and open a list
+  (`PhoneInput` in `App.tsx`, used on sign-up and for extra numbers).
+- **A number belongs to one family.** `res.partner._faizy_phone_free(phone, family)`
+  looks at customers' main numbers, their extra numbers and family members' numbers.
+  Sign-up, changing the profile number, adding an extra number and adding a family
+  member all refuse a number another family holds. The same family may reuse its own
+  numbers. Sign-up still gives one answer (`already_registered`) so it does not say
+  which of the email or number is known; the app's text now also points to the family
+  invite. Checked in the app API only: staff can still save anything in the ERP, and
+  existing records are not touched. Email was already unique at sign-up and invite.
+- **Several numbers per customer.** New `faizy.customer.phone` (unique number, up to 4
+  per customer) with `POST /api/care/profile/phones` and `.../<id>/delete`; shown on
+  the customer form and in the app Profile (account owner only).
+- **Service wishes.** New `faizy.service.wish` and `POST /api/care/wish` (5 a day per
+  login). The speaking assistant gets a `note_wish` client tool: when a customer asks
+  for something Faizy does not list, it is noted for the team under Customers →
+  Service Wishes. It is a note, never a request: nothing is booked or promised. This
+  is the one thing the assistant writes by itself; requests still need the customer's
+  own tap on Send. The ElevenLabs agent is not changed until this server version is
+  live and a phone build carries the tool.
+- **90-day sign-in.** `sessions.max_inactivity_seconds` is set to 90 days (Odoo's
+  default is 7). It is Odoo's own setting and applies to every login, staff included;
+  the app lock stays the protection on a shared phone.
+
+faizy_core 19.0.1.38.0, faizy_website 19.0.1.40.0. Not deployed; not in a phone build.
+
+## 54. Faizy Insights: management dashboard as its own module (4 Dec 2026)
+
+Umer asked for a comprehensive dashboard, as a separate module, showing customer
+data, their country and the services being used. `faizy_core` already has an
+operations dashboard (`faizy.dashboard`: plans, money, open work); it is left as it
+is. The new module `faizy_insights` (19.0.1.0.0, depends on `faizy_core` only) adds
+Faizy → Insights for Faizy / Manager:
+
+- twelve figures (customers, new customers, family members, family sign-ins, active
+  plans, requests, completed, open now, completion rate, average rating, profiles
+  completed, open wishes), each opening the records behind it;
+- customers by country, profession and plan, sign-ups per week, who they care for and
+  what matters to them (from the app profile);
+- requests by service, status and city and per week; most active customers with
+  country, city, plan and family size; open service wishes; services nobody used;
+- a period switch (7, 30, 90 days, 12 months).
+
+Read-only: one `get_data` method on an abstract model, no new stored data, no access
+rows. Sample records are left out. Charts use the Chart.js that Odoo ships. Weeks are
+gathered in Python from a per-day grouping, because the database's week grouping
+starts on the language's first day. Rendered locally with made-up figures only; not
+installed on production (a new module install needs its own approval).
+
+## 55. New request: no "where" step for a saved family member (4 Dec 2026)
+
+Umer, testing 1.6.0: "Why we have this page, address should be already added of
+member." Step 3 (city and map pin) was shown for every request, although a family
+member already carries a city and usually a pin. Now, when the request is for a
+saved family member whose city Faizy serves, that step is skipped and the request
+has three steps. The details step shows where the helper will go (member, city,
+pin saved or not) with Change, or Add pin when no pin is saved; that opens the old
+step. A request for the customer themself still asks where. Also fixed: picking a
+member with no saved pin no longer keeps the previous member's pin. App only, 1.6.1.
+
+## 56. App tour walks through the real app, Urdu first (4 Dec 2026)
+
+Umer: the tour "should demonstrate app actual features like zooming respective
+feature, taking along the complete app, by default should be Urdu". The five
+slides of §51 are replaced by nine stops over the live app. Each stop opens the
+real screen (Home, Places, Care schedules, Requests, Family, Profile), dims it and
+puts a pulsing ring round the feature being described: Talk to Faizy, New request
+and the Requests, Family and Profile tabs. Screens are registered by name in
+`src/tourTargets.ts` and measured on the glass; if a part cannot be found the
+screen is shown without a ring. The voice starts in Urdu whatever the app
+language (English is one tap away); the words on screen follow the voice. Back,
+Next, Skip, mute and a step count are on the card. Nine new clips per language
+were recorded once with the assistant's voice (ElevenLabs, 1,863 credits) and
+ship inside the app, so playing the tour never calls ElevenLabs.
+
+## 57. Search box on the map pin (4 Dec 2026)
+
+Umer: "It's difficult to mark pin on this, should have text bar to write place
+and it fetch just like Google maps." Every map pin (new request, add family
+member, saved place) now has a search box above the map (`src/PinPicker.tsx`):
+type a place, area or road, pick a result, the pin jumps there and can still be
+dragged to the exact door. The app asks the Faizy server
+(`POST /api/care/geo/search`, 120 an hour per login), which asks Photon, the free
+OpenStreetMap search; the phone never talks to a third party and the provider can
+be swapped later without an app release. POST keeps typed addresses out of web
+server logs. Known limit: OpenStreetMap knows Karachi's areas, roads and
+landmarks well, but not house numbers the way Google does; Google Places would
+need a paid key and Umer's approval. faizy_website 19.0.1.41.0. App 1.6.1.
+
+## 58. The app tour plays once per person (4 Dec 2026)
+
+Umer: "this should be one time only when user sign on for first time only". The
+tour was remembered per phone (`AsyncStorage`), so a reinstall or a second phone
+played it again. It is now remembered per person on the server:
+`res.partner.faizy_tour_seen`, returned by `/api/care/home` as `tour_seen` and set
+by `POST /api/care/tour/seen` when the tour ends or is skipped. Each family login
+sees it once. An older server that does not send the flag falls back to the
+phone's own memory. "Play the app tour" on Home still replays it on request.
+faizy_core 19.0.1.39.0.
+
+## 59. Choosing and paying for a plan in the app; delivery jobs use two credits (4 Dec 2026)
+
+Umer approved this flow in chat on 4 Dec 2026 ("Okay" to "Shall I build it this
+way?"). There is no payment gateway and none is added.
+
+- **Two credits for delivery.** `faizy.service.needs_delivery`; a service that
+  needs a rider uses two Care Credits at Confirm Booking, the rest use one
+  (`credits_used`). Set once, by migration and on install, for: med, groc, eid,
+  gift, food_famous, food_sweets, food_bakery, food_nimco, shopping, flowers,
+  pickup, product_request. That list is Claude's reading of "needs delivery";
+  operations change it per service. A customer with fewer free credits than the
+  job needs, and no plan, is refused at Confirm Booking as before.
+- **Where customers pay.** Settings → Faizy → "Where customers pay": Easypaisa
+  number and name, bank, title and IBAN, on the company. Empty means that method is
+  not offered. Umer enters these himself.
+- **The flow.** Profile → Plans → "Choose this plan" creates a `faizy.payment`
+  (reference FPY-…) for the plan's published rupee price; nothing starts. The app
+  shows where to pay and the reference; the customer pays from their own app and
+  sends the transaction ID ("I have paid"). It appears under Customers → Payments
+  to Verify. Operations check the statement and press Confirm (plan starts, email
+  sent) or Reject with a reason (shown in the app, email sent).
+- **Prepaid months.** A plan bought this way is one paid month, marked to end at
+  the period end, so the nightly billing run never invoices it or grants another
+  month without a payment. Renewing before the month ends starts the new month when
+  the old one ends and carries unused credits over; renewing after it has ended
+  starts fresh.
+- **Guards.** Offered only when `faizy.show_plan_prices` is "on" (Umer's switch) and
+  at least one payment method is set; only the account owner can choose; one open
+  payment per customer; a payment being checked blocks choosing again; only Faizy /
+  Operations can confirm or reject.
+- **Not in this step.** No screenshot upload (the app has no image picker yet; the
+  transaction ID is the proof and staff can attach a screenshot in the ERP); no
+  accounting entry is created on Confirm (tax treatment is with the accountant);
+  per-job payment for customers without a plan; card payment from abroad.
+
+faizy_core 19.0.1.40.0, faizy_website 19.0.1.42.0, app 1.7.0.
+## 60. Public "Karachi Favourites" pages on the website (4 Dec 2026)
+
+Umer asked whether Faizy should add places and reviews "like Yelp". Decided with
+him: not a general review site (no content to start with, other sites' reviews
+cannot be republished, open reviews need moderation, and it is not what Faizy
+earns from). What fits is the directory Faizy already keeps, made public.
+
+- `/places` lists every published place in a served city, grouped by service,
+  with a search box and occasion filters. `/places/<id>/<slug>` is one place:
+  name, area, what it is known for, opening hours when the shop confirmed them,
+  occasions, a Google Maps search link, "Order through Faizy on WhatsApp" with the
+  place name pre-filled, and other places of the same kind. The id-only address
+  redirects to the full one. All place pages are in the sitemap; "Karachi
+  Favourites" is added to the header menu.
+- Never shown: the shop's phone number and contact name (staff only), prices,
+  ratings or reviews. Every page says the shop is not a Faizy partner.
+- Reviews are step two and are not built: they will come only from customers
+  whose order from that place was completed through Faizy, approved by the team.
+  No review, rating or order count is invented in the meantime.
+
+Same data as the app's directory (`faizy.place`); no new model. faizy_website
+19.0.1.41.1.
+
+## 61. Thousands of Karachi places from OpenStreetMap; pages by type and area (4 Dec 2026)
+
+Umer asked how the places pages can earn search rankings, then said "I want maximum
+data" and chose "thousands of places, free" over richer detail on the 46 or paid
+Google data.
+
+**Source.** OpenStreetMap, through the public Overpass service: free, no key, and
+its licence (ODbL) allows republishing with credit. Google Places was not used: it
+is paid and its terms restrict storing and republishing. Other sites' listings and
+reviews are not copied.
+
+**What comes in.** Named shops and food places inside the city box (setting
+`faizy.osm_box_karachi`, default 24.74,66.90,25.12,67.42): restaurants, cafes, fast
+food, sweets, bakeries, dry fruit, flowers, pharmacies, grocery, and common shop
+types. Per place: name, type, cuisine, street address, opening hours, website,
+map position, and the phone number (staff only, never on the website). The area is
+the map's own suburb tag, or else the nearest named suburb within 3 km; beyond that
+it is left empty, not guessed.
+
+**Rules of the import** (`faizy.place._osm_import`):
+- Run by hand, by a manager (button on Places to Order From) or from the shell.
+  No schedule. A failed download changes nothing.
+- New places are added; places imported before are refreshed.
+- A place the team added or took over (`source` = Added by Faizy), hid or archived
+  is never changed. Nothing is deleted.
+- A place whose name and area match one already listed is skipped.
+
+**Honesty on the page.** Imported places are not "Faizy picks". Every imported page
+says it is listed from OpenStreetMap, has not been checked by Faizy, and that the
+team checks the shop before buying. Team places carry a "Faizy pick" mark in mixed
+lists. The OpenStreetMap credit is shown wherever imported places appear.
+
+**The app is unchanged.** `/api/care/places` returns only team places.
+
+**Website.**
+- `/places` front page: team picks as before, plus "Browse by type" and "Browse by
+  area". Search covers everything and is paged.
+- `/places/c/<type>` and `/places/a/<area>`, 48 per page, team picks first.
+- Each place page carries structured data (business type, address, map position,
+  breadcrumb). No phone, no ratings.
+- Kept out of search engines (header `X-Robots-Tag: noindex` and left out of the
+  sitemap): search result pages, and imported places with neither area nor address.
+
+**Not verified.** The sandbox cannot reach Overpass, so the importer is tested
+against sample data only. How many places Karachi really yields, and the quality
+of names and areas, will be known only after the first real run.
+
+faizy_core 19.0.1.39.1, faizy_website 19.0.1.41.2.
+
+## 62. Places pages: visual polish (4 Dec 2026)
+
+Umer, after the first import put 10,623 places on the site: "Beautify it the listings etc."
+
+Presentation only; no data, route or wording of the honesty notes changed.
+- Each type has an icon and an accent colour (Font Awesome 4, already on the site;
+  colours from the existing Faizy palette). No photos: Faizy has no right to shop photos.
+- Front page: type tiles with counts in place of plain pills, a search field with an
+  icon, the total count, team picks under their own "Faizy picks" heading, area pills
+  with counts.
+- Place cards: type icon, name, area or street, tags (Faizy pick, type, cuisine,
+  "Hours listed"), an arrow. Two-line clamp on long names.
+- Lists: numbered pager (first, last, two either side), page position in the count line.
+- Place page: icon beside the name, a "Faizy pick" or "Listed from OpenStreetMap" tag,
+  icons on the facts, a Google Maps button, numbered ordering steps.
+- Phone: type tiles two per row, search button full width. Motion respects
+  reduced-motion.
+
+faizy_website 19.0.1.41.3.
+
+## 63. Landing pages for Pakistanis living abroad (4 Dec 2026)
+
+Umer on search rankings: "We want to target expats", and chose all four country
+groups to start: Gulf, UK, USA and Canada, Australia and Europe.
+
+- `/from` (hub) and `/from/<country>` for: UAE, Saudi Arabia, Qatar, Kuwait, Oman,
+  Bahrain, UK, USA, Canada, Australia, Germany. All in the sitemap; linked from the
+  footer and from `/places`.
+- Each country page: how it works, the live service catalogue (categories and
+  services read from the ERP, not typed in), the Karachi place types with counts,
+  five questions and answers, links to the other countries.
+- **The one thing that differs by country is the clock, and it is computed.** The
+  time difference with Karachi and the team's messaging hours (10 am to 9 pm
+  Karachi time) are converted to the country's reference city on each request, so
+  they stay right across daylight-saving changes. The reference city is named.
+- The questions are also published as structured data (FAQPage, BreadcrumbList),
+  from the same list the page shows.
+- WhatsApp opens with "I live in <country> and want help for my family in Karachi."
+- Nothing is promised that is not offered: no prices, no currencies, no card
+  payment, no delivery times, no reviews, no customer numbers. The app is not
+  mentioned because it is not yet in the store.
+
+Not done here: Urdu versions; pages per need and country ("send mithai to Karachi
+from Dubai"), which should wait until these pages show which searches bring people.
+
+faizy_website 19.0.1.41.4.
+
+## 64. Faizy assistant on the website, for every visitor, with a tight limit (4 Dec 2026)
+
+Umer: "I need to add Faizy assistant to website also", and chose "every visitor,
+tight limit" over signed-in customers only or no cap.
+
+- A separate ElevenLabs agent, "Faizy Website Assistant"
+  (`agent_6901m90rvs87fj1t5x4gy71dsz4p`), copied from the app assistant and rewritten
+  for a visitor who is not signed in. Same voice and model. It has no tools: it
+  explains Faizy, says whether a need is covered by the service list, and points to
+  WhatsApp, Get started and the site's pages. It cannot take a request or any
+  personal detail, and never states a price.
+- The service list it is told comes from the ERP at the start of each conversation.
+- **Cost controls, three locks.** (1) The page spends nothing until "Ask Faizy" is
+  pressed. (2) The server allows 3 conversations per visitor address and 20 from all
+  visitors per day (settings `faizy.web_assistant_per_visitor`,
+  `faizy.web_assistant_all_visitors`), and only then asks ElevenLabs for one signed
+  conversation address. (3) The agent itself refuses unsigned conversations, allows
+  20 a day and 2 at once, and ends a conversation at 3 minutes.
+- The key and agent id never reach the page. The button appears only when the
+  setting `faizy.elevenlabs_web_agent_id` is filled; empty means off.
+- When the limit is reached or the provider fails, the visitor is told plainly and
+  offered WhatsApp.
+- The widget shows a notice: AI assistant, conversation processed by the voice
+  provider and may be recorded, do not share passwords, card or ID numbers.
+
+**Not verified.** No real conversation has been held through the website: the build
+sandbox cannot reach ElevenLabs and the server key lives only on production. The
+ElevenLabs documentation lists a `signed-url` attribute for the widget but also says
+widgets need a public agent, so the signed start must be proven in a real browser
+before this is announced. If it does not work, the fallback is a public agent locked
+to myfaizy.com with the same daily limit on the agent.
+
+**Open.** The privacy policy does not yet mention the website assistant.
+
+Lesson recorded: a style compile error does not fail any test. The first version of
+the button's style broke the whole site's stylesheet on the rehearsal copy (the old
+Sass compiler cannot evaluate `max()` with `env()`); it was caught only by opening
+the page. Style changes must be opened in a browser before release.
+
+faizy_website 19.0.1.41.5.
+
+## 65. Ask Faizy: ready answers first, typed AI chat second, voice only on request (4 Dec 2026)
+
+Umer tested the website assistant by voice and asked for a livelier voice, fuller
+answers and an emotional opening question; all three were changed on the ElevenLabs
+agent the same evening. He then asked whether Faizy could build its own LLM so the
+assistant "doesn't always use tokens".
+
+Measured on his 3-minute test: 1,623 credits, of which the language model was roughly
+10 to 15 percent. The voice (listening and speaking) is the cost, so a home-made
+model would save little. With about 46,000 credits left until 12 Dec, that is about
+28 such conversations, shared with the app assistant and video work. Agreed with him:
+ready answers plus text first.
+
+- **Ready answers, no AI.** Ask Faizy now opens Faizy's own chat panel. It greets,
+  asks who in Karachi the visitor most wants to look after (mother, father, whole
+  family), and answers common questions from a list built by the server from live
+  ERP data: what Faizy is, how it works, the full service list, cost, how to start,
+  cities, proof, shops, living abroad, talking to a person, and one answer per
+  active service. Typed questions are matched in the browser against English, Roman
+  Urdu and Urdu words. English and Urdu, switchable; typing in Urdu switches by
+  itself. Costs nothing per use.
+- **Typed AI chat** ("Chat with AI"): a second ElevenLabs agent,
+  "Faizy Website Assistant (text chat)" (`agent_8401m90tg9f7f44v7a0cxmse7wpp`), text
+  only, so no microphone prompt and no voice cost. Setting
+  `faizy.elevenlabs_web_text_agent_id`. Limits: 6 per visitor and 40 for all
+  visitors a day; 40 a day on the agent.
+- **Voice** ("Talk by voice"): the existing agent, now 3 per visitor and 10 for all
+  visitors a day; 10 a day on the agent.
+- The button no longer depends on an agent being configured (ready answers always
+  work). Setting `faizy.ask_faizy_hidden` hides it. Each AI button appears only when
+  its agent is configured.
+- Unmatched questions are not sent anywhere and not stored.
+
+Not done: a self-hosted open-source model. Possible later for typed chat, but slow on
+a server without a graphics card and weaker in Urdu; to be tested before any promise.
+
+Not verified: a typed AI conversation through the new text agent (needs production).
+The Urdu wording has not been reviewed by a native speaker.
+
+faizy_website 19.0.1.41.6.
+
+## 66. Ask Faizy: the AI chat follows the panel language (4 Dec 2026)
+
+Found on the live site after deploy 20: with the panel in English, "Chat with AI"
+greeted in Urdu and showed Urdu buttons, and the accept notice had English text with
+Urdu buttons. Cause: both ElevenLabs agents default to Urdu and the widget was not
+told which language the visitor was using.
+
+- The widget now gets `override-language` from the panel language (en or ur). Both
+  agents already allowed a language override.
+- On both agents (settings, not code): the English greeting matches the Urdu one, the
+  default accept notice is in Urdu, and an English set of notice and button wording is
+  used when the conversation is in English.
+
+Not verified until deployed: the override on the live widget. The Urdu notice wording
+has not been reviewed by a native speaker.
+
+faizy_website 19.0.1.41.7.
+
+## 67. Privacy policy: the website assistant and bank-transfer payments (5 Dec 2026)
+
+The website assistant went live on 4 Dec without a mention in the privacy policy.
+Added a section "Ask Faizy on this website", stating only what the code does:
+
+- Quick answers are matched in the browser; nothing typed there is sent or stored.
+- Chat with AI and Talk by voice are answered by an AI assistant through ElevenLabs,
+  which may store the conversation; we may review it to improve the service.
+- No sign-in: the assistant is not told who the visitor is and sees no account data.
+- The daily limit counts AI conversation starts per internet address; the count is
+  removed after a day (faizy.api.throttle autovacuum).
+
+Payments section: one paragraph for plan payment by Easypaisa or bank transfer (we
+store the reference, amount and the transaction ID the customer sends).
+
+Not stated, because not known: how long ElevenLabs keeps conversations. Not a legal
+review; the wording should be checked by a lawyer before paid traffic is sent.
+
+faizy_website 19.0.1.42.1.
+
+## 68. Imported places get their neighbourhood (5 Dec 2026)
+
+Only about 1,000 of 10,623 imported places had an area, so the pages by area were
+thin. Cause, measured on production with a read-only query: the import asked
+OpenStreetMap for the neighbourhood centres with `out tags`, which returns no
+coordinates, so no place could be matched to its nearest one. Only places that
+carried an area tag themselves got one.
+
+- The centres are now asked for with coordinates (`out body`).
+- Reach is 1.5 km, down from 3 km. Karachi has 992 mapped suburbs, neighbourhoods
+  and quarters; at 1.5 km, 10,129 of 10,623 places get a name (498 areas, 344 with
+  three or more places). The name is the nearest mapped neighbourhood, an
+  approximation, not a surveyed boundary.
+- On a refresh, two branches of one shop that would land in the same neighbourhood
+  no longer collide: the second keeps the area it had.
+
+Takes effect when a manager runs the import again. Team places are untouched.
+
+faizy_core 19.0.1.40.1.
+
+## 69. App 1.7.1: no map on a new request; the speaking assistant stopped mid-sentence (5 Dec 2026)
+
+Umer's report from the phone (1.7.0): the assistant "breaks in between", and the map
+should appear only where a family member and their address are added.
+
+**Assistant.** The conversation log showed the cause: ElevenLabs ended the call with
+"Religion and Politics guardrail was triggered" when the assistant began the ordinary
+courtesy "Allah Ammi ko shifa de" after the customer said his mother was unwell. On
+all three agents (app, website voice, website text) that built-in filter is now off.
+Religion and politics as topics are still refused by the custom scope guardrail,
+which answers and carries on instead of ending the call; everyday courtesies, short
+prayers and sympathy are named there as allowed. Settings change, no app update
+needed. The app also clears the old transcript lines when a new conversation starts
+(the greeting was showing twice).
+
+**Map.** New Request no longer shows a map. It uses the family member's saved pin,
+or the phone's location through "Use my current location". The map stays on Add
+family member. It also stays on Saved places (a grave or property can only be marked
+on a map); to be confirmed with Umer.
+
+Not tested on a phone.
+
+## 70. Ask Faizy answers are short lines and lists (5 Dec 2026)
+
+Umer on the live panel: "too much complicated to read". The answer to "What can Faizy
+do?" was one paragraph naming all 37 services.
+
+- The services answer is now one line ("Faizy helps in 8 areas. Pick one.") with one
+  chip per area; a tap shows that area's services as a short list.
+- "How does it work?", "How do I start?" and each service answer are a short line
+  plus two or three numbered points.
+- A test fails if any ready answer's opening line grows past 330 characters.
+- The panel scrolls so a short answer is shown whole and the invitation to pick an
+  area stays in view.
+
+Area names come from the ERP and are in English in the Urdu panel too.
+
+Also that day, by setting and at Umer's choice: per-visitor limits raised to 15 AI
+chats and 6 voice calls in 24 hours (were 6 and 3). The caps for all visitors
+together (40 and 10) are unchanged.
+
+faizy_website 19.0.1.42.2.
+
+## 71. Website voice assistant: echo, gender, Hindi script, long turns (6 Dec 2026)
+
+Umer's phone tests of "Talk by voice", with screenshots and a screen recording.
+
+- **It heard itself.** The phone speaker fed the assistant's voice back into the
+  microphone; the log showed 28 messages in 78 seconds, half of them its own words
+  counted as the visitor's. Settings: it no longer listens while it speaks
+  (interruptions off), waits longer for the end of a turn, background voice
+  filtering on. Cost: the visitor cannot cut in.
+- **"Sometimes male, sometimes female."** One male voice throughout, but nothing
+  told the assistant its gender, so its Urdu switched between masculine and
+  feminine forms. All three assistants now speak as a man; website voice stability
+  raised from 0.32 to 0.5.
+- **"No Hindi."** With the panel in English the voice session ran in English mode
+  and wrote the visitor's Urdu speech in Hindi script. Code: voice always starts in
+  Urdu mode, which also understands English; typed chat still follows the panel.
+  The voice prompt also names Hindi-only words to avoid.
+- **"You speak too much."** Because the visitor cannot interrupt, the voice prompt
+  now asks for two or three short sentences per turn; replies capped at 220 tokens.
+  This reverses the earlier "maximum information" instruction for voice only.
+
+Not confirmed by ear: Claude cannot hear audio. faizy_website 19.0.1.42.3.
+
+## 72. Sign-up code: an address Faizy already knows no longer gets silence (7 Dec 2026)
+
+Umer: "Users not receiving OTP while registering with app."
+
+Measured on production, read-only:
+- The mail server signs in fine (SMTP test ok); no sign-up code email is among the
+  failed mails.
+- The one sign-up code request of the day returned 200, yet no code was on file a
+  few minutes later and no customer was created. That is what the route did by
+  design for an address already on record: answer "ok" and send nothing.
+- Production holds 4 logins (3 staff, 1 customer) and 15 contacts with an email
+  and no login. Anyone testing with one of those addresses waited for a code that
+  was never sent. A customer the team had saved could not register at all.
+
+Change:
+- An address that already has a login, or that the team must sort out (two
+  contacts, a company, a vendor, a Faizy, a family login), gets a short email:
+  already with Faizy, sign in or use Forgot password, or message the team. The app
+  is still told the same "ok", and the mail goes only to the address itself, so the
+  route still does not reveal who is a customer.
+- A single customer contact the team saved, with no login, now gets the code. Signing
+  up with it puts the login on that same record: no duplicate, their name kept,
+  only an empty phone or country filled in.
+
+Also seen, not changed: 42 staff notification mails failed because they were sent
+as mashood@myfaizy.com, OdooBot or a personal address; the Titan mailbox only
+accepts hello@myfaizy.com as sender.
+
+faizy_website 19.0.1.42.4. Not confirmed with a real inbox.
+
+
+## 73. A new order could not be saved from the office form (7 Dec 2026)
+
+Umer sent a screenshot: creating order FZO-100059 (Grocery) as Administrator gave
+"Access Error: Evidence review fields cannot be set directly."
+
+Cause: faizy_pilot refuses any create that carries an evidence review field. The
+office form shows those fields, and on first save the form sends every field it
+shows, including the untouched starting values (state "none", no reviewer). So
+every new order typed into the form was refused. Orders from the app and the
+website were not affected because they never send those fields.
+
+Change:
+- On create, an evidence review field holding its empty starting value is dropped.
+  Any real value (submitted, approved, rejected, a reviewer, an exception name) is
+  still refused, as before. Writes are unchanged.
+- The state badge on the form is marked read-only, so the form no longer sends it.
+
+The evidence gate is not loosened: "none" is the lowest state and still blocks
+completion.
+
+faizy_pilot 19.0.1.1.1.
+
+
+## 74. Special occasions in the app, with reminders on the phone (7 Dec 2026)
+
+Umer: "In mobile app we need to add special occasions for members and their
+family to remember and we notify them for it", then "wife birthday, anniversary
+etc so that we can remind and person can ask us to arrange gift".
+
+Found first: the server already held "dates to remember" (`faizy.customer.date`,
+decision §50) with add and delete routes, but the app had no screen for them and
+nothing ever reminded anyone.
+
+Built:
+- A date can belong to a saved family member (`family_member_id`, optional).
+- Dates are shared by the family: every login of the family sees them. The person
+  who added one, or the account owner, can remove it. Limit 20 per family.
+- `GET /api/care/dates` lists them; each row says what Faizy can arrange for it
+  (Gifts to Relatives for a birthday, anniversary or other; Grave Visit for a
+  day of remembrance), only when that service is on.
+- App: a "Special occasions" screen (from Home and from Family), a "Coming up"
+  card on Home for anything within 7 days, and "Ask Faizy to arrange a gift",
+  which opens a new request with the service, the family member and a note
+  filled in. Nothing is sent until the customer sends the request.
+- Reminders are set on the phone itself (expo-notifications, local, yearly):
+  3 days before and on the day, 10:00 by the phone's clock. No push service,
+  no server, no cost, works offline. The customer switches them on; the phone
+  asks for notification permission then. Tapping a reminder opens the occasions.
+  Signing out clears them.
+
+Chosen on purpose:
+- Phone reminders, not email or WhatsApp: no new outgoing customer message
+  needed approval, and WhatsApp sending is still off.
+- A reminder for a day of remembrance carries no gift line.
+- 29 February is reminded on 28 February, which exists every year.
+
+Limits to know:
+- A phone only learns of an occasion added on another phone when the app is next
+  opened on it.
+- The reminder uses the language the app was in when it was last opened.
+- The notification icon is the app icon; no separate small icon was made.
+
+faizy_core 19.0.1.41.0, faizy_website 19.0.1.43.0, app 1.8.0 (versionCode 13).
+Not tested on a real phone: the reminder itself can only be seen on a device.
+
+
+## 75. App 2.0: one brand, five tabs, and photos and voice notes on a request (8 Dec 2026)
+
+Umer: "revisit the app design and navigation, make it super easy and
+understandable", "I want to make it as a brand" (answered: the app should feel
+like Faizy), "when customer requests, he can add image, voice etc", and "I just
+want user onboarding process very smooth and convenient". Mock screens were
+shown and approved first.
+
+App (version 2.0.0, versionCode 14):
+- Five tabs: Home, Requests, Family, Shops, Account. Nothing was removed; things
+  moved to where people look for them. Requests holds jobs and repeating
+  schedules; Family holds people, occasions and saved places; Account holds the
+  plan, payments, profile, language, app lock, tour and WhatsApp help.
+- Home leads with the brand: the real logo and tagline, the approved Faizy agent
+  photo, "Faizy Hai Na!", and Talk to Faizy as the one orange action. Six
+  service tiles follow, then one card for the next thing that matters (a job
+  under way, else an occasion within a week). Orange is spent once per screen.
+- A new customer sees three steps instead of tiles: add a family member, choose
+  a plan, send the first request. It becomes the normal Home once the first two
+  are done or a request exists.
+- Sign-up is two steps: details, then a screen with only the code. The code
+  field takes six digits; "send again" and "change my details" are separate.
+- A request can carry up to 5 photos, 1 voice note (2 minutes) and 1 PDF. They
+  are chosen on the last step and uploaded after the request is created, so a
+  failed upload never loses the request. More can be added from the request
+  while it is open.
+
+Server:
+- Attachments are ordinary attachments on the order, marked "faizy-request:<kind>".
+  The office form shows them under "From the customer".
+- Upload reads the type from the file itself, never from its name; limits are
+  enforced; the upload route requires a header that another website cannot send
+  with the customer's cookie; files are served back only to the family and
+  with nosniff; a PDF is always downloaded.
+- A customer can remove an attachment only while the request is still pending.
+
+Kept on purpose:
+- The request steps (service, who, where if needed, details). The mock showed
+  one screen; the existing steps carry pin and shop logic that is already
+  proven, so attachments were added to the details step instead of rewriting it.
+- Photos come from the phone's gallery. The camera permission stays blocked, as
+  the Play listing declares; the customer takes the photo with their camera app
+  first.
+
+Not done here: playing a saved voice note back inside the request (the helper
+and office hear it; the customer hears it before sending).
+
+faizy_core 19.0.1.42.0, faizy_website 19.0.1.44.0.
+
+Added the same night, on Umer's phone test of 2.0 (still decision 75):
+- "We should have request cancel option also before Faizy is assigned": the
+  customer can cancel their own request while it is pending and nobody has
+  been given the job. After that the app sends them to WhatsApp. A Care Credit
+  already used is not moved by code; Operations gets a to-do to return it, and
+  the app tells the customer so. A cancelled schedule stops repeating.
+- "Where can I see care coins": Home now shows the Care Credits left in one
+  line under the header; tapping it opens Account.
+- "I don't understand the use of this everything bar": the two filter rows on
+  Karachi Favourites are labelled ("What are you looking for?", "For an
+  occasion"), kinds come first, and the chips read "All kinds" and "Any".

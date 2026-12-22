@@ -20,13 +20,13 @@ from .utils import G_MANAGER
 
 class FaizyMyDesk(models.TransientModel):
     _name = 'faizy.my.desk'
-    _description = 'FAIZY my desk: today and this week'
+    _description = 'Faizy my desk: today and this week'
 
     name = fields.Char(default='My desk', readonly=True)  # the breadcrumb, nothing else
     user_id = fields.Many2one('res.users', default=lambda self: self.env.user, readonly=True)
     is_manager = fields.Boolean(compute='_compute_kpis')
 
-    # ── Work items (mail.activity, FAIZY types) ────────────────────────
+    # ── Work items (mail.activity, Faizy types) ────────────────────────
     work_open = fields.Integer(string='Waiting for me', compute='_compute_kpis')
     work_due_today = fields.Integer(string='Due today', compute='_compute_kpis')
     work_overdue = fields.Integer(string='Overdue', compute='_compute_kpis')
@@ -35,7 +35,7 @@ class FaizyMyDesk(models.TransientModel):
     done_week = fields.Integer(string='Done this week', compute='_compute_kpis')
     done_week_html = fields.Html(compute='_compute_kpis', sanitize=False)
 
-    # ── Planned work (standard project.task on a FAIZY desk project) ────
+    # ── Planned work (standard project.task on a Faizy desk project) ────
     plan_due_today = fields.Integer(string='Plan: due today', compute='_compute_kpis')
     plan_hours_today = fields.Float(string='Plan: hours today', compute='_compute_kpis')
     plan_overdue = fields.Integer(string='Plan: overdue', compute='_compute_kpis')

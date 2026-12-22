@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Answers to the two tappable profile questions (decision §50). noupdate so
+     operations can rename, add or retire one. An interest only ever leads to
+     services that already exist. -->
+<odoo noupdate="1">
+    <record id="profile_cares_for_parents" model="faizy.profile.option">
+        <field name="name">My parents</field>
+        <field name="code">cares_for_parents</field>
+        <field name="question">cares_for</field>
+        <field name="sequence">10</field>
+        <field name="icon">heart-outline</field>
+    </record>
+    <record id="profile_cares_for_spouse_children" model="faizy.profile.option">
+        <field name="name">My wife, husband or children</field>
+        <field name="code">cares_for_spouse_children</field>
+        <field name="question">cares_for</field>
+        <field name="sequence">20</field>
+        <field name="icon">people-outline</field>
+    </record>
+    <record id="profile_cares_for_siblings" model="faizy.profile.option">
+        <field name="name">Brothers, sisters or other relatives</field>
+        <field name="code">cares_for_siblings</field>
+        <field name="question">cares_for</field>
+        <field name="sequence">30</field>
+        <field name="icon">person-add-outline</field>
+    </record>
+    <record id="profile_cares_for_home" model="faizy.profile.option">
+        <field name="name">My home or property</field>
+        <field name="code">cares_for_home</field>
+        <field name="question">cares_for</field>
+        <field name="sequence">40</field>
+        <field name="icon">home-outline</field>
+        <field name="service_ids" eval="[(6, 0, [ref('service_prop')])]"/>
+    </record>
+    <record id="profile_cares_for_self" model="faizy.profile.option">
+        <field name="name">My own matters in Pakistan</field>
+        <field name="code">cares_for_self</field>
+        <field name="question">cares_for</field>
+        <field name="sequence">50</field>
+        <field name="icon">briefcase-outline</field>
+    </record>
+    <record id="profile_interest_health" model="faizy.profile.option">
+        <field name="name">Health and medicines</field>
+        <field name="code">interest_health</field>
+        <field name="question">interest</field>
+        <field name="sequence">60</field>
+        <field name="icon">medkit-outline</field>
+        <field name="service_ids" eval="[(6, 0, [ref('service_med'), ref('service_hosp'), ref('service_elder')])]"/>
+    </record>
+    <record id="profile_interest_home_help" model="faizy.profile.option">
+        <field name="name">Bills, groceries and home help</field>
+        <field name="code">interest_home_help</field>
+        <field name="question">interest</field>
+        <field name="sequence">70</field>
+        <field name="icon">basket-outline</field>
+        <field name="service_ids" eval="[(6, 0, [ref('service_bills'), ref('service_groc'), ref('service_maid')])]"/>
+    </record>
+    <record id="profile_interest_documents" model="faizy.profile.option">
+        <field name="name">Documents: NADRA, passport, attestation</field>
+        <field name="code">interest_documents</field>
+        <field name="question">interest</field>
+        <field name="sequence">80</field>
+        <field name="icon">document-text-outline</field>
+        <field name="service_ids" eval="[(6, 0, [ref('service_nad'), ref('service_pass'), ref('service_attest')])]"/>
+    </record>
+    <record id="profile_interest_tax_business" model="faizy.profile.option">
+        <field name="name">Tax and business paperwork</field>
+        <field name="code">interest_tax_business</field>
+        <field name="question">interest</field>
+        <field name="sequence">90</field>
+        <field name="icon">business-outline</field>
+        <field name="service_ids" eval="[(6, 0, [ref('service_fbr'), ref('service_company_reg'), ref('service_ntn')])]"/>
+    </record>
+    <record id="profile_interest_property" model="faizy.profile.option">
+        <field name="name">Property visits and papers</field>
+        <field name="code">interest_property</field>
+        <field name="question">interest</field>
+        <field name="sequence">100</field>
+        <field name="icon">map-outline</field>
+        <field name="service_ids" eval="[(6, 0, [ref('service_prop'), ref('service_property_docs')])]"/>
+    </record>
+    <record id="profile_interest_gifts" model="faizy.profile.option">
+        <field name="name">Gifts, flowers and Karachi favourites</field>
+        <field name="code">interest_gifts</field>
+        <field name="question">interest</field>
+        <field name="sequence">110</field>
+        <field name="icon">gift-outline</field>
+        <field name="service_ids" eval="[(6, 0, [ref('service_gift'), ref('service_flowers'), ref('service_food_sweets'), ref('service_food_famous')])]"/>
+    </record>
+    <record id="profile_interest_occasions" model="faizy.profile.option">
+        <field name="name">Eid, Qurbani and family occasions</field>
+        <field name="code">interest_occasions</field>
+        <field name="question">interest</field>
+        <field name="sequence">120</field>
+        <field name="icon">moon-outline</field>
+        <field name="service_ids" eval="[(6, 0, [ref('service_eid'), ref('service_qurb'), ref('service_wed')])]"/>
+    </record>
+    <record id="profile_interest_remembrance" model="faizy.profile.option">
+        <field name="name">Remembering loved ones who have passed</field>
+        <field name="code">interest_remembrance</field>
+        <field name="question">interest</field>
+        <field name="sequence">130</field>
+        <field name="icon">flower-outline</field>
+        <field name="service_ids" eval="[(6, 0, [ref('service_grave_visit'), ref('service_flowers')])]"/>
+    </record>
+    <record id="cron_faizy_dates_roll" model="ir.cron">
+        <field name="name">Faizy: roll remembered dates to next year</field>
+        <field name="model_id" ref="model_faizy_customer_date"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_roll_forward()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_faizy_service_wish_list" model="ir.ui.view">
+        <field name="name">faizy.service.wish.list</field>
+        <field name="model">faizy.service.wish</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" decoration-info="state == 'new'" decoration-muted="state in ('added', 'declined')">
+                <field name="create_date" string="Asked on" readonly="1"/>
+                <field name="partner_id"/>
+                <field name="asked_by_id" optional="hide"/>
+                <field name="name"/>
+                <field name="city"/>
+                <field name="source"/>
+                <field name="state"/>
+                <field name="team_note"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_faizy_service_wish_search" model="ir.ui.view">
+        <field name="name">faizy.service.wish.search</field>
+        <field name="model">faizy.service.wish</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="city"/>
+                <filter name="open" string="Open" domain="[('state', 'in', ('new', 'reviewing'))]"/>
+                <filter name="from_assistant" string="From the assistant" domain="[('source', '=', 'assistant')]"/>
+                <group>
+                    <filter name="by_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="by_city" string="City" context="{'group_by': 'city'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_faizy_service_wish" model="ir.actions.act_window">
+        <field name="name">Service Wishes</field>
+        <field name="res_model">faizy.service.wish</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No wishes yet</p>
+            <p>When a customer asks for something Faizy does not list, it is noted here.</p>
+        </field>
+    </record>
+</odoo>

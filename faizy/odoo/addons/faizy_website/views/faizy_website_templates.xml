@@ -70,7 +70,7 @@
 
             <div id="wrap" class="faizy-page">
 
-                <!-- ── Hero (FAIZY 2.0) ───────────────────────────────── -->
+                <!-- ── Hero (Faizy 2.0) ───────────────────────────────── -->
                 <section class="fz2-hero">
                     <div class="container position-relative">
                         <div class="row align-items-center g-5">
@@ -78,7 +78,7 @@
                                 <span class="fz2-kick"><i/>Karachi · WhatsApp-first</span>
                                 <h1 class="fz2-h1 mt-3 mb-3">You are far away.<br/>Worry does not have to be alone.</h1>
                                 <p class="fz2-lead mb-4">
-                                    FAIZY is the on-the-ground support for your family and everyday
+                                    Faizy is the on-the-ground support for your family and everyday
                                     needs in Karachi. Ask on WhatsApp, a person does it, and you see
                                     the proof.
                                 </p>
@@ -95,10 +95,10 @@
                                 <div class="fz2-arch">
                                     <div class="fz2-frame">
                                         <img src="/faizy_website/static/src/img/agent-hero.jpg"
-                                             alt="FAIZY Agent in a navy polo with the gold F emblem"
+                                             alt="Faizy Agent in a navy polo with the gold F emblem"
                                              width="360" height="540" fetchpriority="high"/>
                                     </div>
-                                    <span class="fz2-tag">FAIZY Agent · illustrative character</span>
+                                    <span class="fz2-tag">Faizy Agent · illustrative character</span>
                                 </div>
                             </div>
                         </div>
@@ -282,7 +282,7 @@
                                 <h3 class="accordion-header">
                                     <button class="accordion-button collapsed" type="button"
                                             data-bs-toggle="collapse" data-bs-target="#faq1">
-                                        <span itemprop="name">What counts as a care activity?</span>
+                                        <span itemprop="name">What uses a Care Credit?</span>
                                     </button>
                                 </h3>
                                 <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faizyFaq"
@@ -469,7 +469,7 @@
                                 Get started
                             </a>
                             <p t-if="show_prices" class="text-muted small text-center mt-3 mb-0">
-                                Extra activities
+                                Extra Care Credits
                                 <span t-out="display_currency.name"/>
                                 <span t-out="plan.overage_display(display_currency)"/> each
                             </p>
@@ -745,7 +745,7 @@
                             prescriptions. This page says exactly what we hold, who
                             can see it, and how to make us delete it.
                         </p>
-                        <p class="fz-legal-updated mt-3 mb-0">Last updated 9 August 2026</p>
+                        <p class="fz-legal-updated mt-3 mb-0">Last updated 8 December 2026</p>
                     </div>
                 </section>
 
@@ -763,6 +763,8 @@
                                     <li><a href="#whatsapp">WhatsApp and Meta</a></li>
                                     <li><a href="#payments">Payments</a></li>
                                     <li><a href="#keep">How long we keep it</a></li>
+                                    <li><a href="#app">The Faizy app</a></li>
+                                    <li><a href="#ask">Ask Faizy on this website</a></li>
                                     <li><a href="#rights">Your choices</a></li>
                                     <li><a href="#changes">Changes</a></li>
                                     <li><a href="#contact">Contacting us</a></li>
@@ -793,7 +795,7 @@
                             <h3>You, the subscriber</h3>
                             <ul>
                                 <li>Your name, WhatsApp number, email address and the country you live in.</li>
-                                <li>Your plan, your invoices, and how many care activities you have used.</li>
+                                <li>Your plan, your invoices, and how many Care Credits you have used.</li>
                                 <li>Your wallet balance and every top-up, charge and refund that made it.</li>
                                 <li>The messages you send us on WhatsApp, and the ones we send you.</li>
                             </ul>
@@ -829,7 +831,7 @@
                             </p>
                             <ul>
                                 <li><strong>To run the service</strong> — an address to deliver to, a phone to call, a note about a medicine that matters.</li>
-                                <li><strong>To bill you</strong> — plan price, activities used, overage, wallet movements and invoices.</li>
+                                <li><strong>To bill you</strong> — plan price, Care Credits used, overage, wallet movements and invoices.</li>
                                 <li><strong>To keep people safe</strong> — vetting Faizies, and a proof-of-delivery photo so you can see what actually happened.</li>
                                 <li><strong>To answer you</strong> — the WhatsApp thread is the service, so we keep it.</li>
                             </ul>
@@ -882,6 +884,12 @@
                                 and whether it was paid. When a provider is in place
                                 we will name it on this page.
                             </p>
+                            <p>
+                                If you pay for a plan from your own Easypaisa or bank
+                                app, we store the payment reference, the amount and the
+                                transaction ID you send us, so our team can match it to
+                                your payment. We do not see your account sign-in or PIN.
+                            </p>
 
                             <h2 id="keep">How long we keep it</h2>
                             <p class="fz-legal-plain">
@@ -920,6 +928,118 @@
                                     </tr>
                                 </table>
                             </div>
+
+                            <h2 id="app">The Faizy app</h2>
+                            <p class="fz-legal-plain">
+                                The app uses the same account and the same records as
+                                WhatsApp and this website. It adds these things.
+                            </p>
+                            <ul>
+                                <li><strong>Location, only when you ask.</strong> If you tap
+                                    "Use my current location", the app reads your phone's location
+                                    once to place the map pin. Otherwise you place the pin yourself.
+                                    We store only the pin you send, on that request or family member.</li>
+                                <li><strong>Microphone, only while you talk to Faizy.</strong> The
+                                    speaking assistant hears you only after you tap Start talking,
+                                    and stops when you tap End. Speech is processed by our voice
+                                    provider, ElevenLabs, to understand and answer you. The assistant
+                                    fills in a request; nothing is sent until you tap Send.</li>
+                                <li><strong>Care needs you choose to share.</strong> When you add a
+                                    family member you may tell us about care needs. Only our operations
+                                    team can see them, and only after you confirm the family member
+                                    agreed.</li>
+                                <li><strong>About you, only if you choose.</strong> You may tell us
+                                    where you live, who you care for, what matters to you, your kind
+                                    of work, and whether you have property or paperwork in Pakistan.
+                                    All of it is optional and you can change it at any time. We use
+                                    it to show services that fit you and so our team can serve you
+                                    better. We do not ask for your religion, sect or income.</li>
+                                <li><strong>Places and dates you save.</strong> You may mark a place
+                                    on the map, such as a loved one's grave, a property or a home,
+                                    and save dates you want remembered. They stay on your account
+                                    until you remove them.</li>
+                                <li><strong>Family sign-ins.</strong> If you give a family member app
+                                    access, we email them once at the address you enter. They then
+                                    see the same family, plan and requests as you.</li>
+                                <li><strong>What the speaking assistant is told.</strong> Your first
+                                    name, your family members' names and their relation to you, your
+                                    plan and Care Credits left, and the screen you are on. No phone
+                                    numbers, addresses or care needs.</li>
+                            </ul>
+                            <p>
+                                The app has no advertising and no tracking for advertising.
+                                Data travels encrypted (HTTPS) to our servers.
+                            </p>
+
+                            <h2 id="occasions">Special occasions and reminders</h2>
+                            <p class="fz-legal-plain">
+                                You can save occasions such as a birthday or an anniversary
+                                in the app. Saving them is optional.
+                            </p>
+                            <ul>
+                                <li><strong>What is saved.</strong> The name you give the occasion,
+                                    its kind, its day and month, and the family member it belongs
+                                    to if you choose one.</li>
+                                <li><strong>Who sees it.</strong> Everyone who signs in to your
+                                    family account, and the Faizy team.</li>
+                                <li><strong>Reminders.</strong> If you switch reminders on, they
+                                    are set on your own phone and shown by your phone. You can
+                                    switch them off in the app or in your phone settings, and
+                                    signing out clears them.</li>
+                                <li><strong>Removing.</strong> You can remove an occasion in the app
+                                    at any time.</li>
+                            </ul>
+
+                            <h2 id="attachments">Photos, voice notes and files on a request</h2>
+                            <p class="fz-legal-plain">
+                                In the app you can add photos, a voice note or a PDF file
+                                to a request. Adding them is optional.
+                            </p>
+                            <ul>
+                                <li><strong>What is saved.</strong> The photos, voice note or file you
+                                    choose, stored with that request on our servers.</li>
+                                <li><strong>Who sees it.</strong> The Faizy team and the helper doing
+                                    the job, and the people who sign in to your family account.</li>
+                                <li><strong>Microphone and photos.</strong> The app records only while
+                                    you press the voice button, and reads only the photos or file
+                                    you pick.</li>
+                                <li><strong>Removing.</strong> You can remove what you added while the
+                                    request is still waiting. After that it stays with the request's
+                                    record.</li>
+                            </ul>
+
+                            <h2 id="ask">Ask Faizy on this website</h2>
+                            <p class="fz-legal-plain">
+                                The quick answers stay in your browser. A conversation
+                                with the AI assistant starts only when you press Chat
+                                with AI or Talk by voice.
+                            </p>
+                            <ul>
+                                <li><strong>Quick answers.</strong> The ready answers are matched in
+                                    your browser. What you type there is not sent to us and is not
+                                    stored.</li>
+                                <li><strong>Chat with AI and Talk by voice.</strong> These are
+                                    answered by an AI assistant, not a person. What you type or say
+                                    is processed by our provider, ElevenLabs, to understand and
+                                    answer you, and may be stored by them and reviewed by us to
+                                    improve the service. The microphone is used only during a voice
+                                    conversation you started.</li>
+                                <li><strong>You do not sign in.</strong> The assistant is not told who
+                                    you are and cannot see any account, family or request. Please do
+                                    not give it passwords, card numbers or ID numbers.</li>
+                                <li><strong>Daily limit.</strong> To keep the assistant fair for
+                                    everyone, we count how many AI conversations start from your
+                                    internet address each day. That count is deleted after a day.</li>
+                            </ul>
+
+                            <h2 id="delete">Deleting your account</h2>
+                            <p>
+                                In the app: <strong>Profile, then Delete my account</strong>. Or ask
+                                us on WhatsApp or by email. Your login stops working at once, and we
+                                delete your personal and family details within 30 days. Invoices and
+                                the wallet ledger are kept as long as tax law requires, as set out
+                                above. More on <a href="/delete-account">/delete-account</a>.
+                            </p>
 
                             <h2 id="rights">Your choices</h2>
                             <p class="fz-legal-plain">
@@ -991,6 +1111,40 @@
         <field name="active" eval="False"/>
     </record>
 
+    <!-- "Ask Faizy": ready answers first (free), an AI conversation only when
+         the visitor asks for one (decisions 64 and 65). -->
+    <template id="faizy_ask" inherit_id="website.layout" name="Faizy — Ask Faizy button">
+        <xpath expr="//div[@id='wrapwrap']" position="after">
+            <div class="fz-ask" t-if="not no_footer and not request.env['ir.config_parameter'].sudo().get_param('faizy.ask_faizy_hidden')">
+                <section class="fz-ask-panel" hidden="hidden" aria-label="Ask Faizy">
+                    <header class="fz-ask-head">
+                        <strong>Ask Faizy</strong>
+                        <span class="fz-ask-head-tools">
+                            <button type="button" class="fz-ask-lang" aria-label="Change language">اردو</button>
+                            <button type="button" class="fz-ask-close" aria-label="Close"><i class="fa fa-times" aria-hidden="true"/></button>
+                        </span>
+                    </header>
+                    <div class="fz-ask-log" role="log" aria-live="polite"/>
+                    <div class="fz-ask-chips"/>
+                    <form class="fz-ask-form">
+                        <label class="visually-hidden" for="fz-ask-input">Type your question</label>
+                        <input id="fz-ask-input" class="fz-ask-input" type="text" maxlength="300" autocomplete="off" placeholder="Type your question"/>
+                        <button type="submit" class="fz-ask-send" aria-label="Send"><i class="fa fa-paper-plane" aria-hidden="true"/></button>
+                    </form>
+                    <footer class="fz-ask-foot">
+                        <button type="button" class="fz-ask-ai" data-ai="text" hidden="hidden"><i class="fa fa-comments-o" aria-hidden="true"/> Chat with AI</button>
+                        <button type="button" class="fz-ask-ai" data-ai="voice" hidden="hidden"><i class="fa fa-microphone" aria-hidden="true"/> Talk by voice</button>
+                        <a class="fz-ask-whatsapp" href="/whatsapp" rel="noopener"><i class="fa fa-whatsapp" aria-hidden="true"/> Open WhatsApp</a>
+                    </footer>
+                </section>
+                <button type="button" class="fz-ask-button">
+                    <i class="fa fa-comments" aria-hidden="true"/> Ask Faizy
+                    <span class="fz-ask-sub">Quick answers · AI chat · voice</span>
+                </button>
+            </div>
+        </xpath>
+    </template>
+
     <template id="faizy_footer" inherit_id="website.layout" name="Faizy Footer">
         <xpath expr="//div[@id='footer']" position="replace">
             <div id="footer" class="fz-footer" t-if="not no_footer">
@@ -1011,6 +1165,8 @@
                                 <li><a href="/">Home</a></li>
                                 <li><a href="/pricing">Plans</a></li>
                                 <li><a href="/start">Get started</a></li>
+                                <li><a href="/places">Karachi Favourites</a></li>
+                                <li><a href="/from">Living abroad</a></li>
                                 <li><a href="/join">Become a Faizy</a></li>
                                 <li><a href="/contactus">Contact us</a></li>
                                 <li><a href="/privacy">Privacy policy</a></li>
@@ -1193,7 +1349,7 @@
                                                     <span class="text-muted">/mo</span>
                                                 </span>
                                                 <span class="fz-planpick-meta">
-                                                    <t t-out="plan.activities_included"/> activities a month
+                                                    <t t-out="plan.activities_included"/> Care Credits a month
                                                 </span>
                                             </t>
                                             <span t-else="" class="fz-planpick-meta" t-out="plan.description"/>
@@ -1623,4 +1779,460 @@
         </t>
     </template>
 
+    <!-- Account deletion: the public page Google Play links to. -->
+    <!-- Places Faizy can order from (decision §60). Public, for search engines:
+         no shop phone numbers, no ratings, no prices. -->
+    <template id="place_card" name="Faizy — Place card">
+        <t t-set="look" t-value="looks.get(place.category) or looks['shopping']"/>
+        <a t-att-href="place_url(place)" class="fz-card fz-card--hover fz-place-card" t-attf-style="--fz-cat: #{look[1]};">
+            <span class="fz-place-icon" aria-hidden="true"><i t-attf-class="fa #{look[0]}"/></span>
+            <span class="fz-place-body">
+                <span class="fz-place-name" t-out="place.name"/>
+                <span class="fz-place-where">
+                    <i class="fa fa-map-marker" aria-hidden="true"/>
+                    <t t-if="place.area"><t t-out="place.area"/>, <t t-out="place.city"/></t>
+                    <t t-elif="place.address"><t t-out="place.address"/>, <t t-out="place.city"/></t>
+                    <t t-else="" t-out="place.city"/>
+                </span>
+                <span class="fz-place-tags">
+                    <span t-if="place.source == 'team' and show_pick" class="fz-tag fz-tag--pick"><i class="fa fa-star" aria-hidden="true"/> Faizy pick</span>
+                    <span t-if="place.speciality" class="fz-tag">Known for <t t-out="place.speciality"/></span>
+                    <span t-elif="place.kind" class="fz-tag" t-out="place.kind"/>
+                    <span t-if="place.cuisine and not place.speciality" class="fz-tag fz-tag--soft" t-out="place.cuisine"/>
+                    <span t-if="place.opening_hours" class="fz-tag fz-tag--soft"><i class="fa fa-clock-o" aria-hidden="true"/> Hours listed</span>
+                </span>
+            </span>
+            <i class="fa fa-angle-right fz-place-go" aria-hidden="true"/>
+        </a>
+    </template>
+
+    <template id="places_pager" name="Faizy — Places pager">
+        <nav t-if="fz_pager and fz_pager['last'] &gt; 1" class="fz-places-pager mt-5" aria-label="Pages">
+            <a t-if="fz_pager['prev']" t-att-href="fz_pager['prev']" rel="prev" class="fz-page-btn"><i class="fa fa-angle-left" aria-hidden="true"/> Previous</a>
+            <t t-foreach="fz_pager['pages']" t-as="p">
+                <span t-if="p is None" class="fz-page-gap" aria-hidden="true">…</span>
+                <span t-elif="p[0] == fz_pager['page']" class="fz-page-num is-on" aria-current="page" t-out="p[0]"/>
+                <a t-else="" t-att-href="p[1]" class="fz-page-num" t-out="p[0]"/>
+            </t>
+            <a t-if="fz_pager['next']" t-att-href="fz_pager['next']" rel="next" class="fz-page-btn">Next <i class="fa fa-angle-right" aria-hidden="true"/></a>
+        </nav>
+    </template>
+
+    <template id="places_source_note" name="Faizy — Places source note">
+        <p class="fz-places-note mt-5 mb-0">
+            These shops are not Faizy partners and have not endorsed Faizy. We buy from them
+            like any customer. Shop names belong to their owners.
+            <t t-if="has_osm">
+                Places marked "Faizy pick" were added by the Faizy team. The others are listed from
+                <a href="https://www.openstreetmap.org/copyright" rel="noopener nofollow" target="_blank">© OpenStreetMap contributors</a>
+                and have not been checked by Faizy: ask us and we will confirm before you order.
+            </t>
+        </p>
+    </template>
+
+    <template id="places_types" name="Faizy — Place type tiles">
+        <div class="fz-cat-grid">
+            <a t-foreach="categories" t-as="cat" t-attf-href="/places/c/#{cat[0]}"
+               t-attf-class="fz-cat-tile #{current == cat[0] and 'is-on' or ''}" t-attf-style="--fz-cat: #{looks[cat[0]][1]};">
+                <span class="fz-cat-icon" aria-hidden="true"><i t-attf-class="fa #{looks[cat[0]][0]}"/></span>
+                <span class="fz-cat-text">
+                    <span class="fz-cat-name" t-out="cat[1]"/>
+                    <span class="fz-cat-count"><t t-out="'{:,}'.format(cat[2])"/> places</span>
+                </span>
+            </a>
+        </div>
+    </template>
+
+    <template id="places" name="Faizy — Places to order from">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Order from Karachi's famous shops</t>
+            <t t-set="website_meta_description">Karachi food spots, sweets, bakeries, brands and markets that Faizy can buy from and deliver to your family, with the receipt and a photo.</t>
+
+            <div id="wrap" class="faizy-page">
+                <section class="fz-hero" style="padding-bottom: clamp(2rem, 5vw, 3rem);">
+                    <div class="container position-relative">
+                        <p class="fz-eyebrow mb-2">Karachi Favourites</p>
+                        <h1 class="fz-display mb-3" style="font-size: clamp(2rem, 5.5vw, 3.5rem);">
+                            Order from Karachi's famous shops, from wherever you live
+                        </h1>
+                        <p class="fz-hero-sub fz-lead mb-4" style="max-width: 46rem;">
+                            Tell Faizy what you want and from where. A Faizy buys it like any customer,
+                            delivers it to your family, and sends you the receipt and a photo.
+                        </p>
+                        <form action="/places" method="get" class="fz-places-search" role="search">
+                            <input type="hidden" name="occasion" t-if="chosen" t-att-value="chosen.code"/>
+                            <label class="visually-hidden" for="fz-places-q">Search a shop, dish or area</label>
+                            <span class="fz-places-search-field">
+                                <i class="fa fa-search" aria-hidden="true"/>
+                                <input id="fz-places-q" type="search" name="q" t-att-value="q" class="form-control form-control-lg"
+                                       placeholder="Search a shop, dish or area"/>
+                            </span>
+                            <button type="submit" class="btn btn-faizy btn-lg">Search</button>
+                        </form>
+                        <p class="fz-places-stat mt-3 mb-0" t-if="total"><strong t-out="'{:,}'.format(total)"/> places across Karachi</p>
+                        <p class="mt-2 mb-0"><a href="/from">Living abroad? See how Faizy works from your country</a></p>
+                    </div>
+                </section>
+
+                <section class="fz-section fz-section--tight">
+                    <div class="container">
+                        <div class="fz-places-filter" t-if="occasions">
+                            <a t-attf-href="/places#{q and '?q=%s' % q or ''}" t-attf-class="fz-pill #{not chosen and 'is-on' or ''}">Everything</a>
+                            <a t-foreach="occasions" t-as="occ" t-attf-href="/places?occasion=#{occ.code}#{q and '&amp;q=%s' % q or ''}"
+                               t-attf-class="fz-pill #{chosen == occ and 'is-on' or ''}" t-out="occ.name"/>
+                        </div>
+
+                        <t t-if="results is not None">
+                            <p class="text-muted mt-3 mb-0">
+                                <t t-out="'{:,}'.format(count)"/> of <t t-out="'{:,}'.format(total)"/> places<t t-if="q"> for "<t t-out="q"/>"</t><t t-if="chosen"> in <t t-out="chosen.name"/></t>.
+                                <a href="/places">Show all</a>
+                            </p>
+                            <div t-if="not results" class="fz-card fz-places-empty mt-4">
+                                <span class="fz-place-icon" aria-hidden="true"><i class="fa fa-search"/></span>
+                                <div>
+                                    <h2 class="h5 mb-2">Nothing matches that yet</h2>
+                                    <p class="text-muted mb-0">Try the area or the dish, or <a t-att-href="ask_url or '/whatsapp'" rel="noopener">tell us the shop on WhatsApp</a>. If it is in Karachi, we will check whether a Faizy can buy from it.</p>
+                                </div>
+                            </div>
+                            <div class="fz-places-grid mt-4" t-if="results">
+                                <t t-foreach="results" t-as="place" t-call="faizy_website.place_card"><t t-set="show_pick" t-value="has_osm"/></t>
+                            </div>
+                            <t t-call="faizy_website.places_pager"/>
+                        </t>
+
+                        <t t-else="">
+                            <div t-if="categories" class="mt-4">
+                                <h2 class="fz-places-h mb-3">Browse by type</h2>
+                                <t t-call="faizy_website.places_types"><t t-set="current" t-value="None"/></t>
+                            </div>
+
+                            <div t-if="groups" class="fz-places-picks mt-5">
+                                <p class="fz-eyebrow mb-1">Faizy picks</p>
+                                <h2 class="fz-places-h mb-0">Chosen by the Faizy team</h2>
+                            </div>
+                            <div t-foreach="groups" t-as="group" class="mt-4">
+                                <h3 class="fz-places-sub mb-1" t-out="group['service'].name"/>
+                                <p class="text-muted mb-3" t-if="group['service'].description" t-out="group['service'].description"/>
+                                <div class="fz-places-grid">
+                                    <t t-foreach="group['places']" t-as="place" t-call="faizy_website.place_card"><t t-set="show_pick" t-value="False"/></t>
+                                </div>
+                            </div>
+
+                            <div t-if="areas" class="mt-5">
+                                <h2 class="fz-places-h mb-3">Browse by area</h2>
+                                <div class="fz-places-filter">
+                                    <a t-foreach="areas" t-as="area" t-attf-href="/places/a/#{area['slug']}" class="fz-pill fz-pill--area">
+                                        <i class="fa fa-map-marker" aria-hidden="true"/> <t t-out="area['name']"/> <span class="fz-pill-count" t-out="'{:,}'.format(area['count'])"/>
+                                    </a>
+                                </div>
+                            </div>
+                        </t>
+
+                        <t t-call="faizy_website.places_source_note"/>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <template id="places_listing" name="Faizy — Places by type or area">
+        <t t-call="website.layout">
+            <t t-set="additional_title" t-value="page_title"/>
+            <t t-set="website_meta_description"><t t-out="heading"/>: <t t-out="count"/> places in <t t-out="city"/> that Faizy can buy from and deliver to your family, with the receipt and a photo.</t>
+
+            <div id="wrap" class="faizy-page">
+                <section class="fz-hero" style="padding-bottom: clamp(2rem, 5vw, 3rem);">
+                    <div class="container position-relative">
+                        <p class="fz-eyebrow mb-2"><a href="/places" class="text-reset" t-out="eyebrow"/></p>
+                        <div class="fz-places-title mb-3" t-attf-style="--fz-cat: #{hero_look[1]};">
+                            <span class="fz-place-icon fz-place-icon--lg" aria-hidden="true"><i t-attf-class="fa #{hero_look[0]}"/></span>
+                            <h1 class="fz-display mb-0" style="font-size: clamp(1.9rem, 5vw, 3.2rem);"><t t-out="heading"/><t t-if="'in ' not in heading"> in <t t-out="city"/></t></h1>
+                        </div>
+                        <p class="fz-hero-sub fz-lead mb-4" style="max-width: 46rem;" t-out="lead"/>
+                        <a href="/whatsapp" rel="noopener" class="btn btn-faizy btn-lg me-2 mb-2">Order through Faizy on WhatsApp</a>
+                        <a href="/places" class="btn btn-faizy-ghost btn-lg mb-2">All Karachi Favourites</a>
+                    </div>
+                </section>
+
+                <section class="fz-section fz-section--tight">
+                    <div class="container">
+                        <p class="fz-places-stat mb-4"><strong t-out="'{:,}'.format(count)"/> places<t t-if="fz_pager['last'] &gt; 1"> · page <t t-out="fz_pager['page']"/> of <t t-out="fz_pager['last']"/></t></p>
+                        <div class="fz-places-grid">
+                            <t t-foreach="places" t-as="place" t-call="faizy_website.place_card"><t t-set="show_pick" t-value="has_osm"/></t>
+                        </div>
+                        <t t-call="faizy_website.places_pager"/>
+
+                        <div t-if="categories" class="mt-5">
+                            <h2 class="fz-places-h mb-3">Browse by type</h2>
+                            <t t-call="faizy_website.places_types"/>
+                        </div>
+                        <t t-call="faizy_website.places_source_note"/>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <template id="place" name="Faizy — A place to order from">
+        <t t-call="website.layout">
+            <t t-set="additional_title"><t t-out="place.name"/>, <t t-out="place.area or place.city"/></t>
+            <t t-set="website_meta_description">Order from <t t-out="place.name"/> in <t t-out="place.area or place.city"/> through Faizy and have it delivered to your family in <t t-out="place.city"/>.</t>
+            <t t-set="look" t-value="looks.get(place.category) or looks['shopping']"/>
+
+            <div id="wrap" class="faizy-page" t-attf-style="--fz-cat: #{look[1]};">
+                <script t-foreach="ld_blocks" t-as="ld" type="application/ld+json" t-out="ld"/>
+                <section class="fz-hero" style="padding-bottom: clamp(2rem, 5vw, 3rem);">
+                    <div class="container position-relative">
+                        <p class="fz-eyebrow mb-3">
+                            <a href="/places" class="text-reset">Karachi Favourites</a>
+                            <t t-if="place.source == 'team'"> · <t t-out="place.service_id.name"/></t>
+                            <t t-elif="category_label"> · <a t-attf-href="/places/c/#{place.category}" class="text-reset" t-out="category_label"/></t>
+                        </p>
+                        <div class="row align-items-center g-4">
+                            <div t-attf-class="col-12 #{place.image and 'col-lg-8' or ''}">
+                                <div class="fz-places-title mb-2">
+                                    <span t-if="not place.image" class="fz-place-icon fz-place-icon--lg" aria-hidden="true"><i t-attf-class="fa #{look[0]}"/></span>
+                                    <h1 class="fz-display mb-0" style="font-size: clamp(1.9rem, 5vw, 3.2rem);" t-out="place.name"/>
+                                </div>
+                                <p class="fz-hero-sub fz-lead mb-3"><i class="fa fa-map-marker me-1" aria-hidden="true"/> <t t-if="place.source == 'osm' and place.kind"><t t-out="place.kind"/> in </t><t t-out="place.area or place.city"/><t t-if="place.area">, <t t-out="place.city"/></t></p>
+                                <p class="mb-4">
+                                    <span t-if="place.source == 'team'" class="fz-tag fz-tag--pick"><i class="fa fa-star" aria-hidden="true"/> Faizy pick</span>
+                                    <span t-else="" class="fz-tag fz-tag--soft">Listed from OpenStreetMap</span>
+                                </p>
+                                <a t-if="whatsapp_url" t-att-href="whatsapp_url" rel="noopener" class="btn btn-faizy btn-lg me-2 mb-2">Order through Faizy on WhatsApp</a>
+                                <a href="/start" class="btn btn-faizy-ghost btn-lg mb-2">Get started</a>
+                            </div>
+                            <div class="col-12 col-lg-4" t-if="place.image">
+                                <img t-attf-src="/places/#{place.id}/image" t-att-alt="place.name" class="fz-place-photo" loading="lazy"/>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="fz-section fz-section--tight">
+                    <div class="container">
+                        <div class="row g-4">
+                            <div class="col-12 col-lg-7">
+                                <div class="fz-card">
+                                    <h2 class="h5 mb-3">About this place</h2>
+                                    <dl class="fz-place-facts mb-0">
+                                        <t t-if="place.speciality"><dt><i class="fa fa-star-o" aria-hidden="true"/> Known for</dt><dd t-out="place.speciality"/></t>
+                                        <t t-if="place.source == 'osm' and place.kind"><dt><i t-attf-class="fa #{look[0]}" aria-hidden="true"/> Type</dt><dd t-out="place.kind"/></t>
+                                        <t t-if="place.cuisine"><dt><i class="fa fa-cutlery" aria-hidden="true"/> Serves</dt><dd t-out="place.cuisine"/></t>
+                                        <dt><i class="fa fa-map-marker" aria-hidden="true"/> Where</dt><dd><t t-if="place.address"><t t-out="place.address"/>, </t><a t-if="area_url" t-att-href="area_url" t-out="place.area"/><t t-else="" t-out="place.area or place.city"/><t t-if="place.area">, <t t-out="place.city"/></t></dd>
+                                        <t t-if="place.opening_hours"><dt><i class="fa fa-clock-o" aria-hidden="true"/> Open</dt><dd><t t-out="place.opening_hours"/> <span class="text-muted" t-if="place.source == 'team'">(as the shop told us)</span><span class="text-muted" t-else="">(as listed on OpenStreetMap)</span></dd></t>
+                                        <t t-if="place.website and place.source == 'osm'"><dt><i class="fa fa-globe" aria-hidden="true"/> Website</dt><dd><a t-att-href="place.website" rel="noopener nofollow ugc" target="_blank">The shop's own website</a></dd></t>
+                                        <t t-if="occasions"><dt><i class="fa fa-gift" aria-hidden="true"/> Good for</dt><dd><a t-foreach="occasions" t-as="occ" t-attf-href="/places?occasion=#{occ.code}" class="fz-pill me-1 mb-1" t-out="occ.name"/></dd></t>
+                                    </dl>
+                                    <a t-att-href="maps_url" rel="noopener nofollow" target="_blank" class="fz-place-map mt-4">
+                                        <i class="fa fa-location-arrow" aria-hidden="true"/> Find it on Google Maps
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-5">
+                                <div class="fz-card fz-place-steps">
+                                    <h2 class="h5 mb-3">How ordering works</h2>
+                                    <ol class="mb-0">
+                                        <li>Tell us what you want from <t t-out="place.name"/> and who it is for.</li>
+                                        <li><t t-if="place.source == 'osm'">The Faizy team checks the shop and confirms the price with you on WhatsApp before buying.</t><t t-else="">The Faizy team confirms the price with you on WhatsApp before buying.</t></li>
+                                        <li>A Faizy buys it, delivers it in <t t-out="place.city"/>, and sends you the receipt and a photo.</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div t-if="nearby" class="mt-5">
+                            <h2 class="fz-places-h mb-3">More <t t-out="(category_label or 'places').lower()"/><t t-if="place.area"> in <t t-out="place.area"/></t></h2>
+                            <div class="fz-places-grid">
+                                <t t-foreach="nearby" t-as="other" t-call="faizy_website.place_card"><t t-set="place" t-value="other"/><t t-set="show_pick" t-value="place.source == 'osm'"/></t>
+                            </div>
+                        </div>
+
+                        <p class="fz-places-note mt-5 mb-0">
+                            <t t-out="place.name"/> is not a Faizy partner and has not endorsed Faizy. We buy there
+                            like any customer. The shop's name belongs to its owner.
+                            <t t-if="place.source == 'osm'">
+                                This listing comes from
+                                <a href="https://www.openstreetmap.org/copyright" rel="noopener nofollow" target="_blank">© OpenStreetMap contributors</a>
+                                and has not been checked by Faizy, so details may be out of date
+                            </t>
+                        </p>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <template id="abroad_services" name="Faizy — What Faizy does, for the abroad pages">
+        <t t-set="accents" t-value="['#F69E22', '#7C5CFF', '#12B3A6', '#2E90FA', '#F0567A', '#12B76A']"/>
+        <div class="row g-3 g-lg-4">
+            <t t-foreach="service_categories" t-as="category">
+                <div class="col-12 col-sm-6 col-lg-4">
+                    <div class="fz-tile" t-attf-style="--fz-tile: #{accents[category_index % len(accents)]};">
+                        <div class="fz-tile-icon" t-out="category.icon"/>
+                        <h3 class="h5 mb-2" t-out="category.name"/>
+                        <p class="text-muted mb-2 small" t-if="category.tagline" t-out="category.tagline"/>
+                        <p class="small mb-0" t-out="', '.join(category.service_ids.filtered('active').mapped('name'))"/>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </template>
+
+    <template id="abroad" name="Faizy — For Pakistanis living abroad">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Look after your family in Karachi from abroad</t>
+            <t t-set="website_meta_description">Living abroad with family in Karachi? Tell Faizy what they need. A Faizy does it in person and sends you the receipt and a photo.</t>
+            <div id="wrap" class="faizy-page">
+                <section class="fz-hero" style="padding-bottom: clamp(2rem, 5vw, 3rem);">
+                    <div class="container position-relative">
+                        <p class="fz-eyebrow mb-2">For Pakistanis living abroad</p>
+                        <h1 class="fz-display mb-3" style="font-size: clamp(2rem, 5.5vw, 3.5rem);">Look after your family in Karachi, from wherever you live</h1>
+                        <p class="fz-hero-sub fz-lead mb-4" style="max-width: 46rem;">
+                            Tell Faizy what your family needs. A Faizy does it in person in Karachi
+                            and sends you the receipt and a photo.
+                        </p>
+                        <a t-if="whatsapp_url" t-att-href="whatsapp_url" rel="noopener" class="btn btn-faizy btn-lg me-2 mb-2">Message Faizy on WhatsApp</a>
+                        <a href="/start" class="btn btn-faizy-ghost btn-lg mb-2">Get started</a>
+                    </div>
+                </section>
+                <section class="fz-section fz-section--tight">
+                    <div class="container">
+                        <h2 class="fz-places-h mb-3">Where do you live?</h2>
+                        <div class="fz-cat-grid">
+                            <a t-foreach="countries" t-as="c" t-attf-href="/from/#{c['slug']}" class="fz-cat-tile">
+                                <span class="fz-cat-icon" aria-hidden="true"><i class="fa fa-globe"/></span>
+                                <span class="fz-cat-text">
+                                    <span class="fz-cat-name" t-out="c['name']"/>
+                                    <span class="fz-cat-count">Faizy from <t t-out="c['place']"/></span>
+                                </span>
+                            </a>
+                        </div>
+                        <p class="text-muted mt-3 mb-0">Somewhere else? Faizy works the same way from any country: <a href="/whatsapp" rel="noopener">message us on WhatsApp</a>.</p>
+
+                        <h2 class="fz-places-h mt-5 mb-3">What Faizy can do for your family</h2>
+                        <t t-call="faizy_website.abroad_services"/>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <template id="abroad_country" name="Faizy — From one country">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Send food, medicines and gifts to family in Karachi from <t t-out="country['place']"/></t>
+            <t t-set="website_meta_description">Living in <t t-out="country['place']"/> with family in Karachi? Tell Faizy what they need: medicines, groceries, food, gifts, visits. A Faizy does it in person and sends you the receipt and a photo.</t>
+            <div id="wrap" class="faizy-page">
+                <script t-foreach="ld_blocks" t-as="ld" type="application/ld+json" t-out="ld"/>
+                <section class="fz-hero" style="padding-bottom: clamp(2rem, 5vw, 3rem);">
+                    <div class="container position-relative">
+                        <p class="fz-eyebrow mb-2"><a href="/from" class="text-reset">Living abroad</a> · <t t-out="country['name']"/></p>
+                        <h1 class="fz-display mb-3" style="font-size: clamp(2rem, 5.5vw, 3.5rem);">Look after your family in Karachi from <t t-out="country['place']"/></h1>
+                        <p class="fz-hero-sub fz-lead mb-4" style="max-width: 46rem;">
+                            Tell Faizy what your family needs. A Faizy does it in person in Karachi
+                            and sends you the receipt and a photo.
+                        </p>
+                        <a t-if="whatsapp_url" t-att-href="whatsapp_url" rel="noopener" class="btn btn-faizy btn-lg me-2 mb-2">Message Faizy on WhatsApp</a>
+                        <a href="/start" class="btn btn-faizy-ghost btn-lg mb-2">Get started</a>
+                    </div>
+                </section>
+
+                <section class="fz-section fz-section--tight">
+                    <div class="container">
+                        <div class="row g-4">
+                            <div class="col-12 col-lg-7">
+                                <div class="fz-card fz-place-steps">
+                                    <h2 class="h5 mb-3">How it works from <t t-out="country['place']"/></h2>
+                                    <ol class="mb-0">
+                                        <li>Message Faizy on WhatsApp and say what your family needs and who it is for.</li>
+                                        <li>The Faizy team confirms the price with you on WhatsApp before anything is bought.</li>
+                                        <li>A Faizy does it in person in Karachi and sends you the receipt and a photo.</li>
+                                    </ol>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-5">
+                                <div class="fz-card fz-abroad-clock">
+                                    <h2 class="h5 mb-3"><i class="fa fa-clock-o me-1" aria-hidden="true"/> <t t-out="country['city']"/> and Karachi time</h2>
+                                    <p class="mb-2"><t t-out="country['city']"/> is <strong t-out="clock['difference']"/>.</p>
+                                    <p class="mb-2">The Faizy team messages customers between 10 am and 9 pm Karachi time. In <t t-out="country['city']"/> that is <strong><t t-out="clock['opens']"/> to <t t-out="clock['closes']"/></strong>.</p>
+                                    <p class="text-muted small mb-0">You can send your request at any hour.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h2 class="fz-places-h mt-5 mb-3">What Faizy can do for your family</h2>
+                        <t t-call="faizy_website.abroad_services"/>
+
+                        <div t-if="categories" class="mt-5">
+                            <h2 class="fz-places-h mb-1">Order from Karachi's shops</h2>
+                            <p class="text-muted mb-3"><t t-out="'{:,}'.format(place_total)"/> food spots, bakeries, pharmacies and shops in Karachi. Tell us what you want and from where.</p>
+                            <t t-call="faizy_website.places_types"/>
+                        </div>
+
+                        <div class="mt-5">
+                            <h2 class="fz-places-h mb-3">Questions from <t t-out="country['place']"/></h2>
+                            <div class="fz-faq">
+                                <details t-foreach="faq" t-as="qa" class="fz-faq-item">
+                                    <summary t-out="qa[0]"/>
+                                    <p class="mb-0" t-out="qa[1]"/>
+                                </details>
+                            </div>
+                        </div>
+
+                        <div class="mt-5">
+                            <h2 class="fz-places-sub mb-3">Faizy from other countries</h2>
+                            <div class="fz-places-filter">
+                                <a t-foreach="others" t-as="c" t-attf-href="/from/#{c['slug']}" class="fz-pill" t-out="c['name']"/>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <template id="delete_account" name="Faizy — Delete your account">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Delete your account</t>
+            <t t-set="website_meta_description">How to delete your Faizy account and what happens to your information.</t>
+            <div id="wrap" class="faizy-page">
+                <section class="fz-hero" style="padding-bottom: clamp(1.25rem, 3vw, 2rem);">
+                    <div class="container text-center position-relative">
+                        <p class="fz-eyebrow mb-2">Faizy account</p>
+                        <h1 class="mb-3">Delete your Faizy account</h1>
+                    </div>
+                </section>
+                <section class="fz-section fz-section--tight">
+                    <div class="container">
+                        <div class="fz-legal">
+                            <h2>In the Faizy app</h2>
+                            <ol>
+                                <li>Open the app and sign in.</li>
+                                <li>Go to <strong>Profile</strong>.</li>
+                                <li>Tap <strong>Delete my account</strong> and confirm with your password.</li>
+                            </ol>
+                            <h2>Without the app</h2>
+                            <p>
+                                Send "Delete my account" from the email or WhatsApp number on your
+                                account:
+                            </p>
+                            <ul class="fz-contact-list">
+                                <li t-if="whatsapp_number"><a href="/whatsapp" rel="noopener">WhatsApp <span t-out="whatsapp_number"/></a></li>
+                                <li t-if="company.email"><a t-attf-href="mailto:#{company.email}?subject=Delete%20my%20account" t-out="company.email"/></li>
+                            </ul>
+                            <h2>What happens</h2>
+                            <ul>
+                                <li>Your login stops working straight away.</li>
+                                <li>Within 30 days we delete your name, contact details, family members,
+                                    their addresses, map pins, care notes and stored documents.</li>
+                                <li>Invoices and the wallet ledger are kept as long as tax law requires
+                                    (normally 7 years), then deleted.</li>
+                            </ul>
+                            <p>Full details: <a href="/privacy">Privacy policy</a>.</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
 </odoo>

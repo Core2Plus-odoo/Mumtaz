@@ -54,17 +54,17 @@
             <field name="description_sale">Faizy Family Pro subscription, billed monthly.</field>
         </record>
 
-        <!-- One overage product for all three plans. The per-activity rate
+        <!-- One overage product for all three plans. The per-credit rate
              differs by plan and by market, but it comes from the plan's
              published price, not from the product — so three near-identical
              products would only be three places to keep in step. -->
         <record id="product_overage_activity" model="product.product">
-            <field name="name">Additional care activity</field>
+            <field name="name">Additional Care Credit</field>
             <field name="type">service</field>
             <field name="list_price">0.00</field>
             <field name="sale_ok" eval="True"/>
             <field name="purchase_ok" eval="False"/>
-            <field name="description_sale">Care activity beyond the monthly allowance.</field>
+            <field name="description_sale">Care Credit beyond the monthly allowance.</field>
         </record>
 
         <!-- Used when an errand is invoiced rather than metered: the platform
@@ -87,7 +87,7 @@
             <field name="list_price">0.00</field>
             <field name="sale_ok" eval="True"/>
             <field name="purchase_ok" eval="False"/>
-            <field name="description_sale">Charge for carrying out a care activity.</field>
+            <field name="description_sale">Charge for carrying out a care request.</field>
         </record>
 
         <!-- The third line of a customer invoice: what Faizy actually spent on

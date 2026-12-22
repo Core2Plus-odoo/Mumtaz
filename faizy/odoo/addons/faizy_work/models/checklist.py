@@ -6,7 +6,7 @@ G_OPS = 'faizy_core.group_faizy_ops'
 
 EVIDENCE_MODELS = [
     ('crm.lead', 'CRM lead'),
-    ('faizy.order', 'FAIZY order'),
+    ('faizy.order', 'Faizy order'),
     ('faizy.ai.draft', 'AI draft'),
     ('res.partner', 'Contact / vendor'),
     ('ir.attachment', 'Attachment'),
@@ -16,7 +16,7 @@ EVIDENCE_MODELS = [
 
 class FaizyChecklist(models.Model):
     _name = 'faizy.checklist'
-    _description = 'FAIZY checklist'
+    _description = 'Faizy checklist'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'id desc'
 
@@ -325,7 +325,7 @@ class FaizyChecklist(models.Model):
 
 class FaizyChecklistLine(models.Model):
     _name = 'faizy.checklist.line'
-    _description = 'FAIZY checklist line'
+    _description = 'Faizy checklist line'
     _order = 'sequence, id'
 
     checklist_id = fields.Many2one('faizy.checklist', required=True, ondelete='cascade', index=True)

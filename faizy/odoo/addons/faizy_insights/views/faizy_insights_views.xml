@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_faizy_insights" model="ir.actions.client">
+        <field name="name">Insights</field>
+        <field name="tag">faizy_insights.dashboard</field>
+    </record>
+
+    <menuitem id="menu_faizy_insights" name="Insights"
+              parent="faizy_core.menu_faizy_root" action="action_faizy_insights"
+              groups="faizy_core.group_faizy_manager" sequence="2"/>
+</odoo>

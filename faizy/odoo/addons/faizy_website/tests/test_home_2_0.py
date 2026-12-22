@@ -4,8 +4,8 @@ from odoo.tests.common import HttpCase, TransactionCase, tagged
 # build must fail, not rely on someone noticing.
 FORBIDDEN = (
     "families cared for", "cities on the ground", "tasks photographed",
-    "following our story", "first three care activities", "first three activities",
-    "Three free activities", "are on us", "Start free",
+    "following our story", "first three Care Credits", "first three Care Credits",
+    "Three free Care Credits", "are on us", "Start free",
 )
 
 
@@ -22,7 +22,7 @@ def run_menu_migration(env):
 
 @tagged("post_install", "-at_install", "faizy")
 class TestHome20(HttpCase):
-    """The public pages carry the FAIZY 2.0 look and none of the unapproved claims."""
+    """The public pages carry the Faizy 2.0 look and none of the unapproved claims."""
 
     def setUp(self):
         super().setUp()

@@ -50,6 +50,23 @@ route for a conversation token; the server calls ElevenLabs with the key.
 - The assistant cannot create anything. It fills in the request on the phone;
   the customer's tap sends it through `POST /api/care/request`.
 
+## Location pin
+
+Requests and family members carry an optional map pin (`latitude`, `longitude`,
+from `faizy.geo.mixin`). `POST /api/care/request` accepts `latitude` and
+`longitude` together (both or neither, inside the valid range, never 0,0) and
+`save_location: true` to keep the pin on the chosen family member. With no pin
+sent, the request takes the family member's saved pin. `/api/care/home`,
+`/request/options` and `/orders/<id>` return the pin or `null`. Staff see
+latitude, longitude and an "Open in Google Maps" link on the request and family
+member forms.
+
+The app shows an OpenStreetMap map (Leaflet 1.9.4 from unpkg, free tiles with
+attribution) in step 3 of a new request: tap or drag to place the pin, or "Use
+my current location" (asked only on that tap). Phone: WebView; browser: Leaflet
+drawn in the page. OSM's public tiles are for light use; heavy traffic needs a
+tile provider (Umer's decision when usage grows).
+
 ## Open gaps before the app goes public
 
 - A1 Passwordless login by WhatsApp code (OB-03). Needs the WhatsApp provider.
@@ -60,10 +77,15 @@ route for a conversation token; the server calls ElevenLabs with the key.
 - A3 API versioning. A4 cookie vs token for the app session.
 - A5 Rate limiting and email proof are in (`faizy.signup.code`: six digits,
   15 minutes, keyed hash stored, five wrong tries burn it). Email proof needs
-  outgoing mail (FD-06); without it no code arrives and nobody can sign up.
+  outgoing mail. `faizy_prod` already has it: Titan SMTP as
+  mashood@myfaizy.com, set up and connection-tested on 23 Nov 2026 (Titan
+  rejects any other sender, so codes go out from the company email, which is
+  mashood@). Titan Free allows 50 emails an hour and 300 a day per mailbox,
+  shared with all other mail the ERP sends. Real delivery of a code has not
+  been tested yet.
   `faizy.app_signup_verify = off` turns the proof off for local tests only.
   Still missing: proof of the WhatsApp number, and confirmation of the proxy
   setting on production.
 - A6 Push notifications.
-- Voice assistant (ElevenLabs): not built. It may read, answer and fill in a
-  request; only the customer's tap sends it.
+- Voice assistant (ElevenLabs): built and wired through `POST /api/care/assistant/token`;
+  agent definition in `faizy/apps/customer/assistant/agent.md`. No voice conversation held yet.

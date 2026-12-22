@@ -7,7 +7,7 @@
         <field name="inherit_id" ref="base.res_config_settings_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//form" position="inside">
-                <app data-string="FAIZY" string="FAIZY" name="faizy_ai"
+                <app data-string="Faizy" string="Faizy" name="faizy_ai"
                      logo="/faizy_core/static/description/icon.png"
                      groups="faizy_core.group_faizy_manager">
                     <block title="Work routing" name="faizy_routing">
@@ -36,7 +36,7 @@
         <field name="inherit_id" ref="mail.mail_activity_type_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//sheet" position="inside">
-                <group string="FAIZY routing" groups="faizy_core.group_faizy_manager">
+                <group string="Faizy routing" groups="faizy_core.group_faizy_manager">
                     <field name="faizy_route"/>
                     <field name="faizy_escalation_hours" invisible="not faizy_route"/>
                     <field name="faizy_urgent_escalation_hours" invisible="not faizy_route"/>
@@ -45,7 +45,7 @@
         </field>
     </record>
 
-    <!-- ── Shared: FAIZY work items ──────────────────────────────────────
+    <!-- ── Shared: Faizy work items ──────────────────────────────────────
          Standard activity list and kanban; clicking a row opens the record
          itself (open_target views), where the approve/assign button is.    -->
     <record id="mail_activity_view_search_faizy" model="ir.ui.view">
@@ -168,7 +168,7 @@
         <field name="name">faizy.my.desk.form</field>
         <field name="model">faizy.my.desk</field>
         <field name="arch" type="xml">
-            <form string="My desk" create="false" edit="false" class="o_faizy_dashboard">
+            <form string="My desk" create="false" edit="false" class="o_faizy_dashboard o_faizy_desk">
                 <field name="user_id" invisible="1"/>
                 <field name="is_manager" invisible="1"/>
                 <sheet>
@@ -178,7 +178,7 @@
                     <p class="fzb-band-title">Work items</p>
                     <div class="fzb-grid">
                         <button name="action_open_work" type="object" class="fzb-kpi fzb-attention">
-                            <field name="work_open" nolabel="1"/>
+                            <field name="work_open" nolabel="1" decoration-warning="work_open > 0"/>
                             <span class="fzb-kpi-sub">Open items on your desk</span>
                             <span class="fzb-kpi-label">Waiting for me</span>
                         </button>
@@ -188,12 +188,12 @@
                             <span class="fzb-kpi-label">Due today</span>
                         </button>
                         <button name="action_open_overdue" type="object" class="fzb-kpi fzb-attention">
-                            <field name="work_overdue" nolabel="1"/>
+                            <field name="work_overdue" nolabel="1" decoration-danger="work_overdue > 0"/>
                             <span class="fzb-kpi-sub">Past their deadline</span>
                             <span class="fzb-kpi-label">Overdue</span>
                         </button>
                         <button name="action_open_escalated" type="object" class="fzb-kpi fzb-attention">
-                            <field name="work_escalated" nolabel="1"/>
+                            <field name="work_escalated" nolabel="1" decoration-danger="work_escalated > 0"/>
                             <span class="fzb-kpi-sub">Already with the escalation owner</span>
                             <span class="fzb-kpi-label">Escalated</span>
                         </button>
@@ -208,14 +208,14 @@
                             <span class="fzb-kpi-label">Done this week</span>
                         </div>
                     </div>
-                    <group string="Done this week, by type">
+                    <group string="Done this week, by type" invisible="not done_week_html">
                         <field name="done_week_html" nolabel="1" colspan="2"/>
                     </group>
 
                     <p class="fzb-band-title">Planned work</p>
                     <div class="fzb-grid">
                         <button name="action_open_plan_today" type="object" class="fzb-kpi fzb-attention">
-                            <field name="plan_due_today" nolabel="1"/>
+                            <field name="plan_due_today" nolabel="1" decoration-warning="plan_due_today > 0"/>
                             <span class="fzb-kpi-sub">Tasks with today's deadline</span>
                             <span class="fzb-kpi-label">Plan: due today</span>
                         </button>
@@ -225,7 +225,7 @@
                             <span class="fzb-kpi-label">Plan: hours today</span>
                         </button>
                         <button name="action_open_plan_overdue" type="object" class="fzb-kpi fzb-attention">
-                            <field name="plan_overdue" nolabel="1"/>
+                            <field name="plan_overdue" nolabel="1" decoration-danger="plan_overdue > 0"/>
                             <span class="fzb-kpi-sub">Past their deadline, not done</span>
                             <span class="fzb-kpi-label">Plan: overdue</span>
                         </button>
@@ -249,7 +249,7 @@
                             <span class="fzb-kpi-label">My open leads</span>
                         </button>
                         <button name="action_open_leads_waiting" type="object" class="fzb-kpi fzb-attention">
-                            <field name="leads_waiting" nolabel="1"/>
+                            <field name="leads_waiting" nolabel="1" decoration-warning="leads_waiting > 0"/>
                             <span class="fzb-kpi-sub">Qualify or follow up</span>
                             <span class="fzb-kpi-label">Leads waiting on me</span>
                         </button>

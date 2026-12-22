@@ -88,7 +88,7 @@
                 <header>
                     <button name="action_confirm" type="object" groups="faizy_core.group_faizy_ops" string="Confirm Booking"
                             class="btn-primary" invisible="consumed_activity or state != 'pending'"
-                            help="Meters the care activity and confirms to the customer."/>
+                            help="Meters the Care Credit and confirms to the customer."/>
                     <button name="action_assign" type="object" groups="faizy_core.group_faizy_ops" string="Assign"
                             class="btn-primary" invisible="state != 'pending'"/>
                     <button name="action_start" type="object" groups="faizy_core.group_faizy_ops" string="Start"
@@ -139,6 +139,7 @@
                     <group>
                         <group string="Customer">
                             <field name="partner_id"/>
+                            <field name="requested_by_id" invisible="not requested_by_id"/>
                             <field name="family_member_id"/>
                             <field name="fmb_id" readonly="1"
                                    invisible="not family_member_id"/>
@@ -149,6 +150,20 @@
                             <field name="worker_id"/>
                             <field name="city"/>
                             <field name="street"/>
+                            <field name="latitude" string="Pin latitude"/>
+                            <field name="longitude" string="Pin longitude"/>
+                            <field name="map_url" widget="url" text="Open in Google Maps" invisible="not map_url"/>
+                            <field name="place_id" options="{'no_create': True}"/>
+                            <field name="pickup_name" placeholder="Shop or place to collect from"/>
+                            <field name="wants_video_call"/>
+                            <field name="repeat_wish"/>
+                            <field name="is_recurring" invisible="1"/>
+                            <button name="action_confirm_repeat" type="object" string="Confirm the repeat"
+                                    class="btn-link" invisible="not repeat_wish or is_recurring"
+                                    confirm="From now on a new order is created automatically on each date. Confirm?"/>
+                            <field name="pickup_latitude" string="Pickup latitude"/>
+                            <field name="pickup_longitude" string="Pickup longitude"/>
+                            <field name="pickup_map_url" widget="url" text="Open pickup in Google Maps" invisible="not pickup_map_url"/>
                             <field name="scheduled_date"/>
                             <field name="priority" widget="priority"/>
                         </group>
@@ -178,6 +193,11 @@
                     <notebook>
                         <page string="Details" name="details">
                             <field name="description" placeholder="What exactly is needed?"/>
+                            <group string="From the customer" name="request_attachments"
+                                   invisible="request_attachment_count == 0">
+                                <field name="request_attachment_count" invisible="1"/>
+                                <field name="request_attachment_ids" widget="many2many_binary" readonly="1" nolabel="1" colspan="2"/>
+                            </group>
                         </page>
                         <page string="Completion" name="completion"
                               invisible="state not in ('in_progress', 'completed')">

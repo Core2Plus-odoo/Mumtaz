@@ -1,4 +1,4 @@
-// End-to-end check of the app's API client against a running FAIZY ERP.
+// End-to-end check of the app's API client against a running Faizy ERP.
 //   API_BASE=http://127.0.0.1:8079 ODOO_DB=fw_appdev node scripts/api-smoke.ts
 // Uses synthetic data only. Never point this at production.
 import { ApiError, createApi } from "../src/api.ts";

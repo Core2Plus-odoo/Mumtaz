@@ -9,7 +9,7 @@ class FaizyChecklistMixin(models.AbstractModel):
     """Attaches checklists to a business record. The record stays the source of
     truth: the checklist only records who did which step and where the evidence is."""
     _name = 'faizy.checklist.mixin'
-    _description = 'Record that carries FAIZY checklists'
+    _description = 'Record that carries Faizy checklists'
 
     checklist_ids = fields.One2many(
         'faizy.checklist', 'res_id', string='Checklists',

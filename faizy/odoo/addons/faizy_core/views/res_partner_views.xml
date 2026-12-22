@@ -53,12 +53,24 @@
                             <field name="name"/>
                             <field name="relationship"/>
                             <field name="city"/>
+                            <field name="app_access" widget="badge"/>
                         </list>
                     </field>
+                    <group string="Family logins" invisible="not faizy_household_login_ids">
+                        <field name="faizy_household_login_ids" readonly="1" nolabel="1" colspan="2">
+                            <list>
+                                <field name="name"/>
+                                <field name="email"/>
+                                <field name="phone"/>
+                            </list>
+                        </field>
+                    </group>
                 </page>
             </xpath>
             <xpath expr="//field[@name='category_id']" position="after">
                 <field name="is_faizy_customer" groups="faizy_core.group_faizy_user"/>
+                <field name="faizy_household_id" groups="faizy_core.group_faizy_user"
+                       invisible="not faizy_household_id" readonly="1"/>
             </xpath>
         </field>
     </record>
@@ -96,9 +108,22 @@
                             <field name="faizy_vendor_commission_rate"/>
                         </setting>
                     </block>
+                    <block title="Where customers pay" name="faizy_payment_settings">
+                        <setting string="Easypaisa"
+                                 help="Shown in the app when a customer chooses a plan. Leave empty to hide Easypaisa.">
+                            <field name="faizy_easypaisa_number" placeholder="Number"/>
+                            <field name="faizy_easypaisa_title" placeholder="Account name"/>
+                        </setting>
+                        <setting string="Bank transfer"
+                                 help="Shown in the app when a customer chooses a plan. Leave the IBAN empty to hide bank transfer.">
+                            <field name="faizy_bank_name" placeholder="Bank"/>
+                            <field name="faizy_bank_title" placeholder="Account title"/>
+                            <field name="faizy_bank_iban" placeholder="IBAN or account number"/>
+                        </setting>
+                    </block>
                     <block title="Onboarding" name="faizy_onboarding_settings">
-                        <setting string="Free Activities on Signup"
-                                 help="Care activities a new customer gets before the paywall.">
+                        <setting string="Free Care Credits on Signup"
+                                 help="Care Credits a new customer gets before the paywall.">
                             <field name="faizy_free_activity_grant"/>
                         </setting>
                     </block>

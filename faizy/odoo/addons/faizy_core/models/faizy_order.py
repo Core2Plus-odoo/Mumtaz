@@ -7,7 +7,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 # an order: the description, the notes, and the proof / receipt photos (care
 # often receives them on WhatsApp; faizy_pilot sends any new photo back to
 # Operations for review, so uploading one cannot complete or bill anything).
-# Everything that moves the job or its money is Operations' call (FAIZY HQ05
+# Everything that moves the job or its money is Operations' call (Faizy HQ05
 # S1). The mail.thread bookkeeping field is included because posting an
 # attachment in the chatter writes it.
 AGENT_WRITABLE_ORDER_FIELDS = {
@@ -30,7 +30,7 @@ class FaizyOrder(models.Model):
 
     _name = "faizy.order"
     _description = "Faizy Care Order"
-    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _inherit = ["mail.thread", "mail.activity.mixin", "faizy.geo.mixin"]
     _order = "create_date desc"
     _rec_names_search = ["name", "title"]
 
@@ -81,6 +81,28 @@ class FaizyOrder(models.Model):
     )
     city = fields.Char(required=True, index=True)
     street = fields.Char()
+
+    # Where the Faizy collects from before going to the family (a shop the
+    # customer named, a pharmacy, a relative's house). Optional; staff set it.
+    # With it, the route planner makes the order two stops: pick up, deliver.
+    pickup_name = fields.Char(string="Pick up from")
+    pickup_latitude = fields.Float(digits=(10, 7))
+    pickup_longitude = fields.Float(digits=(10, 7))
+    pickup_map_url = fields.Char(string="Pickup map", compute="_compute_pickup_map_url")
+
+    @api.depends("pickup_latitude", "pickup_longitude")
+    def _compute_pickup_map_url(self):
+        for order in self:
+            order.pickup_map_url = (
+                "https://www.google.com/maps?q=%.7f,%.7f" % (order.pickup_latitude, order.pickup_longitude)
+                if (order.pickup_latitude or order.pickup_longitude) else False
+            )
+
+    @api.constrains("pickup_latitude", "pickup_longitude")
+    def _check_pickup_pin(self):
+        for order in self:
+            if not (-90 <= order.pickup_latitude <= 90 and -180 <= order.pickup_longitude <= 180):
+                raise ValidationError(self.env._("That pickup pin is not a real place."))
 
     state = fields.Selection(
         [
@@ -141,6 +163,28 @@ class FaizyOrder(models.Model):
     cancellation_reason = fields.Text()
 
     # Hides the member's identity and notes from the assigned Faizy.
+    # What the customer sent with the request from the app: photos, one voice
+    # note, one file. Stored as ordinary attachments on the order (so they also
+    # show under the paperclip); `description` carries the marker and the kind.
+    REQUEST_ATTACHMENT_MARK = "faizy-request:"
+    request_attachment_ids = fields.Many2many(
+        "ir.attachment", string="From the customer", compute="_compute_request_attachments",
+        help="Photos, voice note and file the customer added to this request in the app.")
+    request_attachment_count = fields.Integer(compute="_compute_request_attachments")
+
+    def _request_attachments(self):
+        return self.env["ir.attachment"].sudo().search([
+            ("res_model", "=", "faizy.order"), ("res_id", "in", self.ids),
+            ("description", "=like", self.REQUEST_ATTACHMENT_MARK + "%"),
+        ], order="id")
+
+    def _compute_request_attachments(self):
+        found = self._request_attachments()
+        for order in self:
+            mine = found.filtered(lambda a, order=order: a.res_id == order.id)
+            order.request_attachment_ids = mine
+            order.request_attachment_count = len(mine)
+
     privacy_mode = fields.Boolean(
         string="Private",
         help="The Faizy sees the task and address but not the member's name, "
@@ -200,6 +244,9 @@ class FaizyOrder(models.Model):
                 )
     vendor_commission = fields.Monetary(
         compute="_compute_amounts",
+        # Faizy's margin from the vendor: staff only. Customers can read their
+        # own orders through Odoo's RPC, and this is not theirs to see.
+        groups="faizy_core.group_faizy_user",
         store=True,
         currency_field="currency_id",
         help="Retained from the vendor. Revenue to Faizy — NOT charged to the "
@@ -290,7 +337,7 @@ class FaizyOrder(models.Model):
         "res.company", default=lambda self: self.env.company, required=True
     )
 
-    # ── Access guards (FAIZY HQ05 S1/S2) ─────────────────────────────────
+    # ── Access guards (Faizy HQ05 S1/S2) ─────────────────────────────────
 
     def _faizy_is_ops(self):
         """Operations (and Manager, which implies it), or a superuser call.
@@ -359,6 +406,41 @@ class FaizyOrder(models.Model):
         self.write({"state": "cancelled"})
         self._notify_whatsapp("status_update")
 
+    def _customer_can_cancel(self):
+        """A customer may cancel only before anyone has been given the job."""
+        self.ensure_one()
+        return self.state == "pending" and not self.worker_id
+
+    def action_customer_cancel(self, reason=""):
+        """Cancel on the customer's own word, from the app. Called with sudo by
+        the app route after it has checked the order is theirs.
+
+        A Care Credit already used for this request is not moved by code: the
+        operations team is asked to return it, so the count never changes
+        without a person seeing it.
+        """
+        self.ensure_one()
+        if not self._customer_can_cancel():
+            raise UserError(self.env._("This request can no longer be cancelled from the app."))
+        note = self.env._("Cancelled by the customer in the app.")
+        if reason:
+            note = "%s %s" % (note, reason)
+        values = {"state": "cancelled", "cancellation_reason": note}
+        if self.is_recurring:
+            values["recurrence_next_date"] = False  # a cancelled schedule stops repeating
+        self.write(values)
+        self.message_post(body=note)
+        if self.consumed_activity:
+            # Everyone who is Operations, directly or through a higher role.
+            ops = self.env.ref("faizy_core.group_faizy_ops").sudo().all_user_ids.filtered(
+                lambda u: u.active and not u.share)[:1]
+            if ops:
+                self.activity_schedule(
+                    "mail.mail_activity_data_todo", user_id=ops.id,
+                    summary=self.env._("Return the Care Credit: customer cancelled before assignment"))
+        self._notify_whatsapp("status_update")
+        return bool(self.consumed_activity)
+
     def action_reset_to_pending(self):
         self._check_order_action_rights()
         self.write({"state": "pending", "worker_id": False, "date_assigned": False})
@@ -366,7 +448,7 @@ class FaizyOrder(models.Model):
     def action_confirm(self):
         """Accept the booking: meter the activity, then notify the customer.
 
-        This is the paywall. If the customer has no free activities left and no
+        This is the paywall. If the customer has no free Care Credits left and no
         live subscription, the booking is refused here rather than silently
         delivered for nothing.
         """
@@ -377,20 +459,23 @@ class FaizyOrder(models.Model):
                 continue
 
             subscription = order.partner_id.faizy_subscription_id
-            if order.partner_id.faizy_free_activities <= 0 and not subscription:
+            # A service that needs delivery uses two Care Credits (decision §59).
+            credits = order.service_id.credits_used or 1
+            if order.partner_id.faizy_free_activities < credits and not subscription:
                 raise UserError(
                     self.env._(
-                        "%(customer)s has used their free activities and has no "
+                        "%(customer)s has used their free Care Credits and has no "
                         "active subscription. Start a plan before booking.",
                         customer=order.partner_id.display_name,
                     )
                 )
 
-            source = (
-                subscription.consume_activity(order=order)
-                if subscription
-                else order._consume_free_activity()
-            )
+            for _credit in range(credits):
+                source = (
+                    subscription.consume_activity(order=order)
+                    if subscription
+                    else order._consume_free_activity()
+                )
             order.write({"consumed_activity": True, "activity_source": source})
             order._notify_whatsapp("booking_confirmation")
 
@@ -482,6 +567,8 @@ class FaizyOrder(models.Model):
                     "service_id": template.service_id.id,
                     "city": template.city,
                     "street": template.street,
+                    "latitude": template.latitude,
+                    "longitude": template.longitude,
                     "privacy_mode": template.privacy_mode,
                     "service_fee": template.service_fee,
                     "currency_id": template.currency_id.id,
@@ -505,6 +592,8 @@ class FaizyOrder(models.Model):
         if self.family_member_id:
             self.city = self.family_member_id.city
             self.street = self.family_member_id.street
+            self.latitude = self.family_member_id.latitude
+            self.longitude = self.family_member_id.longitude
 
     @api.depends("name", "title")
     def _compute_display_name(self):

@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "FAIZY",
+    "name": "Faizy",
     "slug": "faizy-customer",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/faizy-logo.png",
     "userInterfaceStyle": "light",
@@ -10,7 +10,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.myfaizy.app",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "FAIZY uses the microphone so you can talk to the FAIZY assistant."
+        "NSMicrophoneUsageDescription": "Faizy uses the microphone so you can talk to the Faizy assistant."
       }
     },
     "android": {
@@ -21,8 +21,17 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.myfaizy.app",
       "permissions": [
-        "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS"
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "versionCode": 8,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "web": {
@@ -30,7 +39,14 @@
     },
     "plugins": [
       "@livekit/react-native-expo-plugin",
-      "@config-plugins/react-native-webrtc"
+      "@config-plugins/react-native-webrtc",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Faizy uses your location only when you tap 'Use my current location' to pin where help is needed."
+        }
+      ],
+      "expo-audio"
     ],
     "scheme": "faizy"
   }

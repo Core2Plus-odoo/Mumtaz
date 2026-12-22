@@ -2,7 +2,7 @@
     'name': 'Faizy Work: Project task checklists',
     'version': '19.0.1.0.0',
     'category': 'Services',
-    'summary': 'Lets a FAIZY checklist attach to a standard Project task',
+    'summary': 'Lets a Faizy checklist attach to a standard Project task',
     'description': """
 Bridge between Faizy Work and the standard Project app. Installs itself only when
 both are present, so production is unaffected until Project is installed there

@@ -43,7 +43,7 @@ class CrmLead(models.Model):
         [('organisation', 'Organisation'), ('individual', 'Individual')],
         string='Prospect type', default='organisation')
     faizy_contact_basis = fields.Selection([
-        ('inquiry', 'They contacted FAIZY (inquiry)'),
+        ('inquiry', 'They contacted Faizy (inquiry)'),
         ('opt_in', 'Opted in'),
         ('public_business', 'Public business contact'),
         ('referral', 'Referral'),

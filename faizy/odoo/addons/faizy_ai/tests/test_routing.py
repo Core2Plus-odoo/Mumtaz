@@ -18,7 +18,7 @@ PNG = base64.b64encode(bytes.fromhex(
 
 @tagged('post_install', '-at_install')
 class TestRouting(TransactionCase):
-    """FAIZY HQ05 PR (b): work lands on the right person as an activity,
+    """Faizy HQ05 PR (b): work lands on the right person as an activity,
     closes when done and escalates once when left too long."""
 
     @classmethod
@@ -176,6 +176,14 @@ class TestRouting(TransactionCase):
         self.assertTrue(all(n.notification_type == 'inbox' for n in notes))
         self.assertFalse(self.env['faizy.whatsapp.message'].search_count(
             [('partner_id', '=', self.mashood.partner_id.id)]))
+
+    def test_morning_summary_is_sent_from_the_company_address(self):
+        self.env.company.email = 'care@faizy.test'
+        self.env['faizy.routing']._cron_morning_summary()
+        message = self.env['mail.message'].sudo().search(
+            [('subject', '=', 'Faizy: your work today')], order='id desc', limit=1)
+        self.assertIn('care@faizy.test', message.email_from)
+        self.assertNotIn('odoobot', message.email_from.lower())
 
     # ---------------------------------------------------------------- T16
     def test_archived_role_holder_falls_back_to_group_then_umer(self):

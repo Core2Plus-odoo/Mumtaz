@@ -2,14 +2,14 @@
     'name': 'Faizy Work: Checklists, Staff Desks and KPIs',
     'version': '19.0.1.1.0',
     'category': 'Services',
-    'summary': 'Checklist-driven staff work on the existing CRM lead, FAIZY order, vendor and draft records',
+    'summary': 'Checklist-driven staff work on the existing CRM lead, Faizy order, vendor and draft records',
     'description': """
 Faizy Work
 ==========
 Additive to Faizy Core, Faizy AI and Faizy Pilot. Nothing in those modules is edited.
 
 * ONE lightweight checklist mechanism (template -> checklist -> lines) that attaches to the
-  business record (CRM lead, FAIZY order, vendor, AI draft) or stands alone for daily and weekly
+  business record (CRM lead, Faizy order, vendor, AI draft) or stands alone for daily and weekly
   reviews. The business record stays the source of truth.
 * Versioned templates, mandatory and conditional items, evidence links, SOP shown inline,
   Ready for Review, Blocked with escalation, reject and reopen with history, no self-approval

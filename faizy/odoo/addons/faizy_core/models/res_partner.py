@@ -25,9 +25,9 @@ class ResCompany(models.Model):
         help="Retained from the vendor on vendor-fulfilled orders.",
     )
     faizy_free_activity_grant = fields.Integer(
-        string="Free Activities on Signup",
+        string="Free Care Credits on Signup",
         default=3,
-        help="Care activities a new customer gets before the paywall.",
+        help="Care Credits a new customer gets before the paywall.",
     )
 
 
@@ -96,7 +96,7 @@ class ResPartner(models.Model):
     # The signup grant. Server-maintained: readonly in the UI and only written
     # by the metering code, because a customer who could edit this bills nothing.
     faizy_free_activities = fields.Integer(
-        string="Free Activities Left",
+        string="Free Care Credits Left",
         default=lambda self: self.env.company.faizy_free_activity_grant,
         readonly=True,
         copy=False,

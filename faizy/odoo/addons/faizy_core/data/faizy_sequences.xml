@@ -58,6 +58,16 @@
         <field name="number_next">1001</field>
     </record>
 
+    <!-- FPY-10001. The customer quotes it with their Easypaisa or bank
+         transfer, so the team can match the money to the plan. -->
+    <record id="seq_faizy_payment" model="ir.sequence">
+        <field name="name">Faizy Payment</field>
+        <field name="code">faizy.payment</field>
+        <field name="prefix">FPY-</field>
+        <field name="padding">5</field>
+        <field name="number_next">10001</field>
+    </record>
+
     <record id="seq_faizy_product_request" model="ir.sequence">
         <field name="name">Faizy Product Request</field>
         <field name="code">faizy.product.request</field>

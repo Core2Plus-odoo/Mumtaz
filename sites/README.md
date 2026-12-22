@@ -15,6 +15,7 @@ One folder per website. Each has a `README.md` saying what the site is, where it
 | [delivery.mumtaz.digital](delivery.mumtaz.digital/) | C2P Agency OS console | `c2p-delivery-system/` | SQLite files | Production |
 | [jewel.mumtaz.digital](jewel.mumtaz.digital/) | Jawhar jewellery demo | `addons/mumtaz_jewellery*`, `apps/jawhar-web/`, `website/jewel/` | `jewel_demo` | Staging |
 | [pharma.mumtaz.digital](pharma.mumtaz.digital/) | Pharma demo tenant | branches `pharma-*` | `mumtaz_pharma` | Staging |
+| [tshirtmart.mumtaz.digital](tshirtmart.mumtaz.digital/) | TShirt Mart (own Odoo 19 instance) | standard Odoo; installer in `deploy/tshirtmart/` | `tshirtmart_prod` | Not deployed yet |
 | [mumtaz.digital](mumtaz.digital/) | Marketing site | `sites/mumtaz.digital/site/` | none | Unverified |
 | [app.mumtaz.digital](app.mumtaz.digital/) | Customer portal | `sites/app.mumtaz.digital/portal/` | SQLite `users.db` | Orphaned |
 | [marketplace.mumtaz.digital](marketplace.mumtaz.digital/) | B2B marketplace | `sites/marketplace.mumtaz.digital/storefront/` | via API | Orphaned |

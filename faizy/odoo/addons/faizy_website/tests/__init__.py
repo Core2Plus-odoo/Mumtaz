@@ -6,3 +6,17 @@ from . import test_care_request_intake
 from . import test_plan_prices_hidden
 from . import test_app_signup
 from . import test_app_assistant
+from . import test_location_pin
+from . import test_app_family
+from . import test_app_places
+from . import test_app_password
+from . import test_app_household
+from . import test_app_about
+from . import test_app_attachments
+from . import test_app_contact
+from . import test_app_geo
+from . import test_app_payment
+from . import test_public_places
+from . import test_public_places_osm
+from . import test_abroad
+from . import test_web_assistant

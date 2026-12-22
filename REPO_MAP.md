@@ -54,8 +54,9 @@ install profile `mumtaz_erp` over modules in `addons/`.
 | Folder | What it is | Path |
 | --- | --- | --- |
 | `sites/core2plus.com/`, `sites/ig2.mumtaz.digital/` | Index pages for C2P's internal ERP and the IG2 client instance. Their code is in `addons/` (C2P) and on a separate branch (IG2) | Free |
-| `faizy/` | Faizy, a separate venture: 6 Odoo modules, brand, docs. Production runs it from its own branch | Fixed; destination is its own repository (decision D-12) |
+| `faizy/` | Faizy, a separate venture: 7 Odoo modules, the customer app, brand, docs. Production runs it from its own branch | Fixed; destination is its own repository (decision D-12) |
 | `sites/myfaizy.com/` | Index page for Faizy | Free |
+| `deploy/tshirtmart/`, `sites/tshirtmart.mumtaz.digital/` | Installer and backup script for TShirt Mart's own Odoo 19 Community instance (standard Odoo, no custom modules), and its index page. Not deployed yet (22 Dec 2026) | Free until it is installed; the install command in the index page names this path, so move both together |
 
 ### Supporting websites and operations
 
@@ -80,7 +81,7 @@ step each one needs in `docs/platform/MUMTAZ_REPOSITORY_CONSOLIDATION.md`.
 
 ## Module layers
 
-Generated detail is in `registry.yaml`. Summary on 28 Nov 2026 (69 modules):
+Generated detail is in `registry.yaml`. Summary on 22 Dec 2026 (70 modules):
 
 | Layer | Modules | With a test file |
 | --- | --- | --- |
@@ -89,7 +90,7 @@ Generated detail is in `registry.yaml`. Summary on 28 Nov 2026 (69 modules):
 | product | 12 | 2 |
 | edition (Jawhar) | 15 | 14 |
 | internal | 14 | 11 |
-| venture | 6 | 6 |
+| venture | 7 | 7 |
 
 Findings:
 

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- The app stays signed in for 90 days without use, not Odoo's 7
+         (decision §53). This is Odoo's own setting and applies to every
+         login on this server, staff included. -->
+    <record id="param_session_inactivity" model="ir.config_parameter">
+        <field name="key">sessions.max_inactivity_seconds</field>
+        <field name="value">7776000</field>
+    </record>
+</odoo>

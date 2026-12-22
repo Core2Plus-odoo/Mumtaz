@@ -1,4 +1,4 @@
-"""Planned work for the FAIZY desks (§26): standard Project, two guards.
+"""Planned work for the Faizy desks (§26): standard Project, two guards.
 
 Reactive work (an order to assign, a reply to approve) is a mail.activity on
 the real record (§21). Planned work (the 30-day plan, the daily routine) is a
@@ -18,7 +18,7 @@ class ProjectProject(models.Model):
     _inherit = 'project.project'
 
     faizy_role = fields.Selection(
-        FAIZY_ROLES, string='FAIZY desk',
+        FAIZY_ROLES, string='Faizy desk',
         help='Tasks in this project are planned work for that desk: they show on '
              '"My plan today", escalate when overdue, and count on "My desk".')
     faizy_evidence_required = fields.Boolean(
@@ -72,7 +72,7 @@ class CrmTeam(models.Model):
     _inherit = 'crm.team'
 
     faizy_lead_sources = fields.Char(
-        string='FAIZY lead sources',
+        string='Faizy lead sources',
         help="Comma-separated codes from the lead's \"How they found us\": facebook, "
              "instagram, website, whatsapp, embassy, walk_in, other. A new lead with one "
              "of these sources and no salesperson goes to this team's leader.")
