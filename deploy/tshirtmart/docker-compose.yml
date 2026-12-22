@@ -1,0 +1,52 @@
+# TShirt Mart - Odoo 19 Community, production instance.
+# Its own compose project, network, PostgreSQL cluster and filestore: it shares
+# nothing with the other Odoo services on the host.
+name: tshirtmart
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    networks: [net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  odoo:
+    image: ${ODOO_IMAGE:-odoo:19.0}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: db
+      USER: ${POSTGRES_USER}
+      PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      # Loopback only: the sole way in is nginx over HTTPS.
+      - "127.0.0.1:${HTTP_PORT:-8090}:8069"
+      - "127.0.0.1:${WS_PORT:-8091}:8072"
+    volumes:
+      - data:/var/lib/odoo
+      - ./odoo.rendered.conf:/etc/odoo/odoo.conf:ro
+    networks: [net]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8069/web/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+networks:
+  net:
+volumes:
+  db:
+  data:

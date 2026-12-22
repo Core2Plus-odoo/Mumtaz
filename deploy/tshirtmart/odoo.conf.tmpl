@@ -1,0 +1,14 @@
+[options]
+; Rendered by deploy.sh to odoo.rendered.conf (gitignored).
+admin_passwd = __ADMIN_PASSWORD__
+db_host = db
+db_port = 5432
+db_user = __POSTGRES_USER__
+db_password = __POSTGRES_PASSWORD__
+db_name = __DB_NAME__
+dbfilter = ^__DB_NAME__$
+list_db = False
+data_dir = /var/lib/odoo
+proxy_mode = True
+workers = 2
+max_cron_threads = 1
