@@ -2414,6 +2414,13 @@ Added the same night, on Umer's phone test of 2.0 (still decision 75):
   Karachi Favourites are labelled ("What are you looking for?", "For an
   occasion"), kinds come first, and the chips read "All kinds" and "Any".
 
+App 2.0.1 (8 Dec 2026, still decision 75): Umer on the Account screen: "too
+much glittered, and doesn't follow standards". Account is now a short settings
+list: who you are, then three groups (Plan, You, App). The plan and its
+payments, your details, and other numbers each open on their own page with a
+back arrow. The wallet card shows only when there is something in it. Nothing
+was removed. App only; no server change.
+
 ## 76. Deliveries are scheduled, not instant (12 Dec 2026) — RELEASE READY, NOT YET DEPLOYED
 
 Founder requirement (12 Dec): groceries, food and anything picked up or
