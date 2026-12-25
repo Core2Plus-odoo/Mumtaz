@@ -2636,3 +2636,43 @@ alerts"), while the vendor drive (Partner Ki Baat) is running.
 
 faizy_core 19.0.1.46.0, faizy_website 19.0.1.48.0 (branch
 `claude/faizy-app-launch`; the release branch still holds the 21 Dec portal).
+
+## 80. Deploy 30 (26 Dec 2026, 01:32 Dubai): decisions 76 to 79 are live
+
+Approved by the founder ("Do all on live", 12 Dec; "You can chrome sign in
+hosting", 26 Dec). Run in the Hostinger web console on srv1446185. What is
+below was observed, not assumed.
+
+- Before: server at 4586e48; faizy_core 19.0.1.42.0, faizy_website
+  19.0.1.44.0; service active; working tree clean; `faizy.app_signup` off.
+- Backup: /root/faizy_predeploy30_2026-12-25_2132.dump (pg_dump -Fc,
+  10,823,443 bytes, 10,858 entries, exit 0).
+- Deviation: the first run stopped the service and then `git pull` failed
+  ("no tracking information for the current branch"). The chain stopped
+  there, as it is built to, so no upgrade ran on unknown code; the fetch had
+  already brought the release. Second run used `git merge --ff-only
+  origin/faizy/release-app-2026-11-29`. The site was down for roughly one
+  to two minutes in total, around 02:32 Karachi time.
+- Upgrade: `-u faizy_core,faizy_website --stop-after-init`, exit 0,
+  0 ERROR/CRITICAL lines, 0 WARNING lines in the upgrade log. Service started.
+- After: server at b7708c5; faizy_core 19.0.1.46.0, faizy_website
+  19.0.1.48.0 (others unchanged); service active; 0 errors in the service
+  journal for the first minutes.
+- Pages: / 200, /pricing 200, /privacy 200, /web/login 200, /care 303 and
+  /vendor 303 (to sign-in), /vendor/manifest.webmanifest 200. Checked from
+  the server and from outside. The main stylesheet loads with no compile
+  error.
+- Live data: 0 vendor jobs; 2 open orders without a delivery window (placed
+  before the rule; nothing was changed on them).
+- Switches: app sign-up still off. WhatsApp code off; its route answers 403
+  `signup_closed`. No WhatsApp message and no email was sent by the deploy.
+- Rollback if needed: stop faizy-odoo, pg_restore the dump above, `git
+  checkout 4586e48` in /opt/faizy/src, start.
+
+Not verified on live: a real delivery booking, a vendor sign-in and job, or
+any office screen opened by a person. The server's branch has no upstream
+set; use fetch + merge --ff-only next time, or set the upstream.
+
+Seen on the way: the Hostinger panel shows this server expiring on
+2027-01-02, and Ubuntu reports "System restart required" with 50 updates
+waiting.
