@@ -13,9 +13,16 @@ from odoo import http
 from odoo.exceptions import UserError
 from odoo.http import request
 
+from .vendor_words import LANGS, RTL, words
+
 VENDOR_STATES = ("offered", "quoted", "approved", "done", "verified", "declined", "expired", "cancelled")
 MAX_EVIDENCE_BYTES = 8 * 1024 * 1024
 IMAGE_SIGNATURES = (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"RIFF")
+LANG_KEY = "fz_vendor_lang"
+
+
+class VendorProblem(Exception):
+    """A refusal the portal can word in the vendor's language: carries a wording key."""
 
 
 class FaizyVendorPortal(http.Controller):
@@ -37,17 +44,27 @@ class FaizyVendorPortal(http.Controller):
         return request.env["faizy.vendor.job"].sudo().search(
             [("id", "=", job_id), ("vendor_id", "=", vendor.id), ("state", "in", VENDOR_STATES)], limit=1)
 
+    @staticmethod
+    def _lang():
+        lang = request.session.get(LANG_KEY)
+        return lang if lang in dict(LANGS) else "en"
+
+    def _language(self):
+        lang = self._lang()
+        return {"L": words(lang), "lang": lang, "rtl": lang in RTL, "langs": LANGS,
+                "fz_manifest": "/vendor/manifest.webmanifest"}
+
     def _no_access(self):
-        return request.render("faizy_website.vendor_no_access", {"fz_manifest": "/vendor/manifest.webmanifest"},
-                              status=403)
+        return request.render("faizy_website.vendor_no_access", self._language(), status=403)
 
     def _page(self, template, vendor, values):
         # One-time message from the last action. Kept in the session, never in
         # the address, so a crafted link cannot put words on the vendor's screen.
         kind, text = request.session.pop("fz_vendor_flash", None) or ("", "")
+        values.update(self._language())
+        text = values["L"].get(text, text)
         values.update({
             "vendor_name": vendor.name,
-            "fz_manifest": "/vendor/manifest.webmanifest",
             "notice": text if kind == "notice" else "",
             "problem": text if kind == "problem" else "",
         })
@@ -63,8 +80,12 @@ class FaizyVendorPortal(http.Controller):
             return request.not_found()
         try:
             notice = action(job)
+        except VendorProblem as problem:
+            request.session["fz_vendor_flash"] = ("problem", problem.args[0])
         except UserError as error:
-            request.session["fz_vendor_flash"] = ("problem", str(error.args[0]))
+            # The model words its refusals in English; other languages get the general line.
+            request.session["fz_vendor_flash"] = (
+                "problem", str(error.args[0]) if self._lang() == "en" else "e_generic")
         else:
             request.session["fz_vendor_flash"] = ("notice", notice)
         return request.redirect("/vendor/job/%d" % job.id)
@@ -128,16 +149,16 @@ class FaizyVendorPortal(http.Controller):
             try:
                 price = float((post.get("price") or "").replace(",", "").strip())
             except ValueError:
-                raise UserError("Enter the price as a number.") from None
+                raise VendorProblem("e_price_number") from None
             job._vendor_quote(price, post.get("availability"), post.get("note"), request.env.user)
-            return "Price sent. The office will approve it before you start."
+            return "n_quote"
         return self._act(job_id, action)
 
     @http.route("/vendor/job/<int:job_id>/decline", type="http", auth="user", methods=["POST"], website=True)
     def vendor_decline(self, job_id, **post):
         def action(job):
             job._vendor_decline(post.get("reason"), request.env.user)
-            return "Job declined."
+            return "n_decline"
         return self._act(job_id, action)
 
     @http.route("/vendor/job/<int:job_id>/complete", type="http", auth="user", methods=["POST"], website=True)
@@ -146,21 +167,28 @@ class FaizyVendorPortal(http.Controller):
             upload = post.get("photo")
             data = upload.read(MAX_EVIDENCE_BYTES + 1) if upload and getattr(upload, "filename", "") else b""
             if not data:
-                raise UserError("Add a photo as evidence.")
+                raise VendorProblem("e_photo")
             if len(data) > MAX_EVIDENCE_BYTES:
-                raise UserError("That photo is too large. Send one under 8 MB.")
+                raise VendorProblem("e_photo_big")
             if not data.startswith(IMAGE_SIGNATURES):
-                raise UserError("That file is not a photo. Send a JPG or PNG.")
+                raise VendorProblem("e_photo_type")
             job._vendor_complete(base64.b64encode(data), post.get("note"), request.env.user)
-            return "Sent. The office will check the evidence."
+            return "n_complete"
         return self._act(job_id, action)
 
     @http.route("/vendor/job/<int:job_id>/problem", type="http", auth="user", methods=["POST"], website=True)
     def vendor_problem(self, job_id, **post):
         def action(job):
             job._vendor_dispute(post.get("reason"), request.env.user)
-            return "Problem reported. The office will contact you."
+            return "n_problem"
         return self._act(job_id, action)
+
+    @http.route("/vendor/lang/<string:code>", type="http", auth="user", website=True, sitemap=False)
+    def vendor_lang(self, code, **kw):
+        """Remember the vendor's language for this sign-in."""
+        if code in dict(LANGS):
+            request.session[LANG_KEY] = code
+        return request.redirect("/vendor")
 
     # ── installable ──────────────────────────────────────────────────────
 

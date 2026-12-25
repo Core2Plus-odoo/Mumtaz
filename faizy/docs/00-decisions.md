@@ -2610,3 +2610,29 @@ Added 26 Dec (still decision 78):
   template name, and the sign-up code switch.
 - 393 tests, 0 failed, 0 errors (5 new); all check tools OK. Meta is a
   stand-in in tests; no real call has been made.
+
+## 79. Vendor portal in Urdu and Roman Urdu, and email alerts to vendors (26 Dec 2026) — BUILT AND TESTED, NOT DEPLOYED
+
+Chosen by the founder on 26 Dec as the next feature ("Vendor portal: Urdu aur
+alerts"), while the vendor drive (Partner Ki Baat) is running.
+
+- Languages: English, Urdu (right to left) and Roman Urdu, switched from a
+  line at the top of every page and remembered for the sign-in. The wording
+  lives in `controllers/vendor_words.py`, three tables with the same 74 keys
+  (a test holds them equal). What the office typed (the brief, reasons) is
+  shown as typed. Refusals worded by the model stay English; in the other two
+  languages the vendor sees a general "could not be done" line.
+- Alerts: an email to every person who signs in for the vendor when the
+  office sends an offer, approves a price, asks for another price, sends
+  evidence back or cancels a sent job. English and Urdu in one email. It
+  carries the job number and a link, and nothing about the job or customer.
+  A job cancelled before it was sent tells nobody.
+- Verified locally: 399 tests, 0 failed, 0 errors (6 new); all check tools
+  OK; the Urdu and Roman Urdu pages looked at on a 360px screen.
+- Not done: alerts on WhatsApp or as phone push; Urdu for the model's own
+  refusals; the Urdu and Roman Urdu wording is a draft for Mashood.
+- Emails depend on the mail set-up fixed on 12 Dec. A vendor with no email
+  on their sign-in gets no alert.
+
+faizy_core 19.0.1.46.0, faizy_website 19.0.1.48.0 (branch
+`claude/faizy-app-launch`; the release branch still holds the 21 Dec portal).
