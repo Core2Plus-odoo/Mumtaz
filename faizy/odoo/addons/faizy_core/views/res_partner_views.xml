@@ -146,6 +146,23 @@
                                  help="From Meta Business Manager — the number's numeric ID, not the phone number.">
                             <field name="faizy_whatsapp_meta_phone_id"/>
                         </setting>
+                        <setting string="Register Number with Meta"
+                                 invisible="faizy_whatsapp_provider != 'meta'"
+                                 help="Once only, after saving the token and phone number ID. Choose a six-digit PIN and keep it safe: Meta asks for it if the number is ever moved.">
+                            <field name="faizy_whatsapp_register_pin" password="True"/>
+                            <button name="action_faizy_whatsapp_register" type="object" string="Register number" class="btn-secondary"
+                                    confirm="Register this number with Meta for the Cloud API? Do this once, for a number that is not on any WhatsApp app."/>
+                        </setting>
+                        <setting string="Authentication Template Name"
+                                 invisible="faizy_whatsapp_provider != 'meta'"
+                                 help="The approved authentication template with a copy-code button, exactly as named in WhatsApp Manager.">
+                            <field name="faizy_whatsapp_otp_template"/>
+                        </setting>
+                        <setting string="WhatsApp Code at Sign-up"
+                                 invisible="faizy_whatsapp_provider != 'meta'"
+                                 help="On: a new customer must enter a code sent to their WhatsApp number, as well as the emailed code. Each code is a paid message.">
+                            <field name="faizy_whatsapp_otp"/>
+                        </setting>
                         <setting string="Twilio Account SID"
                                  invisible="faizy_whatsapp_provider != 'twilio'">
                             <field name="faizy_whatsapp_twilio_sid"/>

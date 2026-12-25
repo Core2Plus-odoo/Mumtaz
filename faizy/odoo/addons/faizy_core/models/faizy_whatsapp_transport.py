@@ -180,6 +180,30 @@ class ResCompanyWhatsApp(models.Model):
         _logger.info("Faizy WhatsApp code sent to ...%s", digits[-4:])
         return True
 
+    def _faizy_whatsapp_register(self, pin):
+        """Register this company's number for the Cloud API (decision §78).
+
+        Meta allows this only through the API, never from its own screens. The
+        six-digit PIN becomes the number's two-step verification PIN at Meta;
+        it is used for this one call and is not stored here.
+        """
+        self.ensure_one()
+        if not (self.faizy_whatsapp_meta_token and self.faizy_whatsapp_meta_phone_id):
+            raise UserError(self.env._("Save the Meta access token and phone number ID first."))
+        pin = (pin or "").strip()
+        if not (pin.isdigit() and len(pin) == 6):
+            raise UserError(self.env._("The PIN must be exactly six digits."))
+        response = requests.post(
+            f"https://graph.facebook.com/{META_API_VERSION}/{self.faizy_whatsapp_meta_phone_id}/register",
+            headers={"Authorization": f"Bearer {self.faizy_whatsapp_meta_token}", "Content-Type": "application/json"},
+            json={"messaging_product": "whatsapp", "pin": pin}, timeout=30,
+        )
+        if response.status_code >= 400:
+            error = (self._parse_json(response).get("error") or {}).get("message") or "request refused"
+            raise UserError(self.env._("Meta did not register the number: %(error)s", error=error))
+        _logger.info("Faizy WhatsApp number %s registered for the Cloud API", self.faizy_whatsapp_meta_phone_id)
+        return True
+
     def _send_whatsapp_twilio(self, message):
         self.ensure_one()
         digits = "".join(ch for ch in message.phone if ch.isdigit())

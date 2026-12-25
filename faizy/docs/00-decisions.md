@@ -2600,3 +2600,13 @@ A code request is the customer's own action, so it is sent at any hour; the
 10:00 to 21:00 Karachi rule is for messages Faizy starts.
 
 faizy_core 19.0.1.45.0, faizy_website 19.0.1.47.0 (branch only).
+
+Added 26 Dec (still decision 78):
+- Founder chose a new, separate number used only for codes; the main Faizy
+  number stays on the WhatsApp Business app untouched.
+- Settings > Faizy > WhatsApp now has: "Register number" (one call to Meta's
+  register endpoint with a six-digit PIN typed there; administrators only;
+  the PIN is cleared after the call and never saved), the authentication
+  template name, and the sign-up code switch.
+- 393 tests, 0 failed, 0 errors (5 new); all check tools OK. Meta is a
+  stand-in in tests; no real call has been made.

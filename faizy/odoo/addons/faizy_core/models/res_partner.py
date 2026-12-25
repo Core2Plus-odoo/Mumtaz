@@ -1,4 +1,5 @@
 from odoo import api, fields, models
+from odoo.exceptions import AccessError
 
 
 class ResCompany(models.Model):
@@ -61,6 +62,29 @@ class ResConfigSettings(models.TransientModel):
     faizy_whatsapp_twilio_from = fields.Char(
         related="company_id.faizy_whatsapp_twilio_from", readonly=False
     )
+    # One-time codes at app sign-up (decision §78).
+    faizy_whatsapp_otp = fields.Selection(
+        [("off", "Off"), ("on", "On: sign-up also needs a WhatsApp code")],
+        string="WhatsApp Code at Sign-up", config_parameter="faizy.app_whatsapp_otp", default="off",
+    )
+    faizy_whatsapp_otp_template = fields.Char(
+        string="Authentication Template Name", config_parameter="faizy.whatsapp_otp_template",
+    )
+    faizy_whatsapp_register_pin = fields.Char(string="Six-digit PIN for Meta")
+
+    def action_faizy_whatsapp_register(self):
+        """One-time: register the saved number with Meta, using the PIN typed here."""
+        self.ensure_one()
+        if not self.env.user.has_group("base.group_system"):
+            raise AccessError(self.env._("Only an administrator can register the WhatsApp number."))
+        pin = self.faizy_whatsapp_register_pin
+        self.faizy_whatsapp_register_pin = False
+        self.company_id._faizy_whatsapp_register(pin)
+        return {
+            "type": "ir.actions.client", "tag": "display_notification",
+            "params": {"type": "success", "sticky": False,
+                       "message": self.env._("The number is registered with Meta for the Cloud API.")},
+        }
 
 
 class ResPartner(models.Model):
