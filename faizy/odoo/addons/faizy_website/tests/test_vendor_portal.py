@@ -330,3 +330,78 @@ class TestVendorPortal(HttpCase):
         self.assertIn("/vendor/manifest.webmanifest", self.url_open("/vendor").text)
         self.logout()
         self.assertIn("/faizy/manifest.webmanifest", self.url_open("/").text)
+
+    # ── languages (decision §79) ─────────────────────────────────────────
+
+    def test_portal_speaks_urdu_and_roman_urdu(self):
+        self._login(self.user_a)
+        self.assertIn("Your jobs", self.url_open("/vendor").text)
+        page = self.url_open("/vendor/lang/ur").text
+        self.assertIn("آپ کے کام", page)
+        self.assertIn('dir="rtl"', page)
+        self.assertNotIn("Your jobs", page)
+        job = self.url_open("/vendor/job/%d" % self.job.id).text
+        self.assertIn("قیمت بھیجیں", job)
+        self.assertIn("SYNTHETIC 10kg atta", job)
+        page = self.url_open("/vendor/lang/ro").text
+        self.assertIn("Aap ke kaam", page)
+        self.assertIn('dir="ltr"', page)
+        self.assertIn("Aap ke kaam", self.url_open("/vendor/lang/xx").text)
+
+    def test_messages_follow_the_language(self):
+        self._login(self.user_a)
+        self.url_open("/vendor/lang/ro")
+        page = self._post("/vendor/job/%d/quote" % self.job.id, price="abc", availability="noon").text
+        self.assertIn("Qeemat hindson mein likhein.", page)
+        page = self._post("/vendor/job/%d/quote" % self.job.id, price="900", availability="noon").text
+        self.assertIn("Qeemat bhej di gayi.", page)
+        self.assertEqual(self.job.state, "quoted")
+
+    def test_all_three_languages_have_the_same_words(self):
+        from odoo.addons.faizy_website.controllers.vendor_words import EN, WORDS
+        for lang, table in WORDS.items():
+            self.assertEqual(set(table), set(EN), lang)
+            self.assertFalse([key for key, text in table.items() if not text.strip()], lang)
+
+    # ── alerts (decision §79) ────────────────────────────────────────────
+
+    def _mails(self, user):
+        return self.env["mail.mail"].sudo().search([("email_to", "=", user.email)], order="id")
+
+    def test_vendor_is_emailed_at_each_office_step(self):
+        self.assertEqual(len(self._mails(self.user_a)), 1)  # the offer, sent in setUp
+        self.assertIn(self.job.name, self._mails(self.user_a).subject)
+        self.assertFalse(self._mails(self.user_b))
+        self.job._vendor_quote(5000, "noon", "", self.user_a)
+        self.job.with_user(self.ops).action_reject_price()
+        self.job._vendor_quote(1000, "noon", "", self.user_a)
+        self.job.with_user(self.ops).action_approve_price()
+        self.job._vendor_complete(base64.b64encode(PNG), "", self.user_a)
+        self.job.with_user(self.ops).return_reason = "Photo is blurred"
+        self.job.with_user(self.ops).action_return()
+        self.job.with_user(self.ops).cancel_reason = "Order changed"
+        self.job.with_user(self.ops).action_cancel()
+        subjects = self._mails(self.user_a).mapped("subject")
+        self.assertEqual(len(subjects), 5)
+        for word in ("New job offer", "Another price needed", "Price approved", "Evidence sent back", "Job cancelled"):
+            self.assertTrue(any(word in subject for subject in subjects), word)
+
+    def test_alert_carries_no_job_or_customer_detail(self):
+        mail = self._mails(self.user_a)
+        text = (mail.subject or "") + (mail.body_html or "")
+        for secret in (SECRET_NAME, SECRET_PHONE, SECRET_MEMBER, SECRET_STREET, "10kg atta", "Gulshan", self.order.name):
+            self.assertNotIn(secret, text)
+        self.assertIn("/vendor/job/%d" % self.job.id, text)
+
+    def test_every_person_at_the_shop_is_told_and_an_unsent_job_tells_nobody(self):
+        person = self.env["res.partner"].create({
+            "name": "SYNTHETIC Second Person", "parent_id": self.shop_a.id, "email": "vp.second@example.com"})
+        person.with_user(self.ops).action_faizy_vendor_portal_grant()
+        second = self.env["res.users"].search([("partner_id", "=", person.id)])
+        draft = self._job(self.shop_a, send=False, brief="SYNTHETIC second errand", cancel_reason="Not needed")
+        draft.with_user(self.ops).action_cancel()
+        self.assertFalse(self._mails(second))
+        other = self._job(self.shop_a, brief="SYNTHETIC third errand")
+        self.assertEqual(len(self._mails(second)), 1)
+        self.assertIn(other.name, self._mails(second).subject)
+

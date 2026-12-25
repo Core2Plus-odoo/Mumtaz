@@ -12,18 +12,21 @@
             <t t-set="no_footer" t-value="True"/>
             <div id="wrap" class="faizy-page">
                 <div class="fzp">
-                    <div class="fzp-inner">
+                    <div class="fzp-inner" t-att-dir="'rtl' if rtl else 'ltr'" t-att-lang="'ur' if lang == 'ur' else 'en'">
                         <div class="fzp-head">
                             <div>
-                                <p class="fzp-eyebrow">Faizy Partner</p>
+                                <p class="fzp-eyebrow" t-out="L['brand']"/>
                                 <h1 class="fzp-title" t-out="title"/>
                             </div>
                         </div>
                         <p class="fzp-meta">
-                            <a class="fzp-link" href="/vendor">Jobs</a> ·
-                            <a class="fzp-link" href="/vendor/earnings">Earnings</a> ·
+                            <a class="fzp-link" href="/vendor" t-out="L['jobs']"/> ·
+                            <a class="fzp-link" href="/vendor/earnings" t-out="L['earnings']"/> ·
                             <span t-out="vendor_name"/> ·
-                            <a class="fzp-link" href="/web/session/logout?redirect=/web/login">Sign out</a>
+                            <a class="fzp-link" href="/web/session/logout?redirect=/web/login" t-out="L['sign_out']"/>
+                        </p>
+                        <p class="fzp-meta">
+                            <t t-foreach="langs" t-as="option"><a t-if="option[0] != lang" class="fzp-link" t-attf-href="/vendor/lang/#{option[0]}" t-out="option[1]"/><strong t-else="" t-out="option[1]"/><t t-if="not option_last"> · </t></t>
                         </p>
                         <div t-if="notice" class="fzp-alert is-good" t-out="notice"/>
                         <div t-if="problem" class="fzp-alert is-bad" t-out="problem"/>
@@ -42,12 +45,11 @@
             <div id="wrap" class="faizy-page">
                 <div class="fzp"><div class="fzp-inner">
                     <div class="fzp-head"><div>
-                        <p class="fzp-eyebrow">Faizy Partner</p>
-                        <h1 class="fzp-title">This account is not an active partner account</h1>
+                        <p class="fzp-eyebrow" t-out="L['brand']"/>
+                        <h1 class="fzp-title" t-out="L['no_access_title']"/>
                     </div></div>
                     <div class="fzp-card">
-                        <p class="mb-0">Partner access is given by the Faizy office after approval.
-                            If you are a Faizy partner and see this, please contact the office.</p>
+                        <p class="mb-0" t-out="L['no_access_body']"/>
                     </div>
                 </div></div>
             </div>
@@ -56,42 +58,42 @@
 
     <template id="vendor_job_row" name="Faizy — Vendor job row">
         <a class="fzp-card d-block text-decoration-none mb-2" t-attf-href="/vendor/job/#{j['id']}">
-            <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="d-flex flex-wrap-reverse justify-content-between align-items-start gap-2">
                 <div>
                     <p class="fzp-eyebrow mb-1"><t t-out="j['ref']"/><t t-if="j['area']"> · <t t-out="j['area']"/></t></p>
                     <p class="mb-1 text-body" style="white-space: pre-line" t-out="j['brief'][:140]"/>
                     <p class="fzp-meta mb-0">
-                        <t t-if="j['needed_date']">Needed <t t-out="j['needed_date']" t-options="{'widget': 'date', 'format': 'EEE d MMM'}"/></t>
+                        <t t-if="j['needed_date']"><t t-out="L['needed']"/> <t t-out="j['needed_date']" t-options="{'widget': 'date', 'format': 'EEE d MMM'}"/></t>
                         <t t-if="j['needed_window']"> · <t t-out="j['needed_window']"/></t>
                     </p>
                 </div>
-                <span t-attf-class="faizy-status is-#{j['state']}" t-out="j['state_label']"/>
+                <span t-attf-class="faizy-status is-#{j['state']}" t-out="L['st_' + j['state']]"/>
             </div>
         </a>
     </template>
 
     <template id="vendor_home" name="Faizy — Vendor jobs">
         <t t-call="faizy_website.vendor_shell">
-            <t t-set="title">Your jobs</t>
+            <t t-set="title" t-value="L['your_jobs']"/>
 
-            <h2 class="fzp-group-title">New offers</h2>
+            <h2 class="fzp-group-title" t-out="L['new_offers']"/>
             <t t-foreach="new_jobs" t-as="j"><t t-call="faizy_website.vendor_job_row"/></t>
-            <p t-if="not new_jobs" class="fzp-empty">No new offers right now.</p>
+            <p t-if="not new_jobs" class="fzp-empty" t-out="L['no_new']"/>
 
             <t t-if="todo">
-                <h2 class="fzp-group-title">Approved: go ahead</h2>
+                <h2 class="fzp-group-title" t-out="L['go_ahead']"/>
                 <t t-foreach="todo" t-as="j"><t t-call="faizy_website.vendor_job_row"/></t>
             </t>
             <t t-if="waiting">
-                <h2 class="fzp-group-title">Waiting for the office to approve your price</h2>
+                <h2 class="fzp-group-title" t-out="L['waiting']"/>
                 <t t-foreach="waiting" t-as="j"><t t-call="faizy_website.vendor_job_row"/></t>
             </t>
             <t t-if="checking">
-                <h2 class="fzp-group-title">Evidence being checked</h2>
+                <h2 class="fzp-group-title" t-out="L['checking']"/>
                 <t t-foreach="checking" t-as="j"><t t-call="faizy_website.vendor_job_row"/></t>
             </t>
             <t t-if="closed">
-                <h2 class="fzp-group-title">Earlier jobs</h2>
+                <h2 class="fzp-group-title" t-out="L['earlier']"/>
                 <t t-foreach="closed" t-as="j"><t t-call="faizy_website.vendor_job_row"/></t>
             </t>
         </t>
@@ -103,168 +105,167 @@
 
             <div class="fzp-card mb-3">
                 <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                    <h2 class="fzp-meta mb-0">What is needed</h2>
-                    <span t-attf-class="faizy-status is-#{job['state']}" t-out="job['state_label']"/>
+                    <h2 class="fzp-meta mb-0" t-out="L['what_needed']"/>
+                    <span t-attf-class="faizy-status is-#{job['state']}" t-out="L['st_' + job['state']]"/>
                 </div>
                 <p style="white-space: pre-line" t-out="job['brief']"/>
                 <dl class="row mb-0">
                     <t t-if="job['needed_date']">
-                        <dt class="col-5 fw-normal fzp-meta">Needed on</dt>
+                        <dt class="col-5 fw-normal fzp-meta" t-out="L['needed_on']"/>
                         <dd class="col-7"><span t-out="job['needed_date']" t-options="{'widget': 'date', 'format': 'EEE d MMM'}"/><t t-if="job['needed_window']">, <t t-out="job['needed_window']"/></t></dd>
                     </t>
                     <t t-if="job['area']">
-                        <dt class="col-5 fw-normal fzp-meta">Area</dt>
+                        <dt class="col-5 fw-normal fzp-meta" t-out="L['area']"/>
                         <dd class="col-7" t-out="job['area']"/>
                     </t>
                     <t t-if="job['address']">
-                        <dt class="col-5 fw-normal fzp-meta">Deliver to</dt>
+                        <dt class="col-5 fw-normal fzp-meta" t-out="L['deliver_to']"/>
                         <dd class="col-7" t-out="job['address']"/>
                     </t>
                     <t t-if="job['state'] == 'offered' and job['expires_at']">
-                        <dt class="col-5 fw-normal fzp-meta">Answer by</dt>
+                        <dt class="col-5 fw-normal fzp-meta" t-out="L['answer_by']"/>
                         <dd class="col-7" t-out="job['expires_at']" t-options="{'widget': 'datetime', 'tz_name': 'Asia/Karachi', 'format': 'EEE d MMM, h:mm a'}"/>
                     </t>
                 </dl>
-                <p class="fzp-meta mt-2 mb-0">Faizy handles all contact with the customer. Please do not contact them directly.</p>
+                <p class="fzp-meta mt-2 mb-0" t-out="L['no_contact']"/>
             </div>
 
             <div t-if="job['return_reason'] and job['state'] in ('offered', 'approved')" class="fzp-alert is-bad">
-                From the office: <t t-out="job['return_reason']"/>
+                <t t-out="L['from_office']"/> <t t-out="job['return_reason']"/>
             </div>
             <div t-if="job['disputed']" class="fzp-alert is-bad">
-                You reported a problem: <t t-out="job['dispute_reason']"/>
+                <t t-out="L['you_reported']"/> <t t-out="job['dispute_reason']"/>
             </div>
 
             <!-- Price: a proposal until the office approves it. -->
             <div t-if="job['state'] in ('offered', 'quoted', 'approved')" class="fzp-card mb-3">
                 <h2 class="fzp-meta mb-2">
-                    <t t-if="job['state'] == 'offered'">Your price and when it will be ready</t>
-                    <t t-if="job['state'] == 'quoted'">Price sent, waiting for approval</t>
-                    <t t-if="job['state'] == 'approved'">Approved price: <t t-out="job['currency']"/> <t t-out="'%.0f' % job['approved_price']"/></t>
+                    <t t-if="job['state'] == 'offered'" t-out="L['price_title']"/>
+                    <t t-if="job['state'] == 'quoted'" t-out="L['price_sent']"/>
+                    <t t-if="job['state'] == 'approved'"><t t-out="L['approved_price']"/>: <t t-out="job['currency']"/> <t t-out="'%.0f' % job['approved_price']"/></t>
                 </h2>
-                <p t-if="job['state'] == 'approved'" class="fzp-meta">
-                    If the price has to change, send the new price below. The job then waits for approval again.</p>
+                <p t-if="job['state'] == 'approved'" class="fzp-meta" t-out="L['price_change']"/>
                 <form t-attf-action="/vendor/job/#{job['id']}/quote" method="post">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <div class="fzp-field">
-                        <label class="fzp-label" for="fzv-price">Price (<t t-out="job['currency']"/>)</label>
+                        <label class="fzp-label" for="fzv-price"><t t-out="L['price']"/> (<t t-out="job['currency']"/>)</label>
                         <input id="fzv-price" class="fzp-input" name="price" type="number" inputmode="decimal" min="1" step="1"
                                required="required" t-att-value="('%.0f' % job['quoted_price']) if job['quoted_price'] else None"/>
                     </div>
                     <div class="fzp-field">
-                        <label class="fzp-label" for="fzv-when">When can it be ready?</label>
+                        <label class="fzp-label" for="fzv-when" t-out="L['when_ready']"/>
                         <input id="fzv-when" class="fzp-input" name="availability" maxlength="200" required="required"
-                               t-att-value="job['availability'] or None" placeholder="For example: ready by 12 noon on the day"/>
+                               t-att-value="job['availability'] or None" t-att-placeholder="L['when_hint']"/>
                     </div>
                     <div class="fzp-field">
-                        <label class="fzp-label" for="fzv-note">Note for the office (optional)</label>
+                        <label class="fzp-label" for="fzv-note" t-out="L['note_office']"/>
                         <textarea id="fzv-note" class="fzp-input" name="note" rows="2" maxlength="1000" t-out="job['vendor_note']"/>
                     </div>
                     <button class="fzp-btn" type="submit">
-                        <t t-if="job['state'] == 'offered'">Send price</t>
-                        <t t-else="">Send changed price</t>
+                        <t t-if="job['state'] == 'offered'" t-out="L['send_price']"/>
+                        <t t-else="" t-out="L['send_changed']"/>
                     </button>
                 </form>
             </div>
 
             <!-- Completion: evidence first, then the office checks it. -->
             <div t-if="job['state'] == 'approved'" class="fzp-card mb-3">
-                <h2 class="fzp-meta mb-2">Mark as complete</h2>
+                <h2 class="fzp-meta mb-2" t-out="L['mark_done']"/>
                 <form t-attf-action="/vendor/job/#{job['id']}/complete" method="post" enctype="multipart/form-data">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <div class="fzp-field">
-                        <label class="fzp-label" for="fzv-photo">Photo of the packed order or the bill</label>
+                        <label class="fzp-label" for="fzv-photo" t-out="L['photo']"/>
                         <input id="fzv-photo" class="fzp-input" name="photo" type="file" accept="image/jpeg,image/png" capture="environment" required="required"/>
                     </div>
                     <div class="fzp-field">
-                        <label class="fzp-label" for="fzv-done-note">Note (optional)</label>
+                        <label class="fzp-label" for="fzv-done-note" t-out="L['note']"/>
                         <textarea id="fzv-done-note" class="fzp-input" name="note" rows="2" maxlength="1000"/>
                     </div>
-                    <button class="fzp-btn" type="submit">Send evidence</button>
+                    <button class="fzp-btn" type="submit" t-out="L['send_evidence']"/>
                 </form>
             </div>
 
             <div t-if="job['state'] in ('done', 'verified')" class="fzp-card mb-3">
                 <h2 class="fzp-meta mb-2">
-                    <t t-if="job['state'] == 'done'">Evidence sent. The office is checking it.</t>
-                    <t t-else="">Completed and checked</t>
+                    <t t-if="job['state'] == 'done'" t-out="L['evidence_sent']"/>
+                    <t t-else="" t-out="L['done_checked']"/>
                 </h2>
                 <img t-if="job['has_evidence']" t-attf-src="/vendor/job/#{job['id']}/evidence" alt="Your evidence photo"
                      style="max-width: 100%; border-radius: 12px"/>
                 <dl t-if="job['state'] == 'verified'" class="row mt-3 mb-0">
-                    <dt class="col-6 fw-normal fzp-meta">Approved price</dt>
+                    <dt class="col-6 fw-normal fzp-meta" t-out="L['approved_price']"/>
                     <dd class="col-6"><t t-out="job['currency']"/> <t t-out="'%.0f' % job['approved_price']"/></dd>
-                    <dt class="col-6 fw-normal fzp-meta">Faizy commission</dt>
+                    <dt class="col-6 fw-normal fzp-meta" t-out="L['commission']"/>
                     <dd class="col-6"><t t-out="job['currency']"/> <t t-out="'%.0f' % job['commission']"/></dd>
-                    <dt class="col-6 fw-normal fzp-meta">Payable to you</dt>
+                    <dt class="col-6 fw-normal fzp-meta" t-out="L['payable']"/>
                     <dd class="col-6"><strong><t t-out="job['currency']"/> <t t-out="'%.0f' % job['net_payable']"/></strong></dd>
-                    <dt class="col-6 fw-normal fzp-meta">Payment</dt>
-                    <dd class="col-6"><t t-if="job['paid']">Paid</t><t t-else="">Not paid yet</t></dd>
+                    <dt class="col-6 fw-normal fzp-meta" t-out="L['payment']"/>
+                    <dd class="col-6" t-out="L['paid'] if job['paid'] else L['unpaid']"/>
                 </dl>
             </div>
 
             <div t-if="job['state'] in ('declined', 'expired', 'cancelled')" class="fzp-card mb-3">
                 <p class="mb-0">
-                    <t t-if="job['state'] == 'declined'">You declined this job.</t>
-                    <t t-if="job['state'] == 'expired'">This offer closed without an answer.</t>
-                    <t t-if="job['state'] == 'cancelled'">The office cancelled this job<t t-if="job['cancel_reason']">: <t t-out="job['cancel_reason']"/></t>.</t>
+                    <t t-if="job['state'] == 'declined'" t-out="L['you_declined']"/>
+                    <t t-if="job['state'] == 'expired'" t-out="L['offer_closed']"/>
+                    <t t-if="job['state'] == 'cancelled'"><t t-out="L['office_cancelled']"/><t t-if="job['cancel_reason']">: <t t-out="job['cancel_reason']"/></t></t>
                 </p>
             </div>
 
             <div t-if="job['state'] in ('offered', 'quoted')" class="fzp-card mb-3">
-                <h2 class="fzp-meta mb-2">Cannot do this job?</h2>
+                <h2 class="fzp-meta mb-2" t-out="L['cannot']"/>
                 <form t-attf-action="/vendor/job/#{job['id']}/decline" method="post">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <div class="fzp-field">
-                        <label class="fzp-label" for="fzv-why">Reason</label>
-                        <input id="fzv-why" class="fzp-input" name="reason" maxlength="200" placeholder="For example: item out of stock"/>
+                        <label class="fzp-label" for="fzv-why" t-out="L['reason']"/>
+                        <input id="fzv-why" class="fzp-input" name="reason" maxlength="200" t-att-placeholder="L['reason_hint']"/>
                     </div>
-                    <button class="fzp-link" type="submit" style="background: none; border: 0; padding: 0">Decline this job</button>
+                    <button class="fzp-link" type="submit" style="background: none; border: 0; padding: 0" t-out="L['decline']"/>
                 </form>
             </div>
 
             <div t-if="job['state'] in ('approved', 'done', 'verified') and not job['disputed']" class="fzp-card mb-3">
-                <h2 class="fzp-meta mb-2">Report a problem</h2>
+                <h2 class="fzp-meta mb-2" t-out="L['report']"/>
                 <form t-attf-action="/vendor/job/#{job['id']}/problem" method="post">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <div class="fzp-field">
-                        <label class="fzp-label" for="fzv-problem">What went wrong?</label>
+                        <label class="fzp-label" for="fzv-problem" t-out="L['what_wrong']"/>
                         <textarea id="fzv-problem" class="fzp-input" name="reason" rows="2" maxlength="2000" required="required"/>
                     </div>
-                    <button class="fzp-link" type="submit" style="background: none; border: 0; padding: 0">Send to the office</button>
+                    <button class="fzp-link" type="submit" style="background: none; border: 0; padding: 0" t-out="L['send_office']"/>
                 </form>
             </div>
 
-            <p><a class="fzp-link" href="/vendor">Back to jobs</a></p>
+            <p><a class="fzp-link" href="/vendor" t-out="L['back']"/></p>
         </t>
     </template>
 
     <template id="vendor_earnings" name="Faizy — Vendor earnings">
         <t t-call="faizy_website.vendor_shell">
-            <t t-set="title">Earnings</t>
+            <t t-set="title" t-value="L['earnings']"/>
             <div class="fzp-stats mb-3">
                 <div class="fzp-stat">
                     <span class="fzp-stat-value"><t t-out="currency"/> <t t-out="'%.0f' % unpaid_total"/></span>
-                    <span class="fzp-meta">Not paid yet</span>
+                    <span class="fzp-meta" t-out="L['unpaid']"/>
                 </div>
                 <div class="fzp-stat">
                     <span class="fzp-stat-value"><t t-out="currency"/> <t t-out="'%.0f' % paid_total"/></span>
-                    <span class="fzp-meta">Paid</span>
+                    <span class="fzp-meta" t-out="L['paid']"/>
                 </div>
             </div>
-            <p class="fzp-meta">Payments are made weekly by the Faizy office for jobs that are completed and checked.</p>
-            <p t-if="not jobs" class="fzp-empty">No completed jobs yet.</p>
+            <p class="fzp-meta" t-out="L['weekly']"/>
+            <p t-if="not jobs" class="fzp-empty" t-out="L['no_done']"/>
             <a t-foreach="jobs" t-as="j" class="fzp-card d-block text-decoration-none mb-2" t-attf-href="/vendor/job/#{j['id']}">
                 <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                     <p class="fzp-eyebrow mb-0" t-out="j['ref']"/>
-                    <span class="fzp-meta"><t t-if="j['paid']">Paid</t><t t-else="">Not paid yet</t></span>
+                    <span class="fzp-meta" t-out="L['paid'] if j['paid'] else L['unpaid']"/>
                 </div>
                 <dl class="row mb-0 text-body">
-                    <dt class="col-7 fw-normal fzp-meta">Approved price</dt>
+                    <dt class="col-7 fw-normal fzp-meta" t-out="L['approved_price']"/>
                     <dd class="col-5 text-end"><t t-out="j['currency']"/> <t t-out="'%.0f' % j['approved_price']"/></dd>
-                    <dt class="col-7 fw-normal fzp-meta">Faizy commission</dt>
+                    <dt class="col-7 fw-normal fzp-meta" t-out="L['commission']"/>
                     <dd class="col-5 text-end"><t t-out="j['currency']"/> <t t-out="'%.0f' % j['commission']"/></dd>
-                    <dt class="col-7 fw-normal fzp-meta">Payable to you</dt>
+                    <dt class="col-7 fw-normal fzp-meta" t-out="L['payable']"/>
                     <dd class="col-5 text-end mb-0"><strong><t t-out="j['currency']"/> <t t-out="'%.0f' % j['net_payable']"/></strong></dd>
                 </dl>
             </a>

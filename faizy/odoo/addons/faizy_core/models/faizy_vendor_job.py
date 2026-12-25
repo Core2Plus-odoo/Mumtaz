@@ -149,6 +149,50 @@ class FaizyVendorJob(models.Model):
                     "%(vendor)s is not an approved vendor, so a job cannot be offered to them.",
                     vendor=job.vendor_id.display_name))
 
+    # ── Telling the vendor (decision §79) ────────────────────────────────
+
+    # English and Urdu in one email: the office does not know which the
+    # vendor reads. Nothing here but the job number and a link to sign in.
+    _VENDOR_ALERTS = {
+        "offer": ("New job offer", "A new job is waiting for your price.",
+                  "ایک نیا کام آپ کی قیمت کا انتظار کر رہا ہے۔"),
+        "approved": ("Price approved", "Your price is approved. You can go ahead.",
+                     "آپ کی قیمت منظور ہو گئی ہے۔ کام شروع کریں۔"),
+        "another_price": ("Another price needed", "The office has asked for another price.",
+                          "دفتر نے دوسری قیمت مانگی ہے۔"),
+        "returned": ("Evidence sent back", "The office sent the evidence back. Please open the job.",
+                     "دفتر نے ثبوت واپس بھیجا ہے۔ براہ کرم کام کھولیں۔"),
+        "cancelled": ("Job cancelled", "The office cancelled this job.", "دفتر نے یہ کام منسوخ کر دیا ہے۔"),
+    }
+
+    def _vendor_logins(self):
+        """The people who sign in for this job's vendor."""
+        self.ensure_one()
+        return self.env["res.users"].sudo().search([
+            ("partner_id", "child_of", self.vendor_id.id), ("share", "=", True), ("active", "=", True),
+        ])
+
+    def _notify_vendor(self, event):
+        """Email everyone who signs in for the vendor. No customer detail, and no job detail either."""
+        title, english, urdu = self._VENDOR_ALERTS[event]
+        Mail = self.env["mail.mail"].sudo()
+        for job in self:
+            company = job.company_id.sudo() or self.env.company.sudo()
+            link = "%s/vendor/job/%d" % (job.get_base_url().rstrip("/"), job.id)
+            for user in job._vendor_logins():
+                if not user.email:
+                    continue
+                Mail.create({
+                    "subject": "Faizy Partner: %s (%s)" % (title, job.name),
+                    "email_to": user.email,
+                    "email_from": company.email_formatted or company.email or False,
+                    "auto_delete": True,
+                    "body_html": (
+                        "<p>%s</p><p dir=\"rtl\">%s</p><p><a href=\"%s\">%s</a></p>"
+                        % (english, urdu, link, link)
+                    ),
+                })
+
     # ── Office actions ───────────────────────────────────────────────────
 
     def action_send(self):
@@ -161,6 +205,7 @@ class FaizyVendorJob(models.Model):
                 "state": "offered",
                 "expires_at": job.expires_at or fields.Datetime.now() + timedelta(hours=OFFER_HOURS),
             })
+            job._notify_vendor("offer")
 
     def action_approve_price(self):
         """The office agrees the vendor's price. Nothing proceeds before this."""
@@ -180,6 +225,7 @@ class FaizyVendorJob(models.Model):
             })
             if not job.order_id.vendor_id:
                 job.order_id.vendor_id = vendor
+            job._notify_vendor("approved")
             # One vendor does one job: the same errand offered elsewhere closes.
             others = self.search([
                 ("order_id", "=", job.order_id.id), ("id", "!=", job.id),
@@ -197,6 +243,7 @@ class FaizyVendorJob(models.Model):
                 "expires_at": fields.Datetime.now() + timedelta(hours=OFFER_HOURS),
                 "return_reason": job.return_reason or "Please send another price",
             })
+            job._notify_vendor("another_price")
 
     def action_verify(self):
         """The office has checked the evidence. Only now is the job payable."""
@@ -218,6 +265,7 @@ class FaizyVendorJob(models.Model):
             if not job.return_reason:
                 raise UserError(self.env._("Write why it is being sent back, so the vendor knows what to fix."))
             job.write({"state": "approved", "done_on": False, "done_by": False})
+            job._notify_vendor("returned")
 
     def action_cancel(self):
         for job in self:
@@ -225,7 +273,10 @@ class FaizyVendorJob(models.Model):
                 raise UserError(self.env._("%(job)s is already closed.", job=job.name))
             if not job.cancel_reason:
                 raise UserError(self.env._("Write why the job is being cancelled."))
+            was_sent = job.state != "draft"
             job.state = "cancelled"
+            if was_sent:
+                job._notify_vendor("cancelled")
 
     def action_close_dispute(self):
         self.write({"disputed": False})
