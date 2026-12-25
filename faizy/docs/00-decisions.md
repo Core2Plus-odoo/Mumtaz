@@ -2551,3 +2551,52 @@ Not done:
 - Urdu wording. The pages are in English.
 
 faizy_core 19.0.1.44.0, faizy_website 19.0.1.46.0.
+
+## 78. WhatsApp one-time code at app sign-up (25 Dec 2026) — BUILT AND TESTED, OFF, NOT DEPLOYED
+
+Founder, 25 Dec: "customer app i want to enable whatsapp otp", then "take full
+control and do". Design chosen by Claude, as delegated: sign-in stays email
+and password; the WhatsApp number is proven with its own code at sign-up, on
+top of the emailed code. This closes gap A1 (number not proven) without
+touching the email rules that protect family invites and claimed contacts.
+Phone-number sign-in (no email) is a separate, larger change and stays open.
+
+Built:
+- `res.company._send_whatsapp_otp`: sends through Meta's Cloud API with an
+  approved authentication template (code in the body and in the copy-code
+  button). Sent at once, never put on the WhatsApp message queue staff read.
+  The log shows the last four digits of the number and never the code.
+- `POST /api/care/signup/whatsapp-code`: answers `required: false` and sends
+  nothing while the switch is off. On: 3 codes per number per hour, 60 to
+  everyone per hour (a ceiling on spend), the usual sign-up limits, the same
+  answer for a number already on record, 503 `whatsapp_unavailable` when Meta
+  is not set up or refuses.
+- `POST /api/care/signup`: with the switch on, needs `wa_code` for that exact
+  number. Codes are stored only as a hash, work once, expire in 15 minutes
+  and die after 5 wrong tries (the existing `faizy.signup.code`).
+- App: step 2 of sign-up shows a second field for the WhatsApp code when the
+  server asks for one; English, Urdu, Roman Urdu. A server without the route
+  is treated as "not required".
+
+Switches (System Parameters), all off or empty by default:
+`faizy.app_whatsapp_otp` = on; `faizy.whatsapp_otp_template` = the approved
+template's name; `faizy.whatsapp_otp_language` (default `en`). The Meta token
+and phone number ID are on the company, as before.
+
+Verified on a local test copy, with Meta's server replaced by a stand-in:
+388 tests, 0 failed, 0 errors (10 new); all check tools OK; app 33 of 33,
+tsc 0, lint 0.
+
+Not verified, and cannot be from here: a real send through Meta. The message
+format follows Meta's authentication-template shape but has not met Meta's
+server. The app screen was type-checked, not looked at on a phone.
+
+Needs the founder, in Meta: the Faizy number on the WhatsApp Business
+Platform (today it is on the WhatsApp Business app), an approved
+authentication template, a payment method, and a permanent access token
+entered in Odoo by him. Each code is a paid message.
+
+A code request is the customer's own action, so it is sent at any hour; the
+10:00 to 21:00 Karachi rule is for messages Faizy starts.
+
+faizy_core 19.0.1.45.0, faizy_website 19.0.1.47.0 (branch only).

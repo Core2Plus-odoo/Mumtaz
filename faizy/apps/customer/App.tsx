@@ -118,11 +118,13 @@ function Main() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [delivery, setDelivery] = useState<DeliveryRules | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
-  const emptyForm = { name: "", phone: "", email: "", password: "", code: "" };
+  const emptyForm = { name: "", phone: "", email: "", password: "", code: "", wa_code: "" };
   const [form, setForm] = useState(emptyForm);
   const [dial, setDial] = useState(DEFAULT_DIAL);
   const [extra, setExtra] = useState({ dial: DEFAULT_DIAL, phone: "" });
   const [codeSent, setCodeSent] = useState(false);
+  // True when the server also wants a code sent to the WhatsApp number.
+  const [waCode, setWaCode] = useState(false);
   const [lockOn, setLockOn] = useState(false);
   const [locked, setLocked] = useState(false);
   const leftAt = useRef(0);
@@ -277,12 +279,21 @@ function Main() {
     const fields = localSignupErrors();
     if (Object.keys(fields).length) throw new ApiError(400, "fields", fields);
     await api.signUpCode(form.email);
+    // A server that was installed before WhatsApp codes has no such route: carry on with email alone.
+    let wanted = false;
+    try {
+      wanted = (await api.signUpWhatsappCode(fullPhone(dial, form.phone))).required;
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 404)) throw err;
+    }
+    setWaCode(wanted);
     setCodeSent(true);
   });
 
   const signUp = () => run(async () => {
     const fields = localSignupErrors();
     if (!form.code.trim()) fields.code = "invalid";
+    if (waCode && !form.wa_code.trim()) fields.wa_code = "invalid";
     if (Object.keys(fields).length) throw new ApiError(400, "fields", fields);
     const made = await api.signUp({ ...form, phone: fullPhone(dial, form.phone), ...(dial ? { country_code: dial } : {}) });
     await api.signIn(form.email, form.password);
@@ -879,7 +890,13 @@ function Main() {
               {screen === "signup" && codeSent && (
                 <>
                   <Notice text={t.codeSentTo + " " + form.email.trim() + "\n" + t.codeSent + " " + t.codeSpam} icon="mail-unread-outline" rtl={rtl} soft />
-                  <Field icon="keypad-outline" label={t.code} value={form.code} onChange={(code) => setForm({ ...form, code: code.replace(/\D/g, "").slice(0, 6) })} keyboard="number-pad" align={align} rtl={rtl} />
+                  <Field icon="keypad-outline" label={waCode ? t.emailCode : t.code} value={form.code} onChange={(code) => setForm({ ...form, code: code.replace(/\D/g, "").slice(0, 6) })} keyboard="number-pad" align={align} rtl={rtl} />
+                  {waCode && (
+                    <>
+                      <Notice text={t.waCodeSent + " " + fullPhone(dial, form.phone)} icon="logo-whatsapp" rtl={rtl} soft />
+                      <Field icon="keypad-outline" label={t.waCode} value={form.wa_code} onChange={(wa_code) => setForm({ ...form, wa_code: wa_code.replace(/\D/g, "").slice(0, 6) })} keyboard="number-pad" align={align} rtl={rtl} />
+                    </>
+                  )}
                 </>
               )}
               <Notice text={info} icon="checkmark-circle-outline" rtl={rtl} soft />
@@ -888,7 +905,7 @@ function Main() {
               {screen === "signup" && !codeSent && <Btn label={t.sendCode} icon="mail-outline" onPress={sendCode} busy={busy} rtl={rtl} />}
               {screen === "signup" && codeSent && <Btn label={t.createBtn} onPress={signUp} busy={busy} rtl={rtl} />}
               {screen === "signup" && codeSent && <LinkBtn label={t.codeAgain} onPress={sendCode} />}
-              {screen === "signup" && codeSent && <LinkBtn label={t.codeChange} onPress={() => { setCodeSent(false); setForm({ ...form, code: "" }); }} small />}
+              {screen === "signup" && codeSent && <LinkBtn label={t.codeChange} onPress={() => { setCodeSent(false); setForm({ ...form, code: "", wa_code: "" }); }} small />}
               {screen === "signin" && <LinkBtn label={t.forgot} onPress={() => { setCodeSent(false); setForm({ ...form, password: "", code: "" }); go("forgot"); }} />}
               <LinkBtn label={screen === "signin" ? t.newHere : t.haveAccount} onPress={() => go(screen === "signin" ? "signup" : "signin")} />
             </View>

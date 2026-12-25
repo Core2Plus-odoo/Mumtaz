@@ -130,6 +130,56 @@ class ResCompanyWhatsApp(models.Model):
         message_id = (data.get("messages") or [{}])[0].get("id")
         return {"message_id": message_id}
 
+    # ── One-time codes (decision §78) ────────────────────────────────────
+
+    def _faizy_whatsapp_otp_ready(self):
+        """A code can go out only through Meta's own authentication template."""
+        self.ensure_one()
+        template = self.env["ir.config_parameter"].sudo().get_param("faizy.whatsapp_otp_template")
+        return bool(self.faizy_whatsapp_provider == "meta" and self._faizy_whatsapp_configured() and template)
+
+    def _send_whatsapp_otp(self, phone, code):
+        """Send a one-time code on WhatsApp, now, and keep no copy of it.
+
+        Deliberately not a `faizy.whatsapp.message`: that queue is what staff
+        read, and a sign-in code must never be readable by staff. The log line
+        carries the number's last four digits and never the code. Raises on
+        failure so the caller can tell the customer the code did not go.
+
+        The template must be an approved *authentication* template with a
+        copy-code button: Meta requires the code in the body and in the button.
+        """
+        self.ensure_one()
+        if not self._faizy_whatsapp_otp_ready():
+            raise UserError(self.env._("WhatsApp codes are not set up."))
+        params = self.env["ir.config_parameter"].sudo()
+        digits = "".join(ch for ch in phone if ch.isdigit())
+        payload = {
+            "messaging_product": "whatsapp",
+            "to": digits,
+            "type": "template",
+            "template": {
+                "name": params.get_param("faizy.whatsapp_otp_template"),
+                "language": {"code": params.get_param("faizy.whatsapp_otp_language") or "en"},
+                "components": [
+                    {"type": "body", "parameters": [{"type": "text", "text": code}]},
+                    {"type": "button", "sub_type": "url", "index": "0",
+                     "parameters": [{"type": "text", "text": code}]},
+                ],
+            },
+        }
+        response = requests.post(
+            f"https://graph.facebook.com/{META_API_VERSION}/{self.faizy_whatsapp_meta_phone_id}/messages",
+            headers={"Authorization": f"Bearer {self.faizy_whatsapp_meta_token}", "Content-Type": "application/json"},
+            json=payload, timeout=15,
+        )
+        if response.status_code >= 400:
+            error = (self._parse_json(response).get("error") or {}).get("message") or "send failed"
+            _logger.warning("Faizy WhatsApp code to ...%s failed: %s", digits[-4:], error)
+            raise UserError(self.env._("The WhatsApp code could not be sent."))
+        _logger.info("Faizy WhatsApp code sent to ...%s", digits[-4:])
+        return True
+
     def _send_whatsapp_twilio(self, message):
         self.ensure_one()
         digits = "".join(ch for ch in message.phone if ch.isdigit())

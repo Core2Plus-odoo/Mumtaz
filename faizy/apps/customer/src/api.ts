@@ -133,7 +133,7 @@ export type NewPlace = {
   latitude?: number; longitude?: number;
 };
 export type FoundPlace = { name: string; detail: string; latitude: number; longitude: number };
-export type SignUp = { name: string; phone: string; email: string; password: string; code: string; country_code?: string };
+export type SignUp = { name: string; phone: string; email: string; password: string; code: string; wa_code?: string; country_code?: string };
 
 export function createApi(config: ApiConfig) {
   const doFetch: FetchLike = config.fetchImpl ?? ((url, init) => fetch(url, init));
@@ -189,6 +189,9 @@ export function createApi(config: ApiConfig) {
       call<{ ok: true; credit_to_return: boolean; order: OrderDetail }>("/api/care/orders/" + id + "/cancel", {}),
     /** Emails a one-time code; sign-up needs it. Always answers ok, even for an email already on file. */
     signUpCode: (email: string) => call<{ ok: true }>("/api/care/signup/code", { email }),
+    /** Sends a second code to the WhatsApp number, when the server asks for one. `required: false` means it does not. */
+    signUpWhatsappCode: (phone: string) =>
+      call<{ ok: true; required: boolean }>("/api/care/signup/whatsapp-code", { phone }),
     /** Emails a code to set a new password. Always answers ok, whoever the email belongs to. */
     passwordCode: (email: string) => call<{ ok: true }>("/api/care/password/code", { email }),
     passwordReset: (values: { email: string; code: string; password: string }) =>

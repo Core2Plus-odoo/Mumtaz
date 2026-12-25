@@ -1,4 +1,5 @@
 import json
+from unittest.mock import Mock, patch
 
 from odoo.tests import tagged
 from odoo.tests.common import HttpCase
@@ -264,3 +265,157 @@ class TestAppSignupEmailCode(HttpCase):
         self._mail().unlink()
         self._ask()
         self.assertEqual(self._mail().subject, "You are already with Faizy", "two records: left to the team")
+
+
+@tagged("post_install", "-at_install", "faizy")
+class TestAppSignupWhatsappCode(HttpCase):
+    """With `faizy.app_whatsapp_otp` on, sign-up also needs a code sent to the WhatsApp number (decision §78)."""
+
+    EMAIL = "synthetic.wa@example.com"
+    PHONE = "+971500000088"
+    BODY = {"name": "SYNTHETIC WhatsApp Customer", "phone": PHONE, "email": EMAIL, "password": "synthetic-pass-1"}
+    SEND = "odoo.addons.faizy_core.models.faizy_whatsapp_transport.requests.post"
+
+    def setUp(self):
+        super().setUp()
+        params = self.env["ir.config_parameter"].sudo()
+        params.set_param(PARAM, "on")
+        params.set_param("faizy.app_whatsapp_otp", "on")
+        params.set_param("faizy.whatsapp_otp_template", "synthetic_login_code")
+        self.env.company.sudo().write({
+            "faizy_whatsapp_provider": "meta",
+            "faizy_whatsapp_meta_token": "SYNTHETIC-TOKEN",
+            "faizy_whatsapp_meta_phone_id": "000000",
+        })
+        self.sent = []
+        # These tests make more calls from one address than a real person may in an hour.
+        limit = patch("odoo.addons.faizy_website.controllers.api.FaizyCareAPI._SIGNUP_PER_ADDRESS", 100)
+        limit.start()
+        self.addCleanup(limit.stop)
+
+    def _meta(self, status=200):
+        def post(url, headers=None, json=None, timeout=None):
+            self.sent.append({"url": url, "json": json})
+            reply = Mock()
+            reply.status_code = status
+            reply.json.return_value = {"messages": [{"id": "wamid.SYNTHETIC"}]} if status < 400 else {
+                "error": {"message": "synthetic failure"}}
+            reply.text = ""
+            return reply
+        return patch(self.SEND, side_effect=post)
+
+    def _json(self, url, body):
+        response = self.url_open(url, data=json.dumps(body), headers={"Content-Type": "application/json"})
+        return response.status_code, json.loads(response.text)
+
+    def _ask_whatsapp(self, phone=None):
+        return self._json("/api/care/signup/whatsapp-code", {"phone": phone or self.PHONE})
+
+    def _email_code(self):
+        self.assertEqual(self._json("/api/care/signup/code", {"email": self.EMAIL})[0], 200)
+        mail = self.env["mail.mail"].sudo().search([("email_to", "=", self.EMAIL)], order="id desc", limit=1)
+        return mail.subject.rsplit(" ", 1)[-1]
+
+    def _wa_code(self):
+        return self.sent[-1]["json"]["template"]["components"][0]["parameters"][0]["text"]
+
+    def _users(self):
+        return self.env["res.users"].with_context(active_test=False).search([("login", "=", self.EMAIL)])
+
+    def test_switched_off_nothing_is_sent_and_sign_up_is_as_before(self):
+        self.env["ir.config_parameter"].sudo().set_param("faizy.app_whatsapp_otp", "off")
+        with self._meta():
+            self.assertEqual(self._ask_whatsapp(), (200, {"ok": True, "required": False}))
+        self.assertFalse(self.sent)
+        status, _data = self._json("/api/care/signup", dict(self.BODY, code=self._email_code()))
+        self.assertEqual(status, 200)
+        self.assertTrue(self._users())
+
+    def test_code_goes_to_the_number_through_the_authentication_template(self):
+        with self._meta():
+            self.assertEqual(self._ask_whatsapp(), (200, {"ok": True, "required": True}))
+        self.assertEqual(len(self.sent), 1)
+        body = self.sent[0]["json"]
+        self.assertEqual(body["to"], "971500000088")
+        self.assertEqual(body["template"]["name"], "synthetic_login_code")
+        self.assertRegex(self._wa_code(), r"^\d{6}$")
+        self.assertEqual(body["template"]["components"][1]["parameters"][0]["text"], self._wa_code())
+
+    def test_code_is_kept_only_as_a_hash_and_staff_cannot_read_it(self):
+        with self._meta():
+            self._ask_whatsapp()
+        code = self._wa_code()
+        stored = self.env["faizy.signup.code"].sudo().search([("email", "=", "wa:" + self.PHONE)])
+        self.assertEqual(len(stored), 1)
+        self.assertNotIn(code, stored.code_hash)
+        self.assertFalse(self.env["faizy.whatsapp.message"].sudo().search([("phone", "=", self.PHONE)]))
+        self.assertFalse(self.env["mail.message"].sudo().search([("body", "ilike", code)]))
+
+    def test_sign_up_needs_both_codes(self):
+        with self._meta():
+            self._ask_whatsapp()
+        wa = self._wa_code()
+        status, data = self._json("/api/care/signup", dict(self.BODY, code=self._email_code()))
+        self.assertEqual((status, data["errors"]), (400, {"wa_code": "invalid"}))
+        self.assertFalse(self._users())
+        wrong = "%06d" % ((int(wa) + 1) % 1000000)
+        status, data = self._json("/api/care/signup", dict(self.BODY, code=self._email_code(), wa_code=wrong))
+        self.assertEqual((status, data["errors"]), (400, {"wa_code": "invalid"}))
+        status, data = self._json("/api/care/signup", dict(self.BODY, code="000000", wa_code=wa))
+        self.assertEqual((status, data["errors"]), (400, {"code": "invalid"}))
+        self.assertFalse(self._users())
+        status, _data = self._json("/api/care/signup", dict(self.BODY, code=self._email_code(), wa_code=wa))
+        self.assertEqual(status, 200)
+        self.assertEqual(self._users().partner_id.phone, self.PHONE)
+
+    def test_a_code_works_once_and_only_for_its_own_number(self):
+        with self._meta():
+            self._ask_whatsapp()
+            wa = self._wa_code()
+            self._ask_whatsapp("+971500000099")
+        other = dict(self.BODY, phone="+971500000099", email="synthetic.wa2@example.com")
+        self._json("/api/care/signup/code", {"email": other["email"]})
+        mail = self.env["mail.mail"].sudo().search([("email_to", "=", other["email"])], limit=1)
+        status, data = self._json("/api/care/signup", dict(other, code=mail.subject.rsplit(" ", 1)[-1], wa_code=wa))
+        self.assertEqual((status, data["errors"]), (400, {"wa_code": "invalid"}))
+        status, _data = self._json("/api/care/signup", dict(self.BODY, code=self._email_code(), wa_code=wa))
+        self.assertEqual(status, 200)
+        self.assertFalse(self.env["faizy.signup.code"].sudo().search([("email", "=", "wa:" + self.PHONE)]))
+
+    def test_one_number_gets_three_codes_an_hour(self):
+        with self._meta():
+            for _attempt in range(3):
+                self.assertEqual(self._ask_whatsapp()[0], 200)
+            status, data = self._ask_whatsapp()
+        self.assertEqual((status, data["error"]), (429, "too_many_attempts"))
+        self.assertEqual(len(self.sent), 3)
+
+    def test_same_answer_for_a_number_already_on_record(self):
+        self.env["res.partner"].sudo().create({"name": "SYNTHETIC Existing", "phone": self.PHONE, "is_faizy_customer": True})
+        with self._meta():
+            self.assertEqual(self._ask_whatsapp(), (200, {"ok": True, "required": True}))
+
+    def test_bad_number_is_refused_before_anything_is_sent(self):
+        with self._meta():
+            status, data = self._ask_whatsapp("0300 1234567")
+        self.assertEqual((status, data["errors"]), (400, {"phone": "needs_country_code"}))
+        self.assertFalse(self.sent)
+
+    def test_not_set_up_or_meta_refuses_says_unavailable_and_keeps_sign_up_closed(self):
+        with self._meta(status=400):
+            status, data = self._ask_whatsapp()
+        self.assertEqual((status, data["error"]), (503, "whatsapp_unavailable"))
+        self.env["ir.config_parameter"].sudo().set_param("faizy.whatsapp_otp_template", "")
+        with self._meta():
+            status, data = self._ask_whatsapp("+971500000077")
+        self.assertEqual((status, data["error"]), (503, "whatsapp_unavailable"))
+        status, data = self._json("/api/care/signup", dict(self.BODY, code=self._email_code()))
+        self.assertEqual((status, data["errors"]), (400, {"wa_code": "invalid"}))
+        self.assertFalse(self._users())
+
+    def test_closed_sign_up_sends_nothing(self):
+        self.env["ir.config_parameter"].sudo().set_param(PARAM, "off")
+        with self._meta():
+            status, data = self._ask_whatsapp()
+        self.assertEqual((status, data["error"]), (403, "signup_closed"))
+        self.assertFalse(self.sent)

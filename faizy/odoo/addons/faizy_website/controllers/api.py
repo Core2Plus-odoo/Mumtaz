@@ -4,7 +4,7 @@ import re
 import requests
 
 from odoo import SUPERUSER_ID, fields, http
-from odoo.exceptions import AccessDenied, AccessError, MissingError
+from odoo.exceptions import AccessDenied, AccessError, MissingError, UserError
 from odoo.http import request
 from odoo.tools.mimetypes import guess_mimetype
 
@@ -632,6 +632,62 @@ class FaizyCareAPI(FaizyCustomerPortal):
         user.partner_id.message_post(body=request.env._("Password changed from the Faizy app with an emailed code."))
         return request.make_json_response({"ok": True})
 
+    # ── The WhatsApp number is proven too (decision §78) ─────────────────
+    #
+    # Off unless a Manager sets `faizy.app_whatsapp_otp` to "on". When on,
+    # sign-up needs a second code, sent to the WhatsApp number itself, on top
+    # of the emailed one. The email rules above do not change. A code is
+    # stored only as a hash, is never written to the message queue staff
+    # read, and each number can be sent a handful an hour whoever asks.
+
+    _WA_OTP_PARAM = "faizy.app_whatsapp_otp"
+    _WA_OTP_PREFIX = "wa:"
+    _WA_OTP_PER_NUMBER = 3       # codes per number per hour
+    _WA_OTP_ALL_NUMBERS = 60     # codes to everyone per hour: a ceiling on spend
+
+    def _app_whatsapp_otp(self):
+        return request.env["ir.config_parameter"].sudo().get_param(self._WA_OTP_PARAM) == "on"
+
+    @http.route(
+        ["/api/care/signup/whatsapp-code"],
+        type="http", auth="public", website=True, methods=["POST"], csrf=False,
+    )
+    def api_care_signup_whatsapp_code(self, **kw):
+        """Send a one-time code to the WhatsApp number in the JSON body.
+
+        `required: false` means this server does not ask for one and nothing
+        was sent. The answer is the same for a number that is already a
+        customer's, so the route cannot be used to find out whose it is.
+        """
+        if not self._app_signup_enabled():
+            return request.make_json_response({"ok": False, "error": "signup_closed"}, status=403)
+        if not self._app_whatsapp_otp():
+            return request.make_json_response({"ok": True, "required": False})
+        if self._signup_throttled():
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        refused = _not_json()
+        if refused:
+            return refused
+        post = request.get_json_data() or {}
+        phone = normalize_phone((post.get("phone") or "").strip())
+        if not phone:
+            return request.make_json_response(
+                {"ok": False, "errors": {"phone": "needs_country_code"}}, status=400)
+        throttle = request.env["faizy.api.throttle"].sudo()
+        within_number = throttle.allow("wa_otp", phone, self._WA_OTP_PER_NUMBER, self._SIGNUP_WINDOW_MINUTES)
+        within_all = throttle.allow("wa_otp_all", "all", self._WA_OTP_ALL_NUMBERS, self._SIGNUP_WINDOW_MINUTES)
+        if not (within_number and within_all):
+            return request.make_json_response({"ok": False, "error": "too_many_attempts"}, status=429)
+        company = request.env.company.sudo()
+        if not company._faizy_whatsapp_otp_ready():
+            return request.make_json_response({"ok": False, "error": "whatsapp_unavailable"}, status=503)
+        code = request.env["faizy.signup.code"].sudo().issue(self._WA_OTP_PREFIX + phone)
+        try:
+            company._send_whatsapp_otp(phone, code)
+        except UserError:
+            return request.make_json_response({"ok": False, "error": "whatsapp_unavailable"}, status=503)
+        return request.make_json_response({"ok": True, "required": True})
+
     def _app_signup_enabled(self):
         value = request.env["ir.config_parameter"].sudo().get_param(self._SIGNUP_PARAM)
         return value == "on"
@@ -698,6 +754,13 @@ class FaizyCareAPI(FaizyCustomerPortal):
         if not verified:
             return request.make_json_response(
                 {"ok": False, "errors": {"code": "invalid"}}, status=400
+            )
+
+        # The number is proven after the email, so a wrong email code never
+        # spends the WhatsApp one.
+        if self._app_whatsapp_otp() and not Code.check(self._WA_OTP_PREFIX + phone, post.get("wa_code")):
+            return request.make_json_response(
+                {"ok": False, "errors": {"wa_code": "invalid"}}, status=400
             )
 
         env = request.env
