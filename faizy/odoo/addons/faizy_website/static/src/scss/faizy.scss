@@ -2912,3 +2912,18 @@ $fz2-deep:  #131a2e;
   }
 }
 
+
+// ── "Ask Faizy" on a phone: a small pill, not a bar ─────────────────────
+// At 390px the button was 295px wide and sat over the page's content.
+// On a phone it keeps its name and loses the second line; 44px is the
+// smallest comfortable tap height. The open panel is unchanged.
+@media (max-width: 575.98px) {
+  .fz-ask-button {
+    width: auto;
+    min-height: 44px;
+    padding: 0.5rem 0.95rem;
+    font-size: 0.9rem;
+    box-shadow: 0 8px 20px -10px rgba(10, 10, 10, 0.45);
+  }
+  .fz-ask-sub { display: none; }
+}
