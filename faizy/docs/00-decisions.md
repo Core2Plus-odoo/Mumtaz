@@ -2676,3 +2676,20 @@ set; use fetch + merge --ff-only next time, or set the upstream.
 Seen on the way: the Hostinger panel shows this server expiring on
 2027-01-02, and Ubuntu reports "System restart required" with 50 updates
 waiting.
+
+## 81. Home page: service tiles two across on a phone; "Nothing new to learn" (26 Dec 2026) — BUILT, NOT DEPLOYED
+
+From a check of the live site on 26 Dec: every page answered, no script or
+style errors, but the home page was over 7,400px tall at 390px wide, with the
+eight service tiles stacked one per row.
+
+- The tiles are two across below 576px, with smaller padding, icon and type.
+  Desktop is unchanged (three across).
+- A tile with no tagline (today "Other") no longer leaves an empty line.
+- "Three steps. No app to learn." becomes "Three steps. Nothing new to
+  learn.", because an app is being prepared. The app is not on Google Play,
+  so the page does not mention it yet.
+- Verified locally: the page rendered at 360, 390 and 1366px with no
+  sideways scroll; upgrade on a copy at the live version, exit 0; 233 website
+  tests, 0 failed; all check tools OK.
+- faizy_website 19.0.1.48.1 (branch `claude/faizy-home-mobile`).

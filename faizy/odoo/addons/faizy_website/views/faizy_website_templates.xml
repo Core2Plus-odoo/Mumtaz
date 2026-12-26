@@ -147,14 +147,16 @@
                              one click away, where someone actually wants it. -->
                         <t t-set="accents"
                            t-value="['#F69E22', '#7C5CFF', '#12B3A6', '#2E90FA', '#F0567A', '#12B76A']"/>
-                        <div class="row g-3 g-lg-4">
+                        <!-- Two across on a phone: eight full-width tiles made the
+                             home page a very long scroll before "How it works". -->
+                        <div class="row g-2 g-sm-3 g-lg-4 fz-tiles">
                             <t t-foreach="categories" t-as="category">
-                                <div class="col-12 col-sm-6 col-lg-4">
-                                    <div class="fz-tile"
+                                <div class="col-6 col-lg-4">
+                                    <div class="fz-tile h-100"
                                          t-attf-style="--fz-tile: #{accents[category_index % len(accents)]};">
                                         <div class="fz-tile-icon" t-out="category.icon"/>
                                         <h3 class="h5 mb-2" t-out="category.name"/>
-                                        <p class="text-muted mb-0 small" t-out="category.tagline"/>
+                                        <p t-if="category.tagline" class="text-muted mb-0 small" t-out="category.tagline"/>
                                     </div>
                                 </div>
                             </t>
@@ -169,7 +171,7 @@
                             <div class="col-12 col-lg-5">
                                 <p class="fz-eyebrow mb-2">How it works</p>
                                 <h2 class="mb-3" style="font-size: clamp(1.75rem, 4vw, 2.75rem);">
-                                    Three steps. No app to learn.
+                                    Three steps. Nothing new to learn.
                                 </h2>
                                 <p class="fz-lead">
                                     You already use WhatsApp all day. So do we. The portal is there

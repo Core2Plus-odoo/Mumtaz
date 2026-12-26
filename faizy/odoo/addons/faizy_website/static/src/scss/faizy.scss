@@ -2887,3 +2887,28 @@ $fz2-deep:  #131a2e;
 }
 @media (prefers-reduced-motion: reduce) { .fz-ask-button { transition: none; &:hover { transform: none; } } }
 @media print { .fz-ask { display: none; } }
+
+// ── Service tiles, two across on a phone ────────────────────────────────
+// Smaller padding, icon and type so two tiles sit side by side at 360px
+// without the tagline breaking into four lines.
+@media (max-width: 575.98px) {
+  .fz-tiles .fz-tile {
+    padding: 1rem;
+    border-radius: 1.125rem;
+
+    .fz-tile-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      font-size: 1.2rem;
+      margin-bottom: 0.625rem;
+    }
+
+    h3 {
+      font-size: 1rem;
+      margin-bottom: 0.25rem !important;
+    }
+
+    p { font-size: 0.8rem; line-height: 1.35; }
+  }
+}
+
