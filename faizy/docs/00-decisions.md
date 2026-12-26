@@ -2712,3 +2712,24 @@ Run in the Hostinger web console. Observed:
   7,444px), no sideways scroll, no console errors, new heading present.
   Desktop: three columns.
 - Rollback: restore the dump above and `git checkout b7708c5`.
+
+## 83. "Ask Faizy" button is a small pill on a phone; deploy 32 (26 Dec 2026, 21:37 Dubai)
+
+- Measured on the live site at 390px before: the button was 295px wide and
+  55px tall and sat over the page content.
+- Below 576px it now shows only "Ask Faizy" (44px tall); the second line is
+  hidden. Desktop and the open panel are unchanged. Style only.
+- Local, on a copy at the live version built from the release tree: upgrade
+  exit 0, 0 errors; 233 website tests, 0 failed; measured at 360 and 390px.
+  (A run from the development tree logged "faizy_ai not loaded": that tree's
+  faizy_ai needs the Project app, which the release copy does not have. It
+  is a property of the local copy, not of this change.)
+- Deploy 32, approved in chat ("ok"): backup
+  /root/faizy_predeploy32_2026-12-26_1736.dump (10,885,419 bytes, 10,927
+  entries); fetch and fast-forward, stop, `-u faizy_website`, start; upgrade
+  exit 0, 0 ERROR/CRITICAL, 0 WARNING; server at 3de9f20; faizy_website
+  19.0.1.48.2; service active; / /pricing /places /web/login 200,
+  /vendor 303.
+- Seen from outside after: button 115 x 44px at 390px, the panel opens,
+  desktop button unchanged (295 x 55px), no console errors.
+- Rollback: restore the dump above and `git checkout 65e733f`.
