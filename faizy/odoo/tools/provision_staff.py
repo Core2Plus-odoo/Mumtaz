@@ -2,7 +2,7 @@
 """Provision the two Faizy executive workspaces over XML-RPC (§26). Idempotent.
 
     python3 provision_staff.py --url http://127.0.0.1:8069 --db faizy_stg \\
-        --login admin --password ... --start 2026-11-24 \\
+        --login admin --password ... --start 2026-12-28 \\
         --care stg.mashood --ops stg.raza --manager stg.umer [--create-stg-users PASSWORD]
 
 What it does, in order, creating only what is missing:

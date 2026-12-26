@@ -38,7 +38,7 @@ Edit the plan first if you want different targets: `faizy/odoo/tools/staff_plan_
 `START` is the plan's first day (a Monday). The admin password is asked for by the tool; never put it in a file.
 
 ```bash
-cd /opt/faizy/src/faizy/odoo/tools && python3 provision_staff.py --url http://127.0.0.1:8069 --db faizy_prod --login admin --password "$ADMIN_PASSWORD" --start START --care CARE_LOGIN --ops OPS_LOGIN --manager MANAGER_LOGIN --align-crm-rights --write-doc /opt/faizy/src/faizy/docs/plans/STAFF_30_DAY_PLAN.md
+cd /opt/faizy/src/faizy/odoo/tools && python3 provision_staff.py --url http://127.0.0.1:8069 --db faizy_prod --login admin --password "$ADMIN_PASSWORD" --start 2026-12-28 --care CARE_LOGIN --ops OPS_LOGIN --manager MANAGER_LOGIN --align-crm-rights --write-doc /opt/faizy/src/faizy/docs/plans/STAFF_30_DAY_PLAN.md
 ```
 
 What it does: role holders, home action = My desk, `faizy_ai.route_leads = on`, SOP notes, two sales
