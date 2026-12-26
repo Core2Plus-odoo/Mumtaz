@@ -2693,3 +2693,22 @@ eight service tiles stacked one per row.
   sideways scroll; upgrade on a copy at the live version, exit 0; 233 website
   tests, 0 failed; all check tools OK.
 - faizy_website 19.0.1.48.1 (branch `claude/faizy-home-mobile`).
+
+## 82. Deploy 31 (26 Dec 2026, 21:29 Dubai): decision 81 is live
+
+Approved by the founder in chat ("ok", then "next", after the offer to run it).
+Run in the Hostinger web console. Observed:
+- Backup: /root/faizy_predeploy31_2026-12-26_1728.dump (10,884,747 bytes,
+  10,927 entries, exit 0). Service active and tree clean before.
+- Order changed after deploy 30: fetch and fast-forward first, then stop,
+  upgrade, start. Here the service was started whatever the upgrade's exit,
+  so a failed upgrade could not leave the site down; the exit was read
+  straight after. Upgrade `-u faizy_website`: exit 0, 0 ERROR/CRITICAL,
+  0 WARNING.
+- After: server at 65e733f; faizy_website 19.0.1.48.1, faizy_core
+  19.0.1.46.0; service active; / /pricing /places /web/login 200,
+  /vendor 303.
+- Seen from outside at 390px: two tile columns, page height 6,722px (was
+  7,444px), no sideways scroll, no console errors, new heading present.
+  Desktop: three columns.
+- Rollback: restore the dump above and `git checkout b7708c5`.
