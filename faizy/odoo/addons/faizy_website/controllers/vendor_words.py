@@ -42,6 +42,11 @@ EN = {
     "n_complete": "Sent. The office will check the evidence.", "n_problem": "Problem reported. The office will contact you.",
     "e_price_number": "Enter the price as a number.", "e_photo": "Add a photo as evidence.",
     "e_photo_big": "That photo is too large. Send one under 8 MB.", "e_photo_type": "That file is not a photo. Send a JPG or PNG.",
+    "alerts": "Alerts on this phone", "alerts_hint": "Get an alert here when a job is offered or approved.",
+    "alerts_turn_on": "Turn on alerts", "alerts_turn_off": "Turn off alerts", "alerts_on": "Alerts are on for this phone.",
+    "alerts_blocked": "Alerts are blocked for this site in your phone's settings. Allow notifications, then try again.",
+    "alerts_none": "This browser cannot show alerts. On an iPhone, first add this page to the Home Screen.",
+    "alerts_failed": "Alerts could not be turned on. Please try again.",
     "e_generic": "That could not be done. Please check and try again.",
 }
 
@@ -78,6 +83,11 @@ UR = {
     "n_complete": "بھیج دیا گیا۔ دفتر ثبوت چیک کرے گا۔", "n_problem": "مسئلہ درج ہو گیا۔ دفتر آپ سے رابطہ کرے گا۔",
     "e_price_number": "قیمت ہندسوں میں لکھیں۔", "e_photo": "ثبوت کے لیے تصویر لگائیں۔",
     "e_photo_big": "تصویر بہت بڑی ہے۔ 8 ایم بی سے چھوٹی بھیجیں۔", "e_photo_type": "یہ فائل تصویر نہیں ہے۔ JPG یا PNG بھیجیں۔",
+    "alerts": "اس فون پر الرٹ", "alerts_hint": "کام کی پیشکش یا منظوری پر یہاں الرٹ حاصل کریں۔",
+    "alerts_turn_on": "الرٹ آن کریں", "alerts_turn_off": "الرٹ بند کریں", "alerts_on": "اس فون پر الرٹ آن ہیں۔",
+    "alerts_blocked": "آپ کے فون کی سیٹنگز میں اس سائٹ کے الرٹ بند ہیں۔ نوٹیفکیشن کی اجازت دیں، پھر دوبارہ کوشش کریں۔",
+    "alerts_none": "یہ براؤزر الرٹ نہیں دکھا سکتا۔ آئی فون پر پہلے اس صفحے کو ہوم اسکرین پر شامل کریں۔",
+    "alerts_failed": "الرٹ آن نہیں ہو سکے۔ براہ کرم دوبارہ کوشش کریں۔",
     "e_generic": "یہ نہیں ہو سکا۔ براہ کرم دیکھ کر دوبارہ کوشش کریں۔",
 }
 
@@ -114,6 +124,11 @@ RO = {
     "n_complete": "Bhej diya gaya. Office saboot check karega.", "n_problem": "Masla darj ho gaya. Office aap se rabta karega.",
     "e_price_number": "Qeemat hindson mein likhein.", "e_photo": "Saboot ke liye tasveer lagayein.",
     "e_photo_big": "Tasveer bohat bari hai. 8 MB se chhoti bhejein.", "e_photo_type": "Yeh file tasveer nahi hai. JPG ya PNG bhejein.",
+    "alerts": "Is phone par alert", "alerts_hint": "Kaam ki offer ya manzoori par yahan alert hasil karein.",
+    "alerts_turn_on": "Alert on karein", "alerts_turn_off": "Alert band karein", "alerts_on": "Is phone par alert on hain.",
+    "alerts_blocked": "Aap ke phone ki settings mein is site ke alert band hain. Notifications ki ijazat dein, phir dobara koshish karein.",
+    "alerts_none": "Yeh browser alert nahi dikha sakta. iPhone par pehle is page ko Home Screen par add karein.",
+    "alerts_failed": "Alert on nahi ho sake. Meharbani kar ke dobara koshish karein.",
     "e_generic": "Yeh nahi ho saka. Meharbani kar ke dekh kar dobara koshish karein.",
 }
 

@@ -76,6 +76,19 @@
         <t t-call="faizy_website.vendor_shell">
             <t t-set="title" t-value="L['your_jobs']"/>
 
+            <!-- Phone alerts (decision §84). Hidden until the script knows what this browser can do. -->
+            <div id="fz-push" class="fzp-card" style="display:none"
+                 t-att-data-key="push_key" t-att-data-csrf="request.csrf_token()"
+                 t-att-data-turn-on="L['alerts_turn_on']" t-att-data-turn-off="L['alerts_turn_off']"
+                 t-att-data-on="L['alerts_on']" t-att-data-hint="L['alerts_hint']"
+                 t-att-data-blocked="L['alerts_blocked']" t-att-data-none="L['alerts_none']"
+                 t-att-data-failed="L['alerts_failed']">
+                <strong t-out="L['alerts']"/>
+                <p class="fzp-meta" id="fz-push-text" t-out="L['alerts_hint']"/>
+                <button type="button" id="fz-push-button" class="btn btn-primary" t-out="L['alerts_turn_on']"/>
+            </div>
+            <script type="text/javascript" src="/faizy_website/static/src/js/vendor_push.js" defer="defer"/>
+
             <h2 class="fzp-group-title" t-out="L['new_offers']"/>
             <t t-foreach="new_jobs" t-as="j"><t t-call="faizy_website.vendor_job_row"/></t>
             <p t-if="not new_jobs" class="fzp-empty" t-out="L['no_new']"/>

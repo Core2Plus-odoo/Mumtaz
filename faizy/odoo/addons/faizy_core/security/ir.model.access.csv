@@ -87,3 +87,4 @@ access_faizy_payment_user,faizy.payment.user,model_faizy_payment,faizy_core.grou
 access_faizy_payment_ops,faizy.payment.ops,model_faizy_payment,faizy_core.group_faizy_ops,1,1,0,0
 access_faizy_vendor_job_user,faizy.vendor.job.user,model_faizy_vendor_job,faizy_core.group_faizy_user,1,0,0,0
 access_faizy_vendor_job_ops,faizy.vendor.job.ops,model_faizy_vendor_job,faizy_core.group_faizy_ops,1,1,1,0
+access_faizy_vendor_push_device_ops,faizy.vendor.push.device.ops,model_faizy_vendor_push_device,faizy_core.group_faizy_ops,1,0,0,1

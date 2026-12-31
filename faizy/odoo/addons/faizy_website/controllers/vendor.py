@@ -15,6 +15,40 @@ from odoo.http import request
 
 from .vendor_words import LANGS, RTL, words
 
+# The background worker for phone alerts (decision §84). It only shows what the
+# office sent and opens the portal when the alert is tapped. It keeps no pages
+# offline, so a vendor never sees an old job list.
+VENDOR_WORKER = """
+self.addEventListener('install', function (event) { self.skipWaiting(); });
+self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
+self.addEventListener('push', function (event) {
+    var alert = {};
+    try { alert = event.data ? event.data.json() : {}; } catch (error) { alert = {}; }
+    var url = typeof alert.url === 'string' && alert.url.indexOf('/vendor') === 0 ? alert.url : '/vendor';
+    event.waitUntil(self.registration.showNotification(alert.title || 'Faizy Partner', {
+        body: alert.body || '',
+        tag: alert.tag || 'fz-partner',
+        icon: '/faizy_website/static/src/img/icon-192.png',
+        badge: '/faizy_website/static/src/img/icon-192.png',
+        data: { url: url }
+    }));
+});
+self.addEventListener('notificationclick', function (event) {
+    event.notification.close();
+    var url = (event.notification.data && event.notification.data.url) || '/vendor';
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (open) {
+        for (var i = 0; i < open.length; i++) {
+            if (open[i].url.indexOf('/vendor') !== -1 && 'focus' in open[i]) {
+                open[i].navigate(url);
+                return open[i].focus();
+            }
+        }
+        return self.clients.openWindow(url);
+    }));
+});
+"""
+MAX_ENDPOINT = 2048
+
 VENDOR_STATES = ("offered", "quoted", "approved", "done", "verified", "declined", "expired", "cancelled")
 MAX_EVIDENCE_BYTES = 8 * 1024 * 1024
 IMAGE_SIGNATURES = (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"RIFF")
@@ -52,7 +86,8 @@ class FaizyVendorPortal(http.Controller):
     def _language(self):
         lang = self._lang()
         return {"L": words(lang), "lang": lang, "rtl": lang in RTL, "langs": LANGS,
-                "fz_manifest": "/vendor/manifest.webmanifest"}
+                "fz_manifest": "/vendor/manifest.webmanifest",
+                "push_key": request.env["faizy.vendor.push.device"].sudo()._public_key()}
 
     def _no_access(self):
         return request.render("faizy_website.vendor_no_access", self._language(), status=403)
@@ -189,6 +224,35 @@ class FaizyVendorPortal(http.Controller):
         if code in dict(LANGS):
             request.session[LANG_KEY] = code
         return request.redirect("/vendor")
+
+    # ── phone alerts (decision §84) ──────────────────────────────────────
+
+    @http.route("/vendor/sw.js", type="http", auth="public", sitemap=False)
+    def vendor_worker(self, **kw):
+        return request.make_response(VENDOR_WORKER, headers=[
+            ("Content-Type", "text/javascript; charset=utf-8"),
+            ("Service-Worker-Allowed", "/vendor"),
+            ("Cache-Control", "no-cache"),
+        ])
+
+    @http.route("/vendor/push/on", type="http", auth="user", methods=["POST"], website=True, sitemap=False)
+    def vendor_push_on(self, endpoint="", p256dh="", auth="", **kw):
+        """This phone wants alerts. Only an active vendor's own sign-in can ask."""
+        if not self._vendor():
+            return request.make_json_response({"ok": False}, status=403)
+        endpoint, p256dh, auth = endpoint.strip(), p256dh.strip(), auth.strip()
+        if (not endpoint.startswith("https://") or len(endpoint) > MAX_ENDPOINT
+                or not p256dh or not auth or len(p256dh) > 200 or len(auth) > 100):
+            return request.make_json_response({"ok": False}, status=400)
+        request.env["faizy.vendor.push.device"]._keep_phone(
+            request.env.user, endpoint, {"p256dh": p256dh, "auth": auth}, self._lang())
+        return request.make_json_response({"ok": True})
+
+    @http.route("/vendor/push/off", type="http", auth="user", methods=["POST"], website=True, sitemap=False)
+    def vendor_push_off(self, endpoint="", **kw):
+        request.env["faizy.vendor.push.device"].sudo().search(
+            [("endpoint", "=", endpoint.strip()), ("user_id", "=", request.env.user.id)]).unlink()
+        return request.make_json_response({"ok": True})
 
     # ── installable ──────────────────────────────────────────────────────
 

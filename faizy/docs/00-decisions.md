@@ -2733,3 +2733,41 @@ Run in the Hostinger web console. Observed:
 - Seen from outside after: button 115 x 44px at 390px, the panel opens,
   desktop button unchanged (295 x 55px), no console errors.
 - Rollback: restore the dump above and `git checkout 65e733f`.
+
+## 84. Vendor portal: alerts on the phone (31 Dec 2026). Built and tested, not deployed
+
+- Why: a vendor was told of an offer by email only, and shopkeepers rarely
+  read email. Founder asked what exists for shopkeepers, was offered push
+  (free) or WhatsApp (paid, needs Meta setup), and said "next"; push taken
+  as the free option. No separate Play Store app: the installable portal
+  stays the vendor app.
+- What: a vendor who opens the portal sees "Alerts on this phone" on the
+  jobs page and can turn alerts on or off. Each office step that already
+  emails the vendor (offer, price approved, another price, evidence sent
+  back, cancelled) now also pushes to every phone signed up by people at
+  that shop. The alert carries the job number and the same one line as the
+  email, in Urdu if the phone was set to Urdu, and opens the job when
+  tapped. Nothing of the customer and nothing of the brief.
+- How: new model `faizy.vendor.push.device` (person, address, keys,
+  language; at most five phones a person). Sending reuses Odoo's own web
+  push code and its VAPID keys (`mail.tools.web_push`), so no new library
+  and no paid service. The push runs after the office's change is saved
+  (post-commit): a failed push cannot undo or delay the office's action, a
+  phone that is gone is forgotten. Routes `/vendor/sw.js` (worker, scope
+  /vendor, keeps nothing offline), `/vendor/push/on`, `/vendor/push/off`
+  (signed-in active vendor only, page token required). Wording added in
+  English, Urdu and Roman Urdu; Urdu and Roman Urdu are a draft for Mashood.
+- Versions: faizy_core 19.0.1.47.0, faizy_website 19.0.1.49.0. New table,
+  no change to existing data.
+- Checked locally: 42 vendor portal tests (11 new), 0 failed; all Faizy
+  tests on a fresh database, 342, 0 failed, 0 ERROR lines; validate_modules
+  and the check tools OK. One alert was sent through the real encryption
+  path to a stand-in push server and decrypted the way a phone does: content
+  matched. Page viewed at 360px in three languages: card shows, worker
+  active at scope /vendor, no sideways scroll, no console errors.
+- Not checked: turning alerts on in a real browser (the headless browser
+  refuses notifications, so only the "blocked" wording was seen) and an
+  alert arriving on a real phone. Both need a phone after deploy.
+- Limits: iPhone shows alerts only after the page is added to the Home
+  Screen (iOS 16.4 or later). Roman Urdu phones get the English line.
+- Deploy needs the founder's approval: `-u faizy_core,faizy_website`.

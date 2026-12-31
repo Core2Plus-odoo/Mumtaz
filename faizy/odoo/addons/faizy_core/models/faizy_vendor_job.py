@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 
 from odoo import api, fields, models
@@ -192,6 +193,32 @@ class FaizyVendorJob(models.Model):
                         % (english, urdu, link, link)
                     ),
                 })
+        self._push_vendor(event)
+
+    def _push_vendor(self, event):
+        """The same alert on the phone, for people who switched alerts on (decision §84)."""
+        params = self.env["ir.config_parameter"].sudo()
+        private_key = params.get_param("mail.web_push_vapid_private_key")
+        public_key = params.get_param("mail.web_push_vapid_public_key")
+        if not private_key or not public_key:
+            return []
+        title, english, urdu = self._VENDOR_ALERTS[event]
+        Device = self.env["faizy.vendor.push.device"].sudo()
+        sends = []
+        for job in self:
+            for device in Device.search([("user_id", "in", job._vendor_logins().ids)]):
+                payload = json.dumps({
+                    "title": "Faizy Partner: %s" % title,
+                    "body": "%s · %s" % (job.name, urdu if device.lang == "ur" else english),
+                    "url": "/vendor/job/%d" % job.id,
+                    "tag": "fz-job-%d" % job.id,
+                })
+                sends.append((device.id, device.endpoint, device.keys, payload))
+        if sends:
+            base_url = self[:1].get_base_url()
+            self.env.cr.postcommit.add(
+                lambda: Device._send(base_url, private_key, public_key, sends))
+        return sends
 
     # ── Office actions ───────────────────────────────────────────────────
 

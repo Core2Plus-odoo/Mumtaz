@@ -1,4 +1,5 @@
 import base64
+import json
 from datetime import timedelta
 
 from odoo import fields, http
@@ -6,6 +7,9 @@ from odoo.addons.mail.tests.common import mail_new_test_user
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 from odoo.tests.common import HttpCase
+from unittest.mock import patch
+
+from odoo.addons.mail.tools.web_push import DeviceUnreachableError
 
 # A 1x1 PNG.
 PNG = base64.b64decode(
@@ -405,3 +409,120 @@ class TestVendorPortal(HttpCase):
         self.assertEqual(len(self._mails(second)), 1)
         self.assertIn(other.name, self._mails(second).subject)
 
+    # ── phone alerts (decision §84) ──────────────────────────────────────
+
+    PUSH = "odoo.addons.faizy_core.models.faizy_vendor_push.push_to_end_point"
+    PHONE = "https://push.example.invalid/phone-a"
+
+    def _phone(self, user, endpoint=None, lang="en"):
+        return self.env["faizy.vendor.push.device"]._keep_phone(
+            user, endpoint or self.PHONE, {"p256dh": "SYNTHETIC-key", "auth": "SYNTHETIC-auth"}, lang)
+
+    def _pushed(self, action, effect=None):
+        """Run an office step and everything queued for after it is saved."""
+        self.env["faizy.vendor.push.device"]._public_key()
+        self.env.cr.postcommit.clear()
+        with patch(self.PUSH, side_effect=effect) as push:
+            action()
+            self.env.cr.postcommit.run()
+        return push
+
+    def test_worker_is_served_for_the_portal_only(self):
+        reply = self.url_open("/vendor/sw.js")
+        self.assertEqual(reply.status_code, 200)
+        self.assertIn("javascript", reply.headers["Content-Type"])
+        self.assertEqual(reply.headers["Service-Worker-Allowed"], "/vendor")
+        self.assertIn("showNotification", reply.text)
+        self.assertNotIn("caches", reply.text)  # nothing is kept offline
+
+    def test_jobs_page_offers_alerts(self):
+        self._login(self.user_a)
+        page = self.url_open("/vendor").text
+        self.assertIn('id="fz-push"', page)
+        self.assertIn("/faizy_website/static/src/js/vendor_push.js", page)
+        self.assertIn('data-key="', page)
+
+    def test_a_vendor_phone_signs_up_and_off(self):
+        self._login(self.user_a)
+        reply = self._post("/vendor/push/on", endpoint=self.PHONE, p256dh="SYNTHETIC-key", auth="SYNTHETIC-auth")
+        self.assertEqual(reply.status_code, 200)
+        device = self.env["faizy.vendor.push.device"].search([("endpoint", "=", self.PHONE)])
+        self.assertEqual(device.user_id, self.user_a)
+        self.assertEqual(device.lang, "en")
+        # The same phone again is the same phone, not a second one.
+        self._post("/vendor/push/on", endpoint=self.PHONE, p256dh="SYNTHETIC-key-2", auth="SYNTHETIC-auth")
+        self.assertEqual(self.env["faizy.vendor.push.device"].search_count([("endpoint", "=", self.PHONE)]), 1)
+        self.assertEqual(self._post("/vendor/push/off", endpoint=self.PHONE).status_code, 200)
+        self.assertFalse(self.env["faizy.vendor.push.device"].search([("endpoint", "=", self.PHONE)]))
+
+    def test_sign_up_is_refused_for_others_and_for_bad_addresses(self):
+        outsider = mail_new_test_user(
+            self.env, login="vp.outsider@example.com", name="SYNTHETIC Outsider", groups="base.group_portal")
+        outsider.password = "vp.outsider@example.com"
+        self._login(outsider)
+        reply = self._post("/vendor/push/on", endpoint=self.PHONE, p256dh="k", auth="a")
+        self.assertEqual(reply.status_code, 403)
+        self._login(self.user_a)
+        for bad in ({"endpoint": "http://push.example.invalid/x", "p256dh": "k", "auth": "a"},
+                    {"endpoint": self.PHONE, "p256dh": "", "auth": "a"},
+                    {"endpoint": self.PHONE + "x" * 2100, "p256dh": "k", "auth": "a"}):
+            self.assertEqual(self._post("/vendor/push/on", **bad).status_code, 400, bad)
+        # Without the page's token the request is not accepted at all.
+        self.assertEqual(self.url_open("/vendor/push/on", data={"endpoint": self.PHONE}).status_code, 400)
+        self.assertFalse(self.env["faizy.vendor.push.device"].search([]))
+
+    def test_one_vendor_cannot_turn_off_another_vendors_phone(self):
+        self._phone(self.user_a)
+        self._login(self.user_b)
+        self._post("/vendor/push/off", endpoint=self.PHONE)
+        self.assertTrue(self.env["faizy.vendor.push.device"].search([("endpoint", "=", self.PHONE)]))
+
+    def test_alert_reaches_the_phone_with_no_job_or_customer_detail(self):
+        self._phone(self.user_a)
+        self._phone(self.user_b, endpoint="https://push.example.invalid/phone-b")
+        holder = {}
+        push = self._pushed(lambda: holder.update(job=self._job(self.shop_a, brief="SYNTHETIC push errand")))
+        self.assertEqual(push.call_count, 1)  # shop B's phone hears nothing of shop A's job
+        sent = push.call_args.kwargs
+        self.assertEqual(sent["device"]["endpoint"], self.PHONE)
+        for secret in (SECRET_NAME, SECRET_PHONE, SECRET_MEMBER, SECRET_STREET, "push errand", "Gulshan", self.order.name):
+            self.assertNotIn(secret, sent["payload"])
+        self.assertIn(holder["job"].name, sent["payload"])
+        self.assertIn("/vendor/job/%d" % holder["job"].id, sent["payload"])
+        self.assertIn("New job offer", sent["payload"])
+
+    def test_alert_is_in_urdu_for_a_phone_set_to_urdu(self):
+        self._phone(self.user_a, lang="ur")
+        push = self._pushed(lambda: self._job(self.shop_a, brief="SYNTHETIC urdu errand"))
+        self.assertIn("ایک نیا کام", json.loads(push.call_args.kwargs["payload"])["body"])
+
+    def test_a_phone_that_is_gone_is_forgotten(self):
+        self._phone(self.user_a)
+        self._pushed(lambda: self._job(self.shop_a, brief="SYNTHETIC gone errand"), effect=DeviceUnreachableError("gone"))
+        self.assertFalse(self.env["faizy.vendor.push.device"].search([("endpoint", "=", self.PHONE)]))
+
+    def test_a_failed_alert_never_stops_the_office(self):
+        self._phone(self.user_a)
+        holder = {}
+        self._pushed(lambda: holder.update(job=self._job(self.shop_a, brief="SYNTHETIC failing errand")),
+                     effect=RuntimeError("network"))
+        self.assertEqual(holder["job"].state, "offered")
+        self.assertTrue(self.env["faizy.vendor.push.device"].search([("endpoint", "=", self.PHONE)]))
+
+    def test_no_phone_no_push_and_nothing_before_the_change_is_saved(self):
+        self.env["faizy.vendor.push.device"]._public_key()
+        self.env.cr.postcommit.clear()
+        with patch(self.PUSH) as push:
+            self._job(self.shop_a, brief="SYNTHETIC quiet errand")
+            self.env.cr.postcommit.run()
+            self.assertEqual(push.call_count, 0)
+            self._phone(self.user_a)
+            self._job(self.shop_a, brief="SYNTHETIC waiting errand")
+            self.assertEqual(push.call_count, 0)  # still waiting for the save
+            self.env.cr.postcommit.run()
+            self.assertEqual(push.call_count, 1)
+
+    def test_a_person_keeps_at_most_five_phones(self):
+        for number in range(7):
+            self._phone(self.user_a, endpoint="https://push.example.invalid/phone-%d" % number)
+        self.assertEqual(self.env["faizy.vendor.push.device"].search_count([("user_id", "=", self.user_a.id)]), 5)
