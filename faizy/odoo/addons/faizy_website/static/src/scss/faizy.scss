@@ -1643,10 +1643,10 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 1.25rem;
+  gap: 1rem;
   flex-wrap: wrap;
   padding-bottom: 1.5rem;
-  margin-bottom: 1.75rem;
+  margin-bottom: 2rem;
   border-bottom: 1px solid rgba(30, 40, 66, 0.10);
 }
 
@@ -1656,7 +1656,7 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: $fz-clay;
-  margin: 0 0 0.35rem;
+  margin: 0 0 0.25rem;
 }
 
 .fzp-title {
@@ -1677,31 +1677,31 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
   background: $fz-whatsapp;
   color: #ffffff;
   border-radius: 999px;
-  padding: 0.6rem 1.15rem;
+  padding: 0.5rem 1rem;
   font-weight: 600;
   font-size: 0.9rem;
   text-decoration: none;
   white-space: nowrap;
 
   &:hover, &:focus { background: $fz-whatsapp-deep; color: #fff; }
-  svg { width: 1.05rem; height: 1.05rem; fill: currentColor; }
+  svg { width: 1rem; height: 1rem; fill: currentColor; }
 }
 
 // ── Stat tiles ──────────────────────────────────────────────────────────
 .fzp-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 0.9rem;
-  margin-bottom: 1.75rem;
+  gap: 1rem;
+  margin-bottom: 2rem;
 }
 
 .fzp-stat {
   background: $fz-card;
   border: 1px solid rgba(30, 40, 66, 0.07);
   border-radius: 16px;
-  padding: 1.1rem 1.25rem;
+  padding: 1rem 1rem;
 
-  &-label { font-size: 0.78rem; color: $fz-ink-soft; margin: 0 0 0.3rem; line-height: 1.3; }
+  &-label { font-size: 0.78rem; color: $fz-ink-soft; margin: 0 0 0.25rem; line-height: 1.3; }
   &-value {
     font-size: 1.75rem;
     font-weight: 700;
@@ -1719,10 +1719,10 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
   background: $fz-card;
   border: 1px solid rgba(30, 40, 66, 0.07);
   border-radius: 18px;
-  padding: 1.4rem 1.5rem;
+  padding: 1.5rem 1.5rem;
   height: auto;      // not .fz-card's 100% — that is what stretched the box
 
-  + .fzp-card { margin-top: 0.9rem; }
+  + .fzp-card { margin-top: 1rem; }
 }
 
 .fzp-section {
@@ -1730,7 +1730,7 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-  margin: 2rem 0 0.85rem;
+  margin: 2rem 0 1rem;
 
   h2 {
     font-size: 1.05rem;
@@ -1768,18 +1768,18 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
   letter-spacing: -0.015em;
 }
 
-.fzp-meta { font-size: 0.8rem; color: $fz-ink-soft; margin: 0 0 0.15rem; }
+.fzp-meta { font-size: 0.8rem; color: $fz-ink-soft; margin: 0 0 0.25rem; }
 
 .fzp-meter-row {
   display: flex;
   justify-content: space-between;
   font-size: 0.85rem;
   color: $fz-ink;
-  margin: 1.25rem 0 0.45rem;
+  margin: 1.5rem 0 0.5rem;
 }
 
 .fzp-meter {
-  height: 0.6rem;
+  height: 0.5rem;
   background: rgba(30, 40, 66, 0.09);
   border-radius: 999px;
   overflow: hidden;
@@ -1795,13 +1795,13 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
 .fzp-member {
   display: flex;
   align-items: center;
-  gap: 0.9rem;
-  padding: 0.85rem 1.25rem;
+  gap: 1rem;
+  padding: 1rem 1rem;
   background: $fz-card;
   border: 1px solid rgba(30, 40, 66, 0.07);
   border-radius: 14px;
 
-  + .fzp-member { margin-top: 0.55rem; }
+  + .fzp-member { margin-top: 0.5rem; }
   .faizy-fmb { white-space: nowrap; flex: 0 0 auto; }
 
   &-body { flex: 1 1 auto; min-width: 0; }
@@ -1811,8 +1811,8 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
 
 .fzp-avatar {
   flex: 0 0 auto;
-  width: 2.6rem;
-  height: 2.6rem;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: 50%;
   background: $fz-orange;
   color: $fz-black;
@@ -1846,14 +1846,14 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: $fz-ink-soft;
-    padding: 0.8rem 1.25rem;
+    padding: 1rem 1rem;
     background: rgba(30, 40, 66, 0.025);
     border-bottom: 1px solid rgba(30, 40, 66, 0.07);
     white-space: nowrap;
   }
 
   td {
-    padding: 0.9rem 1.25rem;
+    padding: 1rem 1rem;
     border-bottom: 1px solid rgba(30, 40, 66, 0.055);
     color: $fz-ink;
     vertical-align: middle;
@@ -1879,7 +1879,7 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
 // ── Empty states — a prompt, not a shrug ────────────────────────────────
 .fzp-empty {
   text-align: center;
-  padding: 2.75rem 1.5rem;
+  padding: 3rem 1.5rem;
 
   &-icon {
     width: 3rem;
@@ -1890,14 +1890,14 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
     align-items: center;
     justify-content: center;
     font-size: 1.4rem;
-    margin-bottom: 0.75rem;
+    margin-bottom: 1rem;
   }
 
-  h3 { font-size: 1rem; font-weight: 700; color: $fz-ink; margin: 0 0 0.3rem; }
+  h3 { font-size: 1rem; font-weight: 700; color: $fz-ink; margin: 0 0 0.25rem; }
   p {
     font-size: 0.9rem;
     color: $fz-ink-soft;
-    margin: 0 auto 1.1rem;
+    margin: 0 auto 1rem;
     max-width: 30rem;
     line-height: 1.6;
   }
@@ -1912,14 +1912,14 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.25rem;
+  gap: 1rem;
   flex-wrap: wrap;
 
   h2 {
     font-size: 1.15rem;
     font-weight: 700;
     color: $fz-ink;
-    margin: 0 0 0.3rem;
+    margin: 0 0 0.25rem;
     letter-spacing: -0.01em;
   }
   p { font-size: 0.9rem; color: #4a423b; margin: 0; line-height: 1.55; }
@@ -1930,7 +1930,7 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
   background: $fz-orange;
   color: $fz-black;
   border-radius: 999px;
-  padding: 0.7rem 1.5rem;
+  padding: 0.5rem 1.5rem;
   font-weight: 700;
   text-decoration: none;
   font-size: 0.92rem;
@@ -1970,9 +1970,9 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
       "ref  ref  status"
       "task task task"
       "for  date total";
-    gap: 0.3rem 0.5rem;
+    gap: 0.25rem 0.5rem;
     align-items: center;
-    padding: 1rem 1.1rem;
+    padding: 1rem 1rem;
     border-bottom: 1px solid rgba(30, 40, 66, 0.055);
 
     &:last-child { border-bottom: 0; }
@@ -2024,10 +2024,10 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.15rem;
+    gap: 0.25rem;
     // 3.25rem + the label keeps every tab over the 44px minimum target.
-    min-height: 3.25rem;
-    padding: 0.5rem 0.25rem 0.45rem;
+    min-height: 3.5rem;
+    padding: 0.5rem 0.25rem 0.5rem;
     text-decoration: none;
     color: $fz-ink-soft;
     font-size: 0.68rem;
@@ -2035,7 +2035,7 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
     letter-spacing: 0.01em;
     -webkit-tap-highlight-color: transparent;
 
-    svg { width: 1.35rem; height: 1.35rem; fill: currentColor; }
+    svg { width: 1.5rem; height: 1.5rem; fill: currentColor; }
 
     &.is-on { color: $fz-clay; }
     &.is-wa { color: $fz-whatsapp; }
@@ -2049,11 +2049,11 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
   }
 
   // Everything tappable on the portal clears the 44px target on a phone.
-  .fzp-btn { padding: 0.85rem 1.6rem; }
-  .fzp-wa  { padding: 0.75rem 1.25rem; }
-  .fzp-link { padding: 0.35rem 0; }
-  .fzp-ref { padding: 0.2rem 0; display: inline-block; }
-  .fzp-member { padding: 0.95rem 1.1rem; }
+  .fzp-btn { padding: 1rem 1.5rem; }
+  .fzp-wa  { padding: 1rem 1rem; }
+  .fzp-link { padding: 0.25rem 0; }
+  .fzp-ref { padding: 0.25rem 0; display: inline-block; }
+  .fzp-member { padding: 1rem 1rem; }
 
   // The header's WhatsApp button is redundant once the tab bar carries one,
   // and two of them on a 390px screen is clutter.
@@ -2083,20 +2083,20 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
 .fzp-cta {
   display: flex;
   align-items: center;
-  gap: 0.9rem;
+  gap: 1rem;
   background: $fz-orange;
   color: $fz-black;
   border-radius: 18px;
-  padding: 1.05rem 1.3rem;
+  padding: 1rem 1.5rem;
   text-decoration: none;
-  margin-bottom: 1.75rem;
+  margin-bottom: 2rem;
 
   &:hover, &:focus { background: $fz-orange-600; color: $fz-black; }
 
   &-icon {
     flex: 0 0 auto;
-    width: 2.4rem;
-    height: 2.4rem;
+    width: 2.5rem;
+    height: 2.5rem;
     border-radius: 50%;
     background: rgba(10, 10, 10, 0.14);
     display: flex;
@@ -2110,7 +2110,7 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
   &-note  { display: block; font-size: 0.83rem; opacity: 0.78; line-height: 1.35; }
 }
 
-.fzp-field { margin-bottom: 1.6rem; }
+.fzp-field { margin-bottom: 1.5rem; }
 
 .fzp-label {
   display: block;
@@ -2127,13 +2127,13 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: $fz-clay;
-  margin: 1rem 0 0.45rem;
+  margin: 1rem 0 0.5rem;
 }
 
 .fzp-picker {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 0.6rem;
+  gap: 0.5rem;
 
   &.is-tight { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 }
@@ -2163,9 +2163,9 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
     background: $fz-card;
     border: 1.5px solid rgba(30, 40, 66, 0.10);
     border-radius: 14px;
-    padding: 0.8rem 0.95rem;
+    padding: 1rem 1rem;
     // Comfortably over the 44px touch minimum even with a one-line label.
-    min-height: 3.25rem;
+    min-height: 3.5rem;
   }
 
   &:hover &-body { border-color: rgba(246, 158, 34, 0.55); }
@@ -2186,7 +2186,7 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
     font-size: 0.8rem;
     color: $fz-ink-soft;
     line-height: 1.4;
-    margin-top: 0.15rem;
+    margin-top: 0.25rem;
   }
 }
 
@@ -2196,7 +2196,7 @@ $fz-ink-soft: #5a6175;   // $fz-ink at 72%, flattened — secondary copy
   background: $fz-card;
   border: 1.5px solid rgba(30, 40, 66, 0.14);
   border-radius: 12px;
-  padding: 0.7rem 0.9rem;
+  padding: 0.5rem 1rem;
   // 16px exactly. Anything smaller and iOS Safari zooms the page on focus,
   // which on a form this long leaves the customer scrolled sideways.
   font-size: 1rem;
@@ -2219,19 +2219,19 @@ textarea.fzp-input { resize: vertical; min-height: 6rem; line-height: 1.55; }
 .fzp-check {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.6rem 0;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
   font-weight: 500;
   color: $fz-ink;
   cursor: pointer;
 
-  input { width: 1.15rem; height: 1.15rem; accent-color: $fz-orange; }
+  input { width: 1rem; height: 1rem; accent-color: $fz-orange; }
 }
 
 .fzp-submit {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 1rem;
   flex-wrap: wrap;
   margin-top: 1.5rem;
 }
@@ -2248,12 +2248,12 @@ button.fzp-btn {
   font-size: 0.83rem;
   font-weight: 600;
   color: #b42318;      // 5.94:1 on sand
-  margin: 0 0 0.45rem;
+  margin: 0 0 0.5rem;
 }
 
 .fzp-alert {
   border-radius: 14px;
-  padding: 0.95rem 1.15rem;
+  padding: 1rem 1rem;
   margin-bottom: 1.5rem;
   font-size: 0.92rem;
   line-height: 1.5;
@@ -2275,14 +2275,14 @@ button.fzp-btn {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 2.1rem;
-      height: 2.1rem;
-      margin-bottom: -0.15rem;
+      width: 2rem;
+      height: 2rem;
+      margin-bottom: -0.25rem;
       border-radius: 50%;
       background: $fz-orange;
       color: $fz-black;
     }
-    svg { width: 1.15rem; height: 1.15rem; }
+    svg { width: 1rem; height: 1rem; }
     color: $fz-clay;
   }
 }
@@ -2303,7 +2303,7 @@ button.fzp-btn {
   background: $fz-card;
   border: 1px solid rgba(30, 40, 66, 0.07);
   border-radius: 18px;
-  padding: 1.25rem 1.35rem 1.4rem;
+  padding: 1.5rem 1.5rem 1.5rem;
   margin-bottom: 1rem;
 
   &-label {
@@ -2312,7 +2312,7 @@ button.fzp-btn {
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: $fz-ink-soft;
-    margin: 0 0 0.9rem;
+    margin: 0 0 1rem;
   }
 
   // Inside a step card the pickers sit on the card, so they need their own
@@ -2325,8 +2325,8 @@ button.fzp-btn {
 // Icon or emoji from faizy.service.icon, with the category's as a fallback.
 .fzp-sico {
   flex: 0 0 auto;
-  width: 2.6rem;
-  height: 2.6rem;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: 14px;
   background: $fz-sand-deep;
   display: flex;
@@ -2339,12 +2339,12 @@ button.fzp-btn {
 .fzp-pick-head {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .fzp-avatar--sm {
-  width: 2.2rem;
-  height: 2.2rem;
+  width: 2rem;
+  height: 2rem;
   font-size: 0.85rem;
 }
 
@@ -2353,9 +2353,9 @@ button.fzp-btn {
 // update is wrong the first week nobody updates it.
 .fzp-hint {
   display: inline-block;
-  margin-top: 0.6rem;
+  margin-top: 0.5rem;
   border-radius: 999px;
-  padding: 0.2rem 0.6rem;
+  padding: 0.25rem 0.5rem;
   font-size: 0.72rem;
   font-weight: 600;
   background: rgba(30, 40, 66, 0.06);
@@ -2371,14 +2371,14 @@ button.fzp-btn {
   font-weight: 400;
   color: $fz-ink-soft;
   line-height: 1.45;
-  margin-top: 0.1rem;
+  margin-top: 0.25rem;
 }
 
 .fzp-check { align-items: flex-start; }
-.fzp-check input { margin-top: 0.2rem; flex: 0 0 auto; }
+.fzp-check input { margin-top: 0.25rem; flex: 0 0 auto; }
 
 @media (max-width: 767.98px) {
-  .fzp-step { padding: 1.1rem 1rem 1.2rem; }
+  .fzp-step { padding: 1rem 1rem 1rem; }
 }
 
 // ── Odoo's own /my, which only staff reach now ──────────────────────────
@@ -2394,8 +2394,8 @@ button.fzp-btn {
 }
 
 .fzp-foot-links {
-  margin: 1.75rem 0 0;
-  padding-top: 1.25rem;
+  margin: 2rem 0 0;
+  padding-top: 1.5rem;
   border-top: 1px solid rgba(30, 40, 66, 0.10);
 }
 
@@ -2414,19 +2414,19 @@ button.fzp-btn {
   background: linear-gradient(135deg, #fef6eb 0%, #fdf0dc 100%);
   border: 1px solid rgba(246, 158, 34, 0.28);
   border-radius: 18px;
-  padding: 2.5rem 1.75rem;
+  padding: 2.5rem 1.5rem;
   text-align: center;
 
   &-icon {
-    width: 3.25rem;
-    height: 3.25rem;
+    width: 3.5rem;
+    height: 3.5rem;
     border-radius: 50%;
     background: rgba(246, 158, 34, 0.18);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-size: 1.5rem;
-    margin-bottom: 0.85rem;
+    margin-bottom: 1rem;
   }
 
   h2 {
@@ -2434,14 +2434,14 @@ button.fzp-btn {
     font-weight: 700;
     letter-spacing: -0.01em;
     color: $fz-ink;
-    margin: 0 0 0.45rem;
+    margin: 0 0 0.5rem;
   }
 
   p {
     font-size: 0.95rem;
     color: #4a423b;
     line-height: 1.6;
-    margin: 0 auto 1.4rem;
+    margin: 0 auto 1.5rem;
     max-width: 30rem;
   }
 
@@ -2920,10 +2920,19 @@ $fz2-deep:  #131a2e;
 @media (max-width: 575.98px) {
   .fz-ask-button {
     width: auto;
-    min-height: 44px;
-    padding: 0.5rem 0.95rem;
+    min-height: 48px;
+    padding: 0.5rem 1rem;
     font-size: 0.9rem;
     box-shadow: 0 8px 20px -10px rgba(10, 10, 10, 0.45);
   }
   .fz-ask-sub { display: none; }
+}
+
+// On the customer portal the pill sat on top of the tab bar and covered the
+// "Request" tab, the one thing the bar is for. Where the bar is on the page
+// the pill rides above it. Seen at 360px, 31 Dec 2026.
+@media (max-width: 767.98px) {
+  body:has(.fzp-tabbar) .fz-ask {
+    bottom: unquote("calc(4.5rem + env(safe-area-inset-bottom, 0px))");
+  }
 }

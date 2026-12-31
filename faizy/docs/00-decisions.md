@@ -2771,3 +2771,26 @@ Run in the Hostinger web console. Observed:
 - Limits: iPhone shows alerts only after the page is added to the Home
   Screen (iOS 16.4 or later). Roman Urdu phones get the English line.
 - Deploy needs the founder's approval: `-u faizy_core,faizy_website`.
+
+## 86. Web portals on the 8-point grid, and the Ask Faizy pill off the tab bar (31 Dec 2026). Not deployed
+
+- Follows the founder's rule "follow 8 grid system in apps" (decision 85 did
+  the customer app; that record lives on the app's branch). The portal
+  styles (`.fzp*`) are shared by the customer portal (/care) and the partner
+  portal (/vendor), so both move together.
+- Rule: 1rem is 16px, so a step is 0.5rem and the half step 0.25rem. A value
+  halfway between steps goes up when vertical and down when sideways.
+  103 values moved. Fonts, radii, borders, colours and anything inside
+  calc() or env() are untouched. Style only; no template or data change.
+- Found while comparing screens at 360px: on the customer portal the "Ask
+  Faizy" pill covered the "Request" tab of the bottom bar (it did before
+  this change too, so it is on the live site). Where the tab bar is on the
+  page the pill now sits above it. The pill itself is 48px tall (was 44).
+- Version: faizy_website 19.0.1.49.1.
+- Checked locally: three partner screens and three customer screens before
+  and after at 360 x 740, no sideways scroll, no script errors, styles
+  compile; all Faizy tests 342, 0 failed, 0 ERROR lines; validate_modules,
+  contrast, view schema, portal access and self-field checks OK.
+- Not checked: wider screens side by side (tablet, desktop), the customer
+  family page, and a real phone.
+- Goes live with decision 84 in one deploy, on the founder's approval.
