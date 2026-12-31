@@ -120,20 +120,20 @@ function Talk({ api, t, lang, context, compact, where, onOpenScreen, onFillReque
 }
 
 const s = StyleSheet.create({
-  gap: { gap: 12, alignSelf: "stretch" },
-  row: { flexDirection: "row", gap: 12 },
-  status: { fontSize: 16, lineHeight: 26, textAlign: "center", color: color.navy, fontWeight: "600" },
-  line: { fontSize: 15, lineHeight: 24, padding: 12, borderRadius: 14, maxWidth: "88%", color: color.navy },
+  gap: { gap: 8, alignSelf: "stretch" },
+  row: { flexDirection: "row", gap: 8 },
+  status: { fontSize: 16, lineHeight: 28, textAlign: "center", color: color.navy, fontWeight: "600" },
+  line: { fontSize: 15, lineHeight: 24, padding: 16, borderRadius: 14, maxWidth: "88%", color: color.navy },
   mine: { alignSelf: "flex-end", backgroundColor: color.orangeSoft },
   theirs: { alignSelf: "flex-start", backgroundColor: color.surface },
-  btn: { flex: 1, minHeight: 56, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  btn: { flex: 1, minHeight: 56, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
   fill: { backgroundColor: color.orange },
   outline: { borderWidth: 2, borderColor: color.navy },
   btnText: { fontSize: 16, fontWeight: "700", color: color.navy },
   dim: { opacity: 0.6 },
-  bar: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: color.navy, paddingVertical: 10, paddingHorizontal: 16 },
-  barMain: { flex: 1, minHeight: 44, justifyContent: "center" },
+  bar: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: color.navy, paddingVertical: 8, paddingHorizontal: 16 },
+  barMain: { flex: 1, minHeight: 48, justifyContent: "center" },
   barText: { fontSize: 15, fontWeight: "700", color: color.white },
-  barEnd: { minHeight: 44, minWidth: 72, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: color.orange, paddingHorizontal: 16 },
+  barEnd: { minHeight: 48, minWidth: 72, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: color.orange, paddingHorizontal: 16 },
   barEndText: { fontSize: 15, fontWeight: "700", color: color.navy },
 });

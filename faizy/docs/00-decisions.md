@@ -2676,3 +2676,32 @@ set; use fetch + merge --ff-only next time, or set the upstream.
 Seen on the way: the Hostinger panel shows this server expiring on
 2027-01-02, and Ubuntu reports "System restart required" with 50 updates
 waiting.
+
+## 85. Customer app on an 8-point grid (31 Dec 2026). On a branch, no build yet
+
+- Founder instruction: "follow 8 grid system in apps". Standing rule for the
+  customer app and the partner portal.
+- Rule applied in the customer app: spacing (padding, margin, gap) and sizes
+  (width, height, icon size, offsets) are multiples of 8; 4 is the one half
+  step, for small gaps. A value that sat halfway (12, 20, 28) goes down
+  sideways and up vertically, so a 360-wide phone loses no room for words;
+  all-sides padding of 12 or 20 becomes 16. Line heights go to the next
+  multiple of 4. Anything tappable is at least 48 high (was 44). Circles keep
+  a radius of half their size. Not changed: font sizes, corner radii, colours,
+  hairlines under 4, percentages.
+- Measured before: of the hard-coded sizes 113 were on 8, 100 on 4 and 122
+  on neither; the spacing tokens were 2, 4, 6, 8, 12, 16, 20, 24, 32. After:
+  260 values moved, no spacing value is off the grid; tokens are 4, 4, 8, 8,
+  16, 16, 24, 24, 32 (names kept).
+- First attempt sent every halfway value up. Seen in the browser preview at
+  360px that cut "Roman", the tagline and the Care Credits line and wrapped
+  the delivery windows, so the sideways rule above replaced it and the
+  language switch went from 152 to 160 wide.
+- Checked: type check 0 errors, lint 0, 33 logic tests pass. Seven screens
+  compared before and after in the browser preview at 360 x 640 with sample
+  data on a local copy (home, requests, progress, delivery day, family,
+  account, Urdu home): no cut-off words, no wrapped buttons.
+- Not checked: the Android build on a phone; screens not in the seven (sign
+  up, map pin, assistant call, occasions, places, shops, tour).
+- Version set to 2.1.1 (code 11). Build only after the founder approves the
+  look. The partner portal's styles are not yet moved to the grid.

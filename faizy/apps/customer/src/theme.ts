@@ -29,11 +29,13 @@ export const radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 };
 /** Type sizes. Poppins throughout: 400 body, 500 labels, 600 titles, 700 display. */
 export const type = { micro: 11, caption: 12, small: 13, body: 14, bodyLg: 15, input: 16, title: 20, heading: 22, display: 24 };
 
-/** Spacing steps for gaps and padding. */
-export const space = { xxs: 2, xs: 4, sm: 6, md: 8, lg: 12, xl: 16, xxl: 20, xxxl: 24, huge: 32 };
+/** Spacing steps for gaps and padding. An 8-point grid: every step is a multiple of 8,
+    and 4 is the one half step, for small gaps such as an icon beside its label.
+    The older names are kept so nothing else has to change; several now share a value. */
+export const space = { xxs: 4, xs: 4, sm: 8, md: 8, lg: 16, xl: 16, xxl: 24, xxxl: 24, huge: 32 };
 
 /** Screens and steps ease in over this many milliseconds. */
 export const motion = { enter: 260 };
 
 /** Smallest height for anything tappable. */
-export const touch = 44;
+export const touch = 48;

@@ -125,7 +125,7 @@ export default function Tour({ lang, onGo, onDone }: { lang: Lang; onGo: (screen
       <View style={[s.card, plain ? s.cardMiddle : cardOnTop ? s.cardTop : s.cardBottom]}>
         <View style={s.bar}>
           <Pressable accessibilityRole="button" accessibilityLabel={sound ? "Sound on" : "Sound off"} onPress={() => setSound(!sound)} style={s.small}>
-            <Ionicons name={sound ? "volume-high" : "volume-mute"} size={22} color={color.navy} />
+            <Ionicons name={sound ? "volume-high" : "volume-mute"} size={24} color={color.navy} />
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => setInEnglish(!inEnglish)} style={s.small}>
             <Text style={s.smallText}>{inEnglish ? "اردو" : "English"}</Text>
@@ -160,23 +160,23 @@ const s = StyleSheet.create({
   dim: { position: "absolute", backgroundColor: DIM },
   whole: { top: 0, right: 0, bottom: 0, left: 0 },
   ring: { position: "absolute", borderWidth: 3, borderColor: color.orange, borderRadius: 18 },
-  card: { position: "absolute", left: 16, right: 16, backgroundColor: color.white, borderRadius: 20, padding: 16, gap: 12, elevation: 8,
+  card: { position: "absolute", left: 16, right: 16, backgroundColor: color.white, borderRadius: 20, padding: 16, gap: 8, elevation: 8,
     shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
-  cardBottom: { bottom: 28 },
-  cardTop: { top: 52 },
+  cardBottom: { bottom: 32 },
+  cardTop: { top: 56 },
   cardMiddle: { top: "30%" },
   bar: { flexDirection: "row", alignItems: "center", gap: 4 },
   flex: { flex: 1 },
-  small: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  small: { minHeight: 48, minWidth: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   smallText: { fontSize: 14, fontFamily: "Poppins_600SemiBold", color: color.navy },
   count: { fontSize: 13, fontFamily: "Poppins_500Medium", color: color.muted },
-  line: { fontSize: 18, lineHeight: 30, fontFamily: "Poppins_500Medium", color: color.navy, textAlign: "center" },
-  dots: { flexDirection: "row", justifyContent: "center", gap: 6 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: color.line },
-  dotOn: { width: 20, backgroundColor: color.orange },
-  buttons: { flexDirection: "row", gap: 10 },
-  btn: { flex: 1, minHeight: 52, borderRadius: 999, alignItems: "center", justifyContent: "center" },
-  back: { flex: 0, flexBasis: "auto", minWidth: 104, paddingHorizontal: 22, borderWidth: 1, borderColor: color.inputLine },
+  line: { fontSize: 18, lineHeight: 32, fontFamily: "Poppins_500Medium", color: color.navy, textAlign: "center" },
+  dots: { flexDirection: "row", justifyContent: "center", gap: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.line },
+  dotOn: { width: 24, backgroundColor: color.orange },
+  buttons: { flexDirection: "row", gap: 8 },
+  btn: { flex: 1, minHeight: 56, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  back: { flex: 0, flexBasis: "auto", minWidth: 104, paddingHorizontal: 24, borderWidth: 1, borderColor: color.inputLine },
   backText: { fontSize: 16, fontFamily: "Poppins_600SemiBold", color: color.navy },
   next: { backgroundColor: color.orange },
   nextText: { fontSize: 16, fontFamily: "Poppins_700Bold", color: color.navy },

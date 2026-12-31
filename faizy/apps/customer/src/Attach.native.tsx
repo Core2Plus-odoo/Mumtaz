@@ -115,9 +115,9 @@ export default function Attach({ items, onChange, t, rtl, align }: AttachProps) 
         <View key={item.key} style={[st.item, rtl && st.rtl]}>
           {item.kind === "voice" ? (
             <Pressable accessibilityRole="button" accessibilityLabel={t.attachPlay} onPress={() => play(item.uri)} style={st.play}>
-              <Ionicons name="play" size={18} color={color.white} />
+              <Ionicons name="play" size={16} color={color.white} />
             </Pressable>
-          ) : <View style={st.fileIcon}><Ionicons name="document-text-outline" size={20} color={color.navy} /></View>}
+          ) : <View style={st.fileIcon}><Ionicons name="document-text-outline" size={24} color={color.navy} /></View>}
           <View style={st.flex}>
             <Text style={[st.name, align]} numberOfLines={1}>{item.kind === "voice" ? t.attachVoiceNote : item.name}</Text>
             {item.seconds ? <Text style={[st.hint, align]}>{clock(item.seconds)}</Text> : null}
@@ -147,30 +147,30 @@ function Add({ icon, label, onPress, on, off }: { icon: keyof typeof Ionicons.gl
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: Boolean(off) }} disabled={off}
       onPress={onPress} style={({ pressed }) => [st.add, on && st.addOn, off && st.addOff, pressed && st.pressed]}>
-      <Ionicons name={icon} size={20} color={on ? color.white : color.navy} />
+      <Ionicons name={icon} size={24} color={on ? color.white : color.navy} />
       <Text style={[st.addText, on && { color: color.white }]} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }
 
 const st = StyleSheet.create({
-  gap: { gap: 10 },
+  gap: { gap: 8 },
   flex: { flex: 1 },
   row: { flexDirection: "row", gap: 8 },
   rtl: { flexDirection: "row-reverse" },
   hint: { fontSize: type.small, fontFamily: "Poppins_400Regular", color: color.muted },
   note: { fontSize: type.small, fontFamily: "Poppins_500Medium", color: color.danger },
-  add: { flex: 1, minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: color.outline, backgroundColor: color.white, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 6 },
+  add: { flex: 1, minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: color.outline, backgroundColor: color.white, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8 },
   addOn: { backgroundColor: color.danger, borderColor: color.danger },
   addOff: { opacity: 0.45 },
   pressed: { opacity: 0.85 },
   addText: { fontSize: type.small, fontFamily: "Poppins_600SemiBold", color: color.navy },
-  item: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: color.white, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, paddingVertical: 8, paddingHorizontal: 12 },
+  item: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: color.white, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, paddingVertical: 8, paddingHorizontal: 8 },
   play: { width: touch, height: touch, borderRadius: touch / 2, backgroundColor: color.navy, alignItems: "center", justifyContent: "center" },
   fileIcon: { width: touch, height: touch, borderRadius: touch / 2, backgroundColor: color.navySoft, alignItems: "center", justifyContent: "center" },
   name: { fontSize: type.body, fontFamily: "Poppins_600SemiBold", color: color.navy },
   remove: { fontSize: type.small, fontFamily: "Poppins_600SemiBold", color: color.muted, textDecorationLine: "underline" },
-  photos: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  photo: { width: 84, height: 84, borderRadius: radius.md, backgroundColor: color.navySoft },
-  x: { position: "absolute", top: -6, right: -6, width: 26, height: 26, borderRadius: 13, backgroundColor: color.navy, alignItems: "center", justifyContent: "center" },
+  photos: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  photo: { width: 88, height: 88, borderRadius: radius.md, backgroundColor: color.navySoft },
+  x: { position: "absolute", top: -8, right: -8, width: 24, height: 24, borderRadius: 12, backgroundColor: color.navy, alignItems: "center", justifyContent: "center" },
 });

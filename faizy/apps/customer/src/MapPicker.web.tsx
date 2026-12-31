@@ -61,5 +61,5 @@ export default function MapPicker({ pin, city, onChange, moveKey }: MapPickerPro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moveKey]);
 
-  return <View ref={box} style={{ height: 260, borderRadius: 16, overflow: "hidden", backgroundColor: "#e9e6e7" }} />;
+  return <View ref={box} style={{ height: 264, borderRadius: 16, overflow: "hidden", backgroundColor: "#e9e6e7" }} />;
 }

@@ -33,7 +33,7 @@ export default function MapPicker({ pin, city, onChange, moveKey }: MapPickerPro
   }, [moveKey]);
 
   return (
-    <View style={{ height: 260, borderRadius: 16, overflow: "hidden" }}>
+    <View style={{ height: 264, borderRadius: 16, overflow: "hidden" }}>
       <WebView
         ref={ref}
         originWhitelist={["*"]}
