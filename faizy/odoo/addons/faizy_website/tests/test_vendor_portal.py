@@ -339,18 +339,18 @@ class TestVendorPortal(HttpCase):
 
     def test_portal_speaks_urdu_and_roman_urdu(self):
         self._login(self.user_a)
-        self.assertIn("Your jobs", self.url_open("/vendor").text)
+        self.assertIn("In hand", self.url_open("/vendor").text)
         page = self.url_open("/vendor/lang/ur").text
-        self.assertIn("آپ کے کام", page)
+        self.assertIn("جاری", page)
         self.assertIn('dir="rtl"', page)
-        self.assertNotIn("Your jobs", page)
+        self.assertNotIn("In hand", page)
         job = self.url_open("/vendor/job/%d" % self.job.id).text
         self.assertIn("قیمت بھیجیں", job)
         self.assertIn("SYNTHETIC 10kg atta", job)
         page = self.url_open("/vendor/lang/ro").text
-        self.assertIn("Aap ke kaam", page)
+        self.assertIn("Jaari", page)
         self.assertIn('dir="ltr"', page)
-        self.assertIn("Aap ke kaam", self.url_open("/vendor/lang/xx").text)
+        self.assertIn("Jaari", self.url_open("/vendor/lang/xx").text)
 
     def test_messages_follow_the_language(self):
         self._login(self.user_a)
@@ -435,12 +435,15 @@ class TestVendorPortal(HttpCase):
         self.assertIn("showNotification", reply.text)
         self.assertNotIn("caches", reply.text)  # nothing is kept offline
 
-    def test_jobs_page_offers_alerts(self):
+    def test_account_screen_offers_alerts_and_jobs_screen_points_to_it(self):
         self._login(self.user_a)
-        page = self.url_open("/vendor").text
+        page = self.url_open("/vendor/account").text
         self.assertIn('id="fz-push"', page)
         self.assertIn("/faizy_website/static/src/js/vendor_push.js", page)
         self.assertIn('data-key="', page)
+        jobs = self.url_open("/vendor").text
+        self.assertIn('id="fz-push-nudge"', jobs)
+        self.assertNotIn('id="fz-push"', jobs)
 
     def test_a_vendor_phone_signs_up_and_off(self):
         self._login(self.user_a)
@@ -526,3 +529,63 @@ class TestVendorPortal(HttpCase):
         for number in range(7):
             self._phone(self.user_a, endpoint="https://push.example.invalid/phone-%d" % number)
         self.assertEqual(self.env["faizy.vendor.push.device"].search_count([("user_id", "=", self.user_a.id)]), 5)
+
+
+    # ── laid out as an app (decision §87) ────────────────────────────────
+
+    def test_jobs_sit_under_three_tabs(self):
+        in_hand = self._job(self.shop_a, brief="SYNTHETIC in-hand errand")
+        in_hand._vendor_quote(800, "noon", "", self.user_a)
+        self._login(self.user_a)
+        new = self.url_open("/vendor").text
+        self.assertIn("SYNTHETIC 10kg atta", new)
+        self.assertNotIn("SYNTHETIC in-hand errand", new)
+        self.assertIn("Send your price", new)
+        hand = self.url_open("/vendor?tab=hand").text
+        self.assertIn("SYNTHETIC in-hand errand", hand)
+        self.assertNotIn("SYNTHETIC 10kg atta", hand)
+        done = self.url_open("/vendor?tab=done").text
+        self.assertIn("No earlier jobs yet.", done)
+        # An unknown tab is the first tab, never an error.
+        self.assertIn("SYNTHETIC 10kg atta", self.url_open("/vendor?tab=zzz").text)
+
+    def test_offer_shows_time_left_and_where_the_job_stands(self):
+        self._login(self.user_a)
+        self.assertRegex(self.url_open("/vendor").text, r"Answer in \d+h \d+m")
+        page = self.url_open("/vendor/job/%d" % self.job.id).text
+        self.assertEqual(page.count("fzv-step is-done"), 1)
+        self.assertEqual(page.count("fzv-step is-now"), 1)
+        self.assertEqual(page.count("fzv-step is-todo"), 3)
+        self.job.write({"state": "expired"})
+        self.assertNotIn("fzv-step ", self.url_open("/vendor/job/%d" % self.job.id).text)
+
+    def test_app_shell_has_its_own_bar_and_tabs_and_no_site_header(self):
+        self._login(self.user_a)
+        for path in ("/vendor", "/vendor/earnings", "/vendor/account", "/vendor/job/%d" % self.job.id):
+            page = self.url_open(path).text
+            self.assertIn('class="fzv-top"', page, path)
+            self.assertEqual(page.count('class="fzv-tab '), 3, path)
+            self.assertNotIn('<header id="top"', page, path)
+            self.assertNotIn('id="footer"', page, path)
+
+    def test_account_screen_shows_who_is_signed_in_and_nothing_of_customers(self):
+        self._login(self.user_a)
+        page = self.url_open("/vendor/account").text
+        self.assertIn(self.shop_a.name, page)
+        self.assertIn(self.user_a.name, page)
+        self.assertIn("wa.me/923342726048", page)
+        for secret in (SECRET_NAME, SECRET_PHONE, SECRET_MEMBER, SECRET_STREET, self.shop_b.name):
+            self.assertNotIn(secret, page)
+        # The language in use is the one marked.
+        self.assertRegex(page, r'fzv-seg-item is-on"[^>]*href="/vendor/lang/en')
+        # Choosing a language there comes back there.
+        reply = self.url_open("/vendor/lang/ro?next=account", allow_redirects=False)
+        self.assertTrue(reply.headers["Location"].endswith("/vendor/account"))
+
+    def test_account_screen_is_closed_to_a_person_who_is_not_a_vendor(self):
+        outsider = mail_new_test_user(
+            self.env, login="vp.nobody@example.com", name="SYNTHETIC Nobody", groups="base.group_portal")
+        outsider.password = "vp.nobody@example.com"
+        self._login(outsider)
+        self.assertEqual(self.url_open("/vendor/account").status_code, 403)
+

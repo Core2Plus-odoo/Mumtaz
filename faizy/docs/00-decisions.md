@@ -2794,3 +2794,46 @@ Run in the Hostinger web console. Observed:
 - Not checked: wider screens side by side (tablet, desktop), the customer
   family page, and a real phone.
 - Goes live with decision 84 in one deploy, on the founder's approval.
+
+## 87. Faizy Partner laid out as an app (1 Jan 2027). Built and tested, not deployed
+
+- Founder asked for "proper screens for vendor app", was shown five
+  designed screens (canvas "Faizy Partner app screens") and answered "ok".
+  Built as designed, on the real portal, with what the portal really does.
+- What changed for a vendor:
+  - The site header is gone from partner pages. A navy bar carries the
+    Faizy logo and the shop's name; three tabs sit at the bottom of every
+    screen: Jobs, Earnings, Account. One column, at most 480px wide.
+  - Jobs: three filters with counts (New, In hand, Done). A new offer shows
+    how long is left to answer and a "Send your price" button; an approved
+    job shows "Mark as done".
+  - One job: the five steps (Offer, Price, Approved, Done, Checked) with
+    the current one marked; a job that was declined, expired or cancelled
+    shows no steps. The same forms as before, in the same order of use.
+  - Earnings: "Not paid yet" and "Paid" as two tiles, completed jobs as one
+    list with what is payable on the right.
+  - Account (new, `/vendor/account`): the shop, who is signed in, the
+    language choice, phone alerts, how to keep it on the Home Screen, a
+    WhatsApp link to the office (+92 334 2726048) and sign out.
+  - Phone alerts moved from the jobs screen to Account; the jobs screen
+    shows a one-line nudge only on a phone that can take alerts and has none.
+- Not in the build though drawn in the design: a separate "Add the receipt"
+  box. The portal takes one photo (packed order or the bill) and a note, as
+  before; a second upload would be a new field and a new check.
+- Fixed on the way: the language in use was never marked, because the
+  website layout sets its own `lang` and hid ours. The screens now read
+  `vlang`.
+- Rules kept: every value on a screen still comes from `_vendor_view()`;
+  no customer name, number or address beyond what the job already showed.
+  Spacing on the 8-point grid; everything tappable is 48px high.
+- New wording in English, Urdu and Roman Urdu (24 keys each); Urdu and
+  Roman Urdu are a draft for Mashood.
+- Version: faizy_website 19.0.1.50.0. Templates, styles, controller and
+  words only; no model or data change.
+- Checked locally: 47 vendor portal tests (5 new, 2 updated), all Faizy
+  tests 347, 0 failed, 0 ERROR lines; check tools OK. Every screen viewed
+  at 360px in English, Urdu and Roman Urdu and once at 1366px: no sideways
+  scroll, no script errors, nothing tappable under 44px.
+- Not checked: a real phone; the paid state on Earnings (needs a paid
+  vendor bill); an installed copy opened from the Home Screen.
+- Goes live with decisions 84 and 86, on the founder's approval.

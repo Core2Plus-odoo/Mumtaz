@@ -9,7 +9,7 @@ plain values that has no customer in it. A vendor is never handed an order.
 import base64
 import json
 
-from odoo import http
+from odoo import fields, http
 from odoo.exceptions import UserError
 from odoo.http import request
 
@@ -85,7 +85,8 @@ class FaizyVendorPortal(http.Controller):
 
     def _language(self):
         lang = self._lang()
-        return {"L": words(lang), "lang": lang, "rtl": lang in RTL, "langs": LANGS,
+        # "vlang", not "lang": the website layout sets its own "lang" and would hide ours.
+        return {"L": words(lang), "lang": lang, "vlang": lang, "rtl": lang in RTL, "langs": LANGS,
                 "fz_manifest": "/vendor/manifest.webmanifest",
                 "push_key": request.env["faizy.vendor.push.device"].sudo()._public_key()}
 
@@ -98,7 +99,11 @@ class FaizyVendorPortal(http.Controller):
         kind, text = request.session.pop("fz_vendor_flash", None) or ("", "")
         values.update(self._language())
         text = values["L"].get(text, text)
+        lang = values["lang"]
         values.update({
+            # Every screen of the shell reads these; a screen sets its own on top.
+            "nav": values.get("nav", "jobs"), "back": False, "eyebrow": "",
+            "lang_short": {"en": "EN", "ur": "اردو", "ro": "RO"}.get(lang, "EN"),
             "vendor_name": vendor.name,
             "notice": text if kind == "notice" else "",
             "problem": text if kind == "problem" else "",
@@ -133,12 +138,26 @@ class FaizyVendorPortal(http.Controller):
         if not vendor:
             return self._no_access()
         jobs = [job._vendor_view() for job in self._jobs(vendor)]
+        L = words(self._lang())
+        now = fields.Datetime.now()
+        for job in jobs:
+            # How long the vendor has left to answer, as the offer card's chip.
+            left = job["expires_at"] - now if job["state"] == "offered" and job["expires_at"] else None
+            if left and left.total_seconds() > 0:
+                minutes = int(left.total_seconds() // 60)
+                job["answer_in"] = L["answer_in"] % ("%d%s %d%s" % (minutes // 60, L["u_h"], minutes % 60, L["u_m"]))
+
+        def of(*states):
+            return [j for j in jobs if j["state"] in states]
+        new, closed = of("offered"), of("verified", "declined", "expired", "cancelled")
+        hand = [("go_ahead", of("approved")), ("waiting", of("quoted")), ("checking", of("done"))]
+        tab = kw.get("tab") if kw.get("tab") in ("new", "hand", "done") else "new"
+        groups = {"new": [("", new)], "hand": hand, "done": [("", closed[:20])]}[tab]
         return self._page("faizy_website.vendor_home", vendor, {
-            "new_jobs": [j for j in jobs if j["state"] == "offered"],
-            "waiting": [j for j in jobs if j["state"] == "quoted"],
-            "todo": [j for j in jobs if j["state"] == "approved"],
-            "checking": [j for j in jobs if j["state"] == "done"],
-            "closed": [j for j in jobs if j["state"] in ("verified", "declined", "expired", "cancelled")][:20],
+            "tab": tab,
+            "counts": {"new": len(new), "hand": sum(len(g[1]) for g in hand), "done": len(closed)},
+            "groups": groups,
+            "empty": "" if any(g[1] for g in groups) else {"new": "no_new", "hand": "no_hand", "done": "no_earlier"}[tab],
         })
 
     @http.route("/vendor/job/<int:job_id>", type="http", auth="user", website=True, sitemap=False)
@@ -149,7 +168,13 @@ class FaizyVendorPortal(http.Controller):
         job = self._job(vendor, job_id)
         if not job:
             return request.not_found()
-        return self._page("faizy_website.vendor_job", vendor, {"job": job._vendor_view()})
+        view = job._vendor_view()
+        # Where the job stands on the five steps; none for a job that ended another way.
+        reached = {"offered": 1, "quoted": 2, "approved": 3, "done": 4, "verified": 5}.get(view["state"])
+        steps = [(name, "done" if number <= reached else "now" if number == reached + 1 else "todo")
+                 for number, name in enumerate(("s_offer", "s_price", "s_approved", "s_done", "s_checked"), 1)
+                 ] if reached else []
+        return self._page("faizy_website.vendor_job", vendor, {"job": view, "steps": steps})
 
     @http.route("/vendor/earnings", type="http", auth="user", website=True, sitemap=False)
     def vendor_earnings(self, **kw):
@@ -159,10 +184,24 @@ class FaizyVendorPortal(http.Controller):
         done = [job._vendor_view() for job in self._jobs(vendor) if job.state == "verified"]
         unpaid = [j for j in done if not j["paid"]]
         return self._page("faizy_website.vendor_earnings", vendor, {
+            "nav": "earnings",
             "jobs": done,
             "unpaid_total": sum(j["net_payable"] for j in unpaid),
             "paid_total": sum(j["net_payable"] for j in done if j["paid"]),
             "currency": done[0]["currency"] if done else "",
+        })
+
+    @http.route("/vendor/account", type="http", auth="user", website=True, sitemap=False)
+    def vendor_account(self, **kw):
+        """Who is signed in, the language, phone alerts and the way out."""
+        vendor = self._vendor()
+        if not vendor:
+            return self._no_access()
+        letters = [word[0] for word in (vendor.name or "").split() if word[:1].isalnum()]
+        return self._page("faizy_website.vendor_account", vendor, {
+            "nav": "account",
+            "person_name": request.env.user.name,
+            "initials": "".join(letters[:2]).upper() or "F",
         })
 
     @http.route("/vendor/job/<int:job_id>/evidence", type="http", auth="user", sitemap=False)
@@ -223,7 +262,7 @@ class FaizyVendorPortal(http.Controller):
         """Remember the vendor's language for this sign-in."""
         if code in dict(LANGS):
             request.session[LANG_KEY] = code
-        return request.redirect("/vendor")
+        return request.redirect("/vendor/account" if kw.get("next") == "account" else "/vendor")
 
     # ── phone alerts (decision §84) ──────────────────────────────────────
 

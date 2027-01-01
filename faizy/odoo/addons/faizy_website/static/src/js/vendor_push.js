@@ -2,6 +2,17 @@
    Plain script, no framework: it has to run on old Android phones. */
 (function () {
     "use strict";
+    // On the jobs screen: a nudge to the account screen, only for a phone that
+    // can take alerts, has not refused them and has none yet.
+    var nudge = document.getElementById("fz-push-nudge");
+    if (nudge && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window &&
+            Notification.permission !== "denied") {
+        navigator.serviceWorker.register("/vendor/sw.js", { scope: "/vendor" }).then(function (registration) {
+            return registration.pushManager.getSubscription();
+        }).then(function (subscription) {
+            if (!subscription) { nudge.style.display = ""; }
+        }).catch(function () {});
+    }
     var box = document.getElementById("fz-push");
     if (!box) { return; }
     var text = document.getElementById("fz-push-text");

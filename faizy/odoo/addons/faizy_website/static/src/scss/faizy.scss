@@ -2936,3 +2936,355 @@ $fz2-deep:  #131a2e;
     bottom: unquote("calc(4.5rem + env(safe-area-inset-bottom, 0px))");
   }
 }
+
+// ════════════════════════════════════════════════════════════════════════
+//  Faizy Partner as an app (decision §87)
+//
+//  The partner portal used to be a web page with a row of text links. A
+//  shopkeeper opens it on a phone between customers, so it is laid out as
+//  an app: a navy bar with the shop's name, cards, one clear button per
+//  card and three tabs under the thumb. One column, at most 480px wide, on
+//  every screen size. Spacing is on the 8-point grid (0.5rem steps, 0.25rem
+//  as the one half step); anything tappable is 3rem high.
+// ════════════════════════════════════════════════════════════════════════
+
+$fzv-line: #c9cedb;      // hairlines and quiet borders on white
+$fzv-wash: #e8ebf2;      // the quiet panel and the idle avatar
+$fzv-on-navy: #c9cedb;   // small type on the navy bar (8.9:1)
+
+.fzv-page { background: $fz-sand; }
+
+.fzv {
+  max-width: 30rem;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: #f2f0f1;
+  color: $fz-black;
+  display: flex;
+  flex-direction: column;
+  // Room for the fixed tab bar and a notched phone's home indicator.
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.fzv-top {
+  background: $fz-black;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem 1rem 1rem;
+}
+.fzv-logo { width: 3rem; height: 3rem; flex: 0 0 auto; }
+.fzv-back {
+  flex: 0 0 auto;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  &:hover, &:focus { color: #ffffff; background: rgba(255, 255, 255, 0.12); }
+  [dir="rtl"] & svg { transform: scaleX(-1); }
+}
+.fzv-top-text { flex: 1 1 auto; min-width: 0; }
+.fzv-eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: $fzv-on-navy;
+}
+.fzv-title {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+.fzv-lang {
+  flex: 0 0 auto;
+  min-height: 3rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid #5a6175;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  &:hover, &:focus { color: #ffffff; border-color: #ffffff; }
+}
+
+.fzv-body {
+  flex: 1 1 auto;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  .fzp-alert { margin: 0; }
+  form { display: flex; flex-direction: column; gap: 1rem; margin: 0; }
+}
+
+.fzv-card {
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  &.is-quiet { background: $fzv-wash; }
+  p { margin: 0; }
+}
+a.fzv-card { text-decoration: none; color: $fz-black; &:hover, &:focus { color: $fz-black; box-shadow: 0 0 0 2px $fz-black; } }
+
+.fzv-label {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: $fz-ink-600;
+}
+.fzv-meta { margin: 0; font-size: 0.875rem; line-height: 1.25rem; color: $fz-ink-600; }
+.fzv-ref { font-size: 0.75rem; line-height: 1rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: $fz-ink-600; }
+.fzv-empty { margin: 0; padding: 2rem 1rem; text-align: center; color: $fz-ink-600; }
+.fzv-foot { margin: 0; font-size: 0.75rem; line-height: 1rem; color: $fz-ink-600; text-align: center; }
+.fzv-brief { font-size: 1rem; line-height: 1.5rem; white-space: pre-line; }
+
+// ── The three filters on the jobs screen, and the language choice ───────
+.fzv-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.fzv-seg-item {
+  min-height: 3rem;
+  border-radius: 999px;
+  border: 1px solid $fzv-line;
+  background: #ffffff;
+  color: $fz-black;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 0.5rem;
+  &:hover, &:focus { color: $fz-black; border-color: $fz-black; }
+  &.is-on { background: $fz-black; border-color: $fz-black; color: #ffffff; }
+}
+
+// ── A job on a list ─────────────────────────────────────────────────────
+.fzv-job-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.fzv-job-title { font-size: 1rem; line-height: 1.5rem; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+.fzv-chip {
+  border-radius: 999px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  background: $fzv-wash;
+  color: $fz-black;
+  white-space: nowrap;
+  &.is-due, &.is-offered { background: #fdecd0; color: #7a4100; }     // 7.0:1
+  &.is-paid, &.is-verified.is-paid { background: #d9f2e3; color: #0b5a33; }   // 6.9:1
+  &.is-declined, &.is-expired, &.is-cancelled { background: #f2f0f1; color: $fz-ink-600; }
+}
+.fzv-cta, .fzv-btn {
+  min-height: 3rem;
+  border-radius: 999px;
+  border: 0;
+  background: $fz-orange;
+  color: $fz-black;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0 1rem;
+  text-decoration: none;
+}
+.fzv-cta { margin-top: 0.5rem; }
+.fzv-btn { cursor: pointer; &:hover, &:focus { background: $fz-orange-600; } }
+.fzv-ghost {
+  min-height: 3rem;
+  border-radius: 999px;
+  border: 1px solid $fzv-line;
+  background: #ffffff;
+  color: $fz-black;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0 1rem;
+  text-decoration: none;
+  cursor: pointer;
+  &:hover, &:focus { color: $fz-black; border-color: $fz-black; }
+}
+.fzv-out {
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: $fz-ink-600;
+  font-size: 0.875rem;
+  font-weight: 600;
+  &:hover, &:focus { color: $fz-black; }
+}
+.fzv-pill {
+  flex: 0 0 auto;
+  min-height: 3rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: $fz-black;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  &:hover, &:focus { color: #ffffff; }
+}
+.fzv-nudge {
+  background: $fzv-wash;
+  border-radius: 1rem;
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  svg { flex: 0 0 auto; }
+  p { margin: 0; flex: 1 1 auto; font-size: 0.875rem; line-height: 1.25rem; }
+}
+
+// ── One job ─────────────────────────────────────────────────────────────
+.fzv-steps {
+  list-style: none;
+  margin: 0;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+}
+.fzv-step { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; text-align: center; }
+.fzv-step-dot {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1px solid $fzv-line;
+  background: #ffffff;
+  color: $fz-ink-600;
+  font-size: 0.875rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fzv-step-name { font-size: 0.75rem; line-height: 1rem; font-weight: 500; color: $fz-ink-600; white-space: nowrap; }
+.fzv-step.is-done {
+  .fzv-step-dot { background: $fz-black; border-color: $fz-black; color: #ffffff; }
+  .fzv-step-name { color: $fz-black; }
+}
+.fzv-step.is-now {
+  .fzv-step-dot { background: $fz-orange; border-color: $fz-orange; color: $fz-black; }
+  .fzv-step-name { color: $fz-black; font-weight: 700; }
+}
+.fzv-rows {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  dt { font-weight: 400; color: $fz-ink-600; }
+  dd { margin: 0; font-weight: 600; text-align: end; overflow-wrap: anywhere; }
+}
+.fzv-field { display: flex; flex-direction: column; .fzp-label { margin-bottom: 0.25rem; } }
+.fzv-body .fzp-input { min-height: 3rem; border-radius: 0.5rem; border-width: 1px; border-color: $fzv-line; padding: 0.5rem 1rem; }
+.fzv-evidence { max-width: 100%; border-radius: 1rem; }
+
+// ── Earnings ────────────────────────────────────────────────────────────
+.fzv-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.fzv-tile {
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  &-label { font-size: 0.75rem; line-height: 1rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: $fz-ink-600; }
+  &-value { font-size: 1.5rem; line-height: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  &.is-navy { background: $fz-black; color: #ffffff; .fzv-tile-label { color: $fzv-on-navy; } }
+}
+.fzv-list { gap: 0; padding-bottom: 0; .fzv-label { margin-bottom: 1rem; } }
+.fzv-line {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-top: 1px solid $fzv-wash;
+  text-decoration: none;
+  color: $fz-black;
+  &:hover, &:focus { color: $fz-black; }
+  &-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  &-title { font-size: 0.875rem; line-height: 1.5rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  &-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; font-size: 0.875rem; line-height: 1.5rem; font-variant-numeric: tabular-nums; }
+}
+
+// ── Account ─────────────────────────────────────────────────────────────
+.fzv-who { flex-direction: row; align-items: center; gap: 1rem; }
+.fzv-who-name { font-size: 1rem; line-height: 1.5rem; font-weight: 700; overflow-wrap: anywhere; }
+.fzv-avatar {
+  flex: 0 0 auto;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: $fzv-wash;
+  color: $fz-black;
+  font-size: 1rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// ── The three tabs ──────────────────────────────────────────────────────
+.fzv-tabs {
+  position: fixed;
+  z-index: 1030;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 30rem;
+  background: #ffffff;
+  border-top: 1px solid $fzv-line;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+}
+.fzv-tab {
+  min-height: 3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  text-decoration: none;
+  color: $fz-ink-600;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  &:hover, &:focus { color: $fz-black; }
+  &.is-on { color: $fz-black; font-weight: 700; }
+}
+@media print { .fzv-tabs { display: none; } }
